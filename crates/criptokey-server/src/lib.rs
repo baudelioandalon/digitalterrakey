@@ -446,7 +446,8 @@ mod part1_tests {
         anon_cfg.allow_anonymous_derive = true;
         anon_cfg.api_key_sha256_hashes = HashSet::new();
         let anon_state = AppState::new(anon_cfg).unwrap();
-        assert!(anon_state.verify_api_key(None));
+        assert!(!anon_state.verify_api_key(None));
+        assert!(!anon_state.verify_admin_key(None));
 
         {
             let store = state.store.lock().await;
@@ -683,5 +684,65 @@ mod part1_tests {
         assert_eq!(store.list_lighthouse_arrivals("LH-MXZLO", 10).unwrap().len(), 1);
         assert_eq!(store.list_kraken_alerts(None, true).unwrap().len(), 1);
         assert_eq!(store.list_fish_snapshots(&fish_id, None, None, None).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn app_config_debug_redacts_secrets_and_drop_zeroizes_memory() {
+        let cfg = AppConfig::from_lookup(|k| match k {
+            "CRIPTOKEY_API_KEYS" => Some("raw-api-key".into()),
+            "CRIPTOKEY_ADMIN_KEY" => Some("super-admin-secret".into()),
+            "CRIPTOKEY_FACECHECK_SECRETS" => Some("fc1:fc-secret-val".into()),
+            "CRIPTOKEY_BEACON_SEED_HEX" => Some("ab".repeat(32)),
+            _ => None,
+        });
+        assert_eq!(
+            cfg.admin_key_sha256.as_deref(),
+            Some(sha256_hex("super-admin-secret").as_str())
+        );
+
+        let dbg_out = format!("{cfg:?}");
+        assert!(dbg_out.contains("[REDACTED]"));
+        assert!(!dbg_out.contains("abababab"));
+        assert!(!dbg_out.contains("fc-secret-val"));
+        assert!(!dbg_out.contains(&sha256_hex("raw-api-key")));
+        assert!(!dbg_out.contains(&sha256_hex("super-admin-secret")));
+
+        drop(cfg);
+
+        // Verify ForgeSession::zeroize clears picks and last_point in addition to token/commitments
+        let mut sess = ForgeSession {
+            session_token: "tok-123".into(),
+            expires_at_sec: 999,
+            picks: vec![TwoCharFragment::new('7', 'e').unwrap()],
+            max_tier: SecurityTier::T4FaceToFace,
+            last_point: Some(SpatialPointZoom::new(20.6597, -103.3496, 25.0).unwrap()),
+            client_commitments: vec![[0x55_u8; 32]],
+        };
+        zeroize::Zeroize::zeroize(&mut sess);
+        assert!(sess.session_token.is_empty());
+        assert_eq!(sess.expires_at_sec, 0);
+        assert!(sess.picks.is_empty());
+        assert_eq!(sess.max_tier, SecurityTier::T1Orbit);
+        assert!(sess.last_point.is_none());
+        assert!(sess.client_commitments.is_empty());
+    }
+
+    #[test]
+    fn next_monotonic_tick_prevents_ntp_step_back_overwrite() {
+        use crate::ticker::next_monotonic_tick;
+        assert_eq!(next_monotonic_tick(1_700_000_000, 0), 1_700_000_000);
+        assert_eq!(
+            next_monotonic_tick(1_700_000_010, 1_700_000_009),
+            1_700_000_010
+        );
+        // NTP step-back or same-second catch-up advances past prev_tick
+        assert_eq!(
+            next_monotonic_tick(1_700_000_005, 1_700_000_010),
+            1_700_000_011
+        );
+        assert_eq!(
+            next_monotonic_tick(1_700_000_010, 1_700_000_010),
+            1_700_000_011
+        );
     }
 }

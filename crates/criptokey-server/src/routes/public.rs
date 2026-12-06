@@ -1,9 +1,13 @@
-use crate::routes::{now_ms, now_ns, try_send_ingest, ApiDoc, HttpError};
+use crate::routes::{now_ms, now_ns, reserve_ingest_permit, ApiDoc, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use criptokey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
+use criptokey_crypto::{
+    architect_v1_spec_sha256_hex, compute_tide_event_fragment, BuoyMerkleTree,
+};
+
+pub const MAX_PROBE_DISCOVERED_PLACES: usize = 50;
 use criptokey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
     FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
@@ -253,28 +257,13 @@ pub async fn probe_scan(
 ) -> Result<Json<ProbeScanResponse>, HttpError> {
     let pt = SpatialPointZoom::new(req.lat, req.lon, req.zoom)
         .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
-    let radius_m = req.radius_m.clamp(10.0, 50_000.0);
-    let ts_ms = now_ms();
-    let ts_ns = now_ns();
-
-    let (probe_identity_state, resolved_fish_id) = match req.actor_fish_id {
-        Some(ref fid) if is_valid_hex64(fid) => {
-            let store = state.store.lock().await;
-            match store.get_fish_profile(fid, FishDietWindow::Day, ts_ms, None, None) {
-                Ok(Some(prof)) => {
-                    let st = match prof.identity_tier {
-                        IdentityTier::KycIdVerified => ProbeIdentityState::FacecheckKycVerified,
-                        IdentityTier::BiometricOnly => ProbeIdentityState::FacecheckBiometric,
-                        IdentityTier::Unverified => ProbeIdentityState::AnonymousDigital,
-                    };
-                    (st, Some(prof.fish_id))
-                }
-                _ => (ProbeIdentityState::AnonymousDigital, None),
-            }
-        }
-        _ => (ProbeIdentityState::AnonymousDigital, None),
-    };
-
+    if req.discovered_places.len() > MAX_PROBE_DISCOVERED_PLACES {
+        return Err(HttpError::new(
+            StatusCode::BAD_REQUEST,
+            "PAYLOAD_TOO_LARGE",
+            "discovered_places exceeds maximum of 50 per scan",
+        ));
+    }
     for p in &req.discovered_places {
         let _ = SpatialPointZoom::new(p.lat, p.lon, pt.zoom).map_err(|e| {
             HttpError::new(
@@ -285,20 +274,44 @@ pub async fn probe_scan(
         })?;
     }
 
-    let reefs = {
+    let permit = reserve_ingest_permit(&state.ingest_tx)?;
+    let radius_m = req.radius_m.clamp(10.0, 50_000.0);
+    let ts_ms = now_ms();
+    let ts_ns = now_ns();
+
+    let ((probe_identity_state, resolved_fish_id), reefs) = {
         let store = state.store.lock().await;
+        let actor = match req.actor_fish_id {
+            Some(ref fid) if is_valid_hex64(fid) => {
+                match store.get_fish_profile(fid, FishDietWindow::Day, ts_ms, None, None) {
+                    Ok(Some(prof)) => {
+                        let st = match prof.identity_tier {
+                            IdentityTier::KycIdVerified => ProbeIdentityState::FacecheckKycVerified,
+                            IdentityTier::BiometricOnly => ProbeIdentityState::FacecheckBiometric,
+                            IdentityTier::Unverified => ProbeIdentityState::AnonymousDigital,
+                        };
+                        (st, Some(prof.fish_id))
+                    }
+                    _ => (ProbeIdentityState::AnonymousDigital, None),
+                }
+            }
+            _ => (ProbeIdentityState::AnonymousDigital, None),
+        };
         for p in &req.discovered_places {
-            let _ = store.upsert_probed_reef(
-                &p.place_id,
-                &p.name,
-                p.lat,
-                p.lon,
-                p.has_website,
-                p.has_app,
-                ts_ms,
-            );
+            store
+                .upsert_probed_reef(
+                    &p.place_id,
+                    &p.name,
+                    p.lat,
+                    p.lon,
+                    p.has_website,
+                    p.has_app,
+                    ts_ms,
+                )
+                .map_err(HttpError::db)?;
         }
-        store.list_reefs(None, None, None).map_err(HttpError::db)?
+        let reefs = store.list_reefs(None, None, None).map_err(HttpError::db)?;
+        (actor, reefs)
     };
     let tick = *state.last_tick.lock().await;
     let pulse_hash = *state.last_pulse_hash.lock().await;
@@ -318,17 +331,6 @@ pub async fn probe_scan(
             tick,
             &pulse_hash,
         );
-        try_send_ingest(
-            &state.ingest_tx,
-            criptokey_ingestors::IngestMessage::Tide(TideEvent {
-                source_kind: TideSourceKind::PlayerProbe,
-                source_id: r.reef_id.clone(),
-                lat: Some(r.lat),
-                lon: Some(r.lon),
-                fetched_at_ns: ts_ns,
-                fragment: frag.clone(),
-            }),
-        )?;
         out.push(SignedPlaceBeacon {
             place_id: r.reef_id,
             name: r.name,
@@ -346,6 +348,32 @@ pub async fn probe_scan(
         });
     }
     out.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
+    if let Some(permit) = permit {
+        if let Some(closest) = out.first() {
+            permit.send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+                source_kind: TideSourceKind::PlayerProbe,
+                source_id: closest.place_id.clone(),
+                lat: Some(closest.lat),
+                lon: Some(closest.lon),
+                fetched_at_ns: ts_ns,
+                fragment: closest.fragment.clone(),
+            }));
+        } else if let Some(first_disc) = req.discovered_places.first() {
+            let frag = compute_tide_event_fragment(
+                &first_disc.place_id,
+                first_disc.name.as_bytes(),
+                ts_ns,
+            );
+            permit.send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+                source_kind: TideSourceKind::PlayerProbe,
+                source_id: first_disc.place_id.clone(),
+                lat: Some(first_disc.lat),
+                lon: Some(first_disc.lon),
+                fetched_at_ns: ts_ns,
+                fragment: frag,
+            }));
+        }
+    }
     Ok(Json(ProbeScanResponse {
         probe_identity_state,
         resolved_fish_id,

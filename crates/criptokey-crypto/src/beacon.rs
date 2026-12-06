@@ -2,7 +2,7 @@ use crate::{architect_v1_spec_sha256, CryptoError};
 use criptokey_domain::{
     EntropyHealth, PublicPulse, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION,
 };
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use sha3::{Digest, Sha3_256};
 
 pub fn canonical_pulse_bytes(
@@ -120,12 +120,22 @@ impl BeaconSigner {
     }
 }
 
-pub fn verify_place_signature(place_hash_hex: &str, signature_hex: &str, public_key_hex: &str) -> Result<(), CryptoError> {
-    let pk_arr: [u8; 32] = hex::decode(public_key_hex)
-        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
-        .try_into()
-        .map_err(|_| CryptoError::InvalidSignature)?;
-    let vk = VerifyingKey::from_bytes(&pk_arr).map_err(|_| CryptoError::InvalidSignature)?;
+fn decode_verifying_key(public_key_hex: &str) -> Result<VerifyingKey, CryptoError> {
+    let pk_bytes =
+        hex::decode(public_key_hex).map_err(|e| CryptoError::InvalidHex(e.to_string()))?;
+    let pk_arr: [u8; 32] = pk_bytes.try_into().map_err(|v: Vec<u8>| CryptoError::InvalidKeyLength {
+        expected: 32,
+        actual: v.len(),
+    })?;
+    VerifyingKey::from_bytes(&pk_arr).map_err(|_| CryptoError::InvalidSignature)
+}
+
+pub fn verify_place_signature(
+    place_hash_hex: &str,
+    signature_hex: &str,
+    public_key_hex: &str,
+) -> Result<(), CryptoError> {
+    let vk = decode_verifying_key(public_key_hex)?;
     let hash_bytes: [u8; 32] = hex::decode(place_hash_hex)
         .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
         .try_into()
@@ -134,17 +144,12 @@ pub fn verify_place_signature(place_hash_hex: &str, signature_hex: &str, public_
         .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
         .try_into()
         .map_err(|_| CryptoError::InvalidSignature)?;
-    vk.verify(&hash_bytes, &Signature::from_bytes(&sig_bytes))
+    vk.verify_strict(&hash_bytes, &Signature::from_bytes(&sig_bytes))
         .map_err(|_| CryptoError::InvalidSignature)
 }
 
 pub fn verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<(), CryptoError> {
-    let pk_bytes = hex::decode(public_key_hex).map_err(|e| CryptoError::InvalidHex(e.to_string()))?;
-    let pk_arr: [u8; 32] = pk_bytes.try_into().map_err(|v: Vec<u8>| CryptoError::InvalidKeyLength {
-        expected: 32,
-        actual: v.len(),
-    })?;
-    let verifying_key = VerifyingKey::from_bytes(&pk_arr).map_err(|_| CryptoError::InvalidSignature)?;
+    let verifying_key = decode_verifying_key(public_key_hex)?;
 
     let spec_sha: [u8; 32] = hex::decode(&pulse.spec_sha256)
         .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
@@ -186,6 +191,6 @@ pub fn verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<
         .map_err(|_| CryptoError::InvalidSignature)?;
     let sig = Signature::from_bytes(&sig_bytes);
     verifying_key
-        .verify(&expected_hash, &sig)
+        .verify_strict(&expected_hash, &sig)
         .map_err(|_| CryptoError::InvalidSignature)
 }

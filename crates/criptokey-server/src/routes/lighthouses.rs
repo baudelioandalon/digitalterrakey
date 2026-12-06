@@ -1,5 +1,5 @@
 use crate::routes::ingest::IngestAck;
-use crate::routes::{now_ms, require_admin_api_key, try_send_ingest, HttpError};
+use crate::routes::{now_ms, require_api_key, try_send_ingest, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -36,7 +36,7 @@ pub async fn dock_at_lighthouse(
     headers: HeaderMap,
     Json(payload): Json<VesselDockPayload>,
 ) -> Result<(StatusCode, Json<IngestAck>), HttpError> {
-    require_admin_api_key(&state, &headers, "invalid or missing x-api-key")?;
+    require_api_key(&state, &headers, "invalid or missing x-api-key")?;
 
     let lh = state
         .store

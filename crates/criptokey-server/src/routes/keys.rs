@@ -1,4 +1,4 @@
-use crate::routes::{parse_commitment_hex, require_admin_api_key, HttpError};
+use crate::routes::{parse_commitment_hex, require_scoped_api_key, HttpError};
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -30,7 +30,9 @@ pub async fn derive_key(
     headers: HeaderMap,
     Json(input): Json<DeriveKeyInput>,
 ) -> Result<Json<DerivedKeyEnvelope>, HttpError> {
-    require_admin_api_key(&state, &headers, "invalid or missing x-api-key")?;
+    if !state.config.allow_anonymous_derive {
+        require_scoped_api_key(&state, &headers, "keys", "invalid or missing x-api-key").await?;
+    }
 
     let point = SpatialPointZoom::new(input.lat, input.lon, input.zoom)
         .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;

@@ -97,16 +97,24 @@ impl WaveEngine {
     }
 
     pub fn upsert_buoy_telemetry(&mut self, telemetry: BuoyTelemetry) {
+        let Some(state) = self.buoys.get_mut(&telemetry.buoy_id) else {
+            return;
+        };
+        if telemetry.observed_at_ms < state.last_observed_at_ms {
+            return;
+        }
         let root = compute_buoy_root(
             &telemetry.buoy_id,
             telemetry.observed_at_ms,
             &telemetry.raw_payload_bytes,
         );
-        if let Some(state) = self.buoys.get_mut(&telemetry.buoy_id) {
-            state.root_hex = hex::encode(root);
-            state.last_observed_at_ms = telemetry.observed_at_ms;
-            self.last_any_input_tick = Some(telemetry.observed_at_ms / 1000);
-        }
+        state.root_hex = hex::encode(root);
+        state.last_observed_at_ms = telemetry.observed_at_ms;
+        let input_tick = telemetry.observed_at_ms / 1000;
+        self.last_any_input_tick = Some(
+            self.last_any_input_tick
+                .map_or(input_tick, |prev| prev.max(input_tick)),
+        );
     }
 
     pub fn push_tide_event(&mut self, event: TideEvent) {
@@ -153,7 +161,10 @@ impl WaveEngine {
             || !tick_maritime.is_empty()
             || !tick_kraken.is_empty()
         {
-            self.last_any_input_tick = Some(tick_unix_sec);
+            self.last_any_input_tick = Some(
+                self.last_any_input_tick
+                    .map_or(tick_unix_sec, |prev| prev.max(tick_unix_sec)),
+            );
         }
 
         for ev in &tick_tide {

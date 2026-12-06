@@ -193,4 +193,32 @@ mod part1_tests {
         assert_eq!(p1.as_str().len(), 2);
         assert_eq!(p3.as_str().len(), 2);
     }
+
+    #[test]
+    fn domain_hash_preimages_prevent_boundary_collisions_and_enforce_key_length() {
+        let d_a = compute_ping_current_digest("a", "bc", 12.5, true, 1_700_000_000_000);
+        let d_b = compute_ping_current_digest("ab", "c", 12.5, true, 1_700_000_000_000);
+        assert_ne!(d_a, d_b, "length-prefixed ping current digests must differ");
+
+        // Also find a deterministic timestamp where the 2-char fragments themselves differ
+        let ts = (1_700_000_000_000_i64..1_700_000_000_200_i64)
+            .find(|&t| {
+                compute_ping_current_fragment("a", "bc", 12.5, true, t)
+                    != compute_ping_current_fragment("ab", "c", 12.5, true, t)
+            })
+            .expect("distinct 2-char fragments exist across distinct digests");
+        assert_ne!(
+            compute_ping_current_fragment("a", "bc", 12.5, true, ts),
+            compute_ping_current_fragment("ab", "c", 12.5, true, ts)
+        );
+
+        let err = verify_place_signature(&"00".repeat(32), &"00".repeat(64), "abcd").unwrap_err();
+        assert!(matches!(
+            err,
+            CryptoError::InvalidKeyLength {
+                expected: 32,
+                actual: 2
+            }
+        ));
+    }
 }

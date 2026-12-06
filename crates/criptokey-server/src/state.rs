@@ -11,6 +11,7 @@ use criptokey_wave::WaveEngine;
 use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
+use std::fmt;
 use std::sync::Arc;
 use subtle::ConstantTimeEq;
 use tokio::sync::{broadcast, mpsc, Mutex};
@@ -18,15 +19,49 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 pub type ForgePick = TwoCharFragment;
 
-#[derive(Debug, Clone)]
+fn normalize_key_sha256(raw: &str) -> String {
+    if raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()) {
+        raw.to_lowercase()
+    } else {
+        sha256_hex(raw)
+    }
+}
+
+#[derive(Clone)]
 pub struct AppConfig {
     pub bind_addr: String,
     pub db_path: String,
     pub beacon_seed: [u8; 32],
     pub api_key_sha256_hashes: HashSet<String>,
+    pub admin_key_sha256: Option<String>,
     pub allow_anonymous_derive: bool,
     pub facecheck_secrets: HashMap<String, String>,
     pub enable_live_ingestors: bool,
+}
+
+impl fmt::Debug for AppConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AppConfig")
+            .field("bind_addr", &self.bind_addr)
+            .field("db_path", &self.db_path)
+            .field("beacon_seed", &"[REDACTED]")
+            .field("api_key_sha256_hashes", &"[REDACTED]")
+            .field("admin_key_sha256", &"[REDACTED]")
+            .field("allow_anonymous_derive", &self.allow_anonymous_derive)
+            .field("facecheck_secrets", &"[REDACTED]")
+            .field("enable_live_ingestors", &self.enable_live_ingestors)
+            .finish()
+    }
+}
+
+impl Drop for AppConfig {
+    fn drop(&mut self) {
+        self.beacon_seed.zeroize();
+        self.admin_key_sha256.zeroize();
+        for secret in self.facecheck_secrets.values_mut() {
+            secret.zeroize();
+        }
+    }
 }
 
 impl AppConfig {
@@ -40,6 +75,7 @@ impl AppConfig {
             db_path: ":memory:".into(),
             beacon_seed: [77u8; 32],
             api_key_sha256_hashes: keys,
+            admin_key_sha256: None,
             allow_anonymous_derive: false,
             facecheck_secrets: fc,
             enable_live_ingestors: false,
@@ -47,11 +83,18 @@ impl AppConfig {
     }
 
     pub fn from_env() -> Self {
-        let bind_addr = std::env::var("CRIPTOKEY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
+        Self::from_lookup(|k| std::env::var(k).ok())
+    }
+
+    pub fn from_lookup<F>(lookup: F) -> Self
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let bind_addr = lookup("CRIPTOKEY_BIND").unwrap_or_else(|| "0.0.0.0:8080".into());
         let db_path =
-            std::env::var("CRIPTOKEY_DB_PATH").unwrap_or_else(|_| "criptokey_public.db".into());
+            lookup("CRIPTOKEY_DB_PATH").unwrap_or_else(|| "criptokey_public.db".into());
         let mut beacon_seed = [0u8; 32];
-        if let Ok(hex_seed) = std::env::var("CRIPTOKEY_BEACON_SEED_HEX") {
+        if let Some(hex_seed) = lookup("CRIPTOKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
                 if bytes.len() == 32 {
                     beacon_seed.copy_from_slice(&bytes);
@@ -61,31 +104,29 @@ impl AppConfig {
         if beacon_seed == [0u8; 32] {
             OsRng.fill_bytes(&mut beacon_seed);
         }
-        let api_key_sha256_hashes = std::env::var("CRIPTOKEY_API_KEYS")
+        let api_key_sha256_hashes = lookup("CRIPTOKEY_API_KEYS")
             .unwrap_or_default()
             .split(',')
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(|s| {
-                if s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()) {
-                    s.to_lowercase()
-                } else {
-                    sha256_hex(s)
-                }
-            })
+            .map(normalize_key_sha256)
             .collect();
-        let allow_anonymous_derive = std::env::var("CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE")
+        let admin_key_sha256 = lookup("CRIPTOKEY_ADMIN_KEY")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .map(|s| normalize_key_sha256(&s));
+        let allow_anonymous_derive = lookup("CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE")
             .map(|v| v == "true" || v == "1")
             .unwrap_or(false);
         let mut facecheck_secrets = HashMap::new();
-        if let Ok(raw) = std::env::var("CRIPTOKEY_FACECHECK_SECRETS") {
+        if let Some(raw) = lookup("CRIPTOKEY_FACECHECK_SECRETS") {
             for pair in raw.split(',') {
                 if let Some((k, v)) = pair.split_once(':') {
                     facecheck_secrets.insert(k.trim().to_string(), v.trim().to_string());
                 }
             }
         }
-        let enable_live_ingestors = std::env::var("CRIPTOKEY_ENABLE_LIVE_INGESTORS")
+        let enable_live_ingestors = lookup("CRIPTOKEY_ENABLE_LIVE_INGESTORS")
             .map(|v| v != "false" && v != "0")
             .unwrap_or(true);
         Self {
@@ -93,6 +134,7 @@ impl AppConfig {
             db_path,
             beacon_seed,
             api_key_sha256_hashes,
+            admin_key_sha256,
             allow_anonymous_derive,
             facecheck_secrets,
             enable_live_ingestors,
@@ -106,18 +148,41 @@ pub fn sha256_hex(input: &str) -> String {
     hex::encode(h.finalize())
 }
 
-#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ForgeSession {
     pub session_token: String,
     pub expires_at_sec: i64,
-    #[zeroize(skip)]
     pub picks: Vec<TwoCharFragment>,
-    #[zeroize(skip)]
     pub max_tier: SecurityTier,
-    #[zeroize(skip)]
     pub last_point: Option<SpatialPointZoom>,
     pub client_commitments: Vec<[u8; 32]>,
 }
+
+impl Zeroize for ForgeSession {
+    fn zeroize(&mut self) {
+        self.session_token.zeroize();
+        self.expires_at_sec.zeroize();
+        for pick in &mut self.picks {
+            *pick = TwoCharFragment::new('0', 'a').expect("valid fallback fragment");
+        }
+        self.picks.clear();
+        self.max_tier = SecurityTier::T1Orbit;
+        if let Some(ref mut pt) = self.last_point {
+            pt.lat.zeroize();
+            pt.lon.zeroize();
+            pt.zoom.zeroize();
+        }
+        self.last_point = None;
+        self.client_commitments.zeroize();
+    }
+}
+
+impl Drop for ForgeSession {
+    fn drop(&mut self) {
+        self.zeroize();
+    }
+}
+
+impl ZeroizeOnDrop for ForgeSession {}
 
 pub struct AppState {
     pub config: AppConfig,
@@ -184,9 +249,6 @@ impl AppState {
     }
 
     pub fn verify_api_key(&self, presented: Option<&str>) -> bool {
-        if self.config.allow_anonymous_derive {
-            return true;
-        }
         let Some(key) = presented else { return false };
         let hashed = sha256_hex(key);
         self.config
@@ -195,5 +257,16 @@ impl AppState {
             .fold(false, |acc, expected| {
                 acc | bool::from(expected.as_bytes().ct_eq(hashed.as_bytes()))
             })
+    }
+
+    pub fn verify_admin_key(&self, presented: Option<&str>) -> bool {
+        match &self.config.admin_key_sha256 {
+            Some(expected) => {
+                let Some(key) = presented else { return false };
+                let hashed = sha256_hex(key);
+                bool::from(expected.as_bytes().ct_eq(hashed.as_bytes()))
+            }
+            None => self.verify_api_key(presented),
+        }
     }
 }

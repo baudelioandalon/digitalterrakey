@@ -17,7 +17,7 @@ Physical & Real-World Layer
         │
         ▼
 Digital & Security Layer
-  ├── Digital Tide   (GDELT, Wikimedia SSE, RSS, geographic account events)
+  ├── Digital Tide   (live GDELT poller, ready extensible Wikimedia SSE & RSS/Atom parsers, geographic account events)
   ├── Ping Currents  (HTTP latency probes -> submarine currents / tide height)
   └── Honeypots      (Defensive decoy sensors & Kraken outage alerts)
         │
@@ -39,7 +39,7 @@ CRIPTOKEY Core (Rust Workspace + WASM)
 | `T3Reef` | `14.0 <= z < 20.0` | 384-bit | `Argon2id` + `HKDF-SHA3` |
 | `T4FaceToFace` | `20.0 <= z <= 30.0` | 512-bit | `Argon2id` + `HKDF-SHA3` |
 
-Supported output formats: `raw_seed`, `bip39`, `ed25519` (`SLIP-0010`), `secp256k1` (`BIP-32`), and `x25519`.
+Supported output formats: `raw_seed`, `bip39`, `ed25519` (`SLIP-0010`), `secp256k1` (`BIP-32`), `x25519`, and `symmetric_aead`.
 
 ---
 
@@ -50,7 +50,7 @@ Supported output formats: `raw_seed`, `bip39`, `ed25519` (`SLIP-0010`), `secp256
 | [`crates/criptokey-domain`](crates/criptokey-domain) | Pure types, `ARCHITECT:v1.0.0` manifest, `SecurityTier`, strict zero-PII models | Yes (`--no-default-features`) |
 | [`crates/criptokey-crypto`](crates/criptokey-crypto) | `BLAKE3` Merkle proofs, `Ed25519` signing, `Argon2id`/`HKDF`, HD wallets, `ZeroizeOnDrop` | Yes |
 | [`crates/criptokey-wave`](crates/criptokey-wave) | `u64` Quadkey (`z=0..=30`), Haversine 1 Hz wave field, 60 s buffer, health monitor | Yes |
-| [`crates/criptokey-ingestors`](crates/criptokey-ingestors) | Live HTTP/SSE connectors with circuit breakers + FaceCheck HMAC-SHA256 anti-replay | Native |
+| [`crates/criptokey-ingestors`](crates/criptokey-ingestors) | Live pollers (`NOAA NDBC`/`CO-OPS`, `Open-Meteo`, `USGS`, `GDELT`, `Digitraffic AIS`, `HTTP Ping`) with circuit breakers, ready extensible `Wikimedia SSE` & `RSS/Atom` parsers, and FaceCheck HMAC-SHA256 anti-replay | Native |
 | [`crates/criptokey-server`](crates/criptokey-server) | Axum REST + `WS /v1/stream` server, SQLite WAL storage, OpenAPI 3.1 spec | Native |
 
 ---
@@ -78,7 +78,8 @@ Available environment variables:
 - `CRIPTOKEY_DB_PATH` — SQLite WAL path (default: `criptokey_public.db`)
 - `CRIPTOKEY_BEACON_SEED_HEX` — Optional 64-hex-char (32-byte) Ed25519 beacon seed (defaults to `OsRng`)
 - `CRIPTOKEY_API_KEYS` — Comma-separated raw keys or 64-char SHA-256 hex hashes for `x-api-key`
-- `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE` — `true`/`1` to bypass `x-api-key` on derivation (default: `false`)
+- `CRIPTOKEY_ADMIN_KEY` — Dedicated admin key (raw or 64-char SHA-256 hex) required for `POST /v1/data/api-keys` (falls back to `CRIPTOKEY_API_KEYS` only when unset)
+- `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE` — `true`/`1` to allow anonymous calls to `POST /v1/keys/derive` only (does not bypass other privileged endpoints; default: `false`)
 - `CRIPTOKEY_FACECHECK_SECRETS` — Comma-separated `issuer_id:secret` pairs for FaceCheck HMAC verification
 - `CRIPTOKEY_ENABLE_LIVE_INGESTORS` — `false`/`0` to disable outbound network ingestors (default: `true`)
 
@@ -90,7 +91,10 @@ Available environment variables:
 - `GET /v1/health` — Current `EntropyHealth` (`healthy`, `degraded`, `halted`) and last tick
 - `GET /v1/beacon/latest` & `GET /v1/beacon/{tick}` — Signed `PublicPulse`
 - `GET /v1/beacon/{tick}/proof/{buoy_id}` — `BLAKE3` Merkle inclusion proof for any buoy
-- `GET /v1/buoys` & `GET /v1/lighthouses` — Physical anchors, maritime ports, and arrivals
+- `GET /v1/buoys` & `GET /v1/lighthouses` — Physical anchors and UN/LOCODE maritime ports
+- `POST /v1/lighthouses/{lighthouse_id}/dock` & `GET /v1/lighthouses/{lighthouse_id}/arrivals` — Authenticated maritime/customs vessel arrival drop ingestion and arrival history
+- `POST /v1/accounts/events` — Authenticated geographic camera/stream event ingestion (`x-account-key`)
+- `POST /v1/ingest/facecheck/pulse` — Signed zero-PII FaceCheck bio-heartbeat webhook (`HMAC-SHA256` with anti-replay)
 - `GET /v1/fish/{fish_id}/snapshots` & `GET /v1/fish/{fish_id}/profile` — Pseudonymized FaceCheck snapshots (`kyc_id_verified` filter, absorption & diet stats)
 - `POST /v1/probe/scan` — Topological probing with `Ed25519`-signed discovery records
 - `POST /v1/forge/session`, `POST /v1/forge/{id}/pick`, `POST /v1/forge/{id}/finalize` — Interactive 1-digit/sec stealth key forge

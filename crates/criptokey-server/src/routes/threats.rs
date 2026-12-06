@@ -1,4 +1,6 @@
-use crate::routes::{now_ms, require_admin_api_key, reserve_ingest_permit, HttpError};
+use crate::routes::{
+    now_ms, require_api_key, require_scoped_api_key, reserve_ingest_permit, HttpError,
+};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -49,7 +51,13 @@ pub async fn ingest_honeypot(
     headers: HeaderMap,
     Json(input): Json<HoneypotEventInput>,
 ) -> Result<(StatusCode, Json<KrakenAlert>), HttpError> {
-    require_admin_api_key(&state, &headers, "invalid or missing x-api-key")?;
+    require_scoped_api_key(
+        &state,
+        &headers,
+        "honeypot_alerts",
+        "invalid or missing x-api-key",
+    )
+    .await?;
     let _ = SpatialPointZoom::new(input.lat, input.lon, 10.0)
         .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
 
@@ -90,7 +98,7 @@ pub async fn simulate_kraken(
     headers: HeaderMap,
     Json(input): Json<SimulateKrakenInput>,
 ) -> Result<(StatusCode, Json<KrakenAlert>), HttpError> {
-    require_admin_api_key(&state, &headers, "invalid or missing x-api-key")?;
+    require_api_key(&state, &headers, "invalid or missing x-api-key")?;
     let _ = SpatialPointZoom::new(input.lat, input.lon, 5.0)
         .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
 

@@ -34,7 +34,8 @@ pub fn extract_two_char_from_digest(digest: &[u8; 32]) -> TwoCharFragment {
 
 pub fn compute_buoy_root(buoy_id: &str, observed_at_ms: i64, raw_telemetry: &[u8]) -> [u8; 32] {
     let mut hasher = blake3::Hasher::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:BUOY_ROOT").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":BUOY_ROOT");
     hasher.update(&(buoy_id.len() as u32).to_be_bytes());
     hasher.update(buoy_id.as_bytes());
     hasher.update(&observed_at_ms.to_be_bytes());
@@ -49,7 +50,8 @@ pub fn compute_tide_event_fragment(
     fetched_at_ns: u64,
 ) -> TwoCharFragment {
     let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:TIDE_EVENT").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":TIDE_EVENT");
     hasher.update((source_id.len() as u32).to_be_bytes());
     hasher.update(source_id.as_bytes());
     hasher.update((event_bytes.len() as u64).to_be_bytes());
@@ -77,9 +79,13 @@ pub fn compute_bio_heartbeat_fragment(
         IdentityTier::KycIdVerified => b"kyc_id_verified",
     };
     let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:BIO_HEARTBEAT").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":BIO_HEARTBEAT");
+    hasher.update((fish_id.len() as u32).to_be_bytes());
     hasher.update(fish_id.as_bytes());
+    hasher.update((kind_tag.len() as u32).to_be_bytes());
     hasher.update(kind_tag);
+    hasher.update((tier_tag.len() as u32).to_be_bytes());
     hasher.update(tier_tag);
     hasher.update((event_hash.len() as u32).to_be_bytes());
     hasher.update(event_hash.as_bytes());
@@ -103,10 +109,13 @@ pub fn compute_maritime_drop_fragment(
         MaritimeDropKind::PortManifest => b"port_manifest",
     };
     let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:MARITIME_DROP").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":MARITIME_DROP");
     hasher.update((lighthouse_id.len() as u32).to_be_bytes());
     hasher.update(lighthouse_id.as_bytes());
+    hasher.update((port_unlocode.len() as u32).to_be_bytes());
     hasher.update(port_unlocode.as_bytes());
+    hasher.update((kind_tag.len() as u32).to_be_bytes());
     hasher.update(kind_tag);
     hasher.update((vessel_ref.len() as u32).to_be_bytes());
     hasher.update(vessel_ref.as_bytes());
@@ -131,16 +140,39 @@ pub fn compute_kraken_alert_fragment(
         KrakenKind::SimulatedKraken => b"simulated_kraken",
     };
     let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:KRAKEN_ALERT").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":KRAKEN_ALERT");
     hasher.update((alert_id.len() as u32).to_be_bytes());
     hasher.update(alert_id.as_bytes());
+    hasher.update((kind_tag.len() as u32).to_be_bytes());
     hasher.update(kind_tag);
     hasher.update((region_name.len() as u32).to_be_bytes());
     hasher.update(region_name.as_bytes());
+    hasher.update((payload_digest_hex.len() as u32).to_be_bytes());
     hasher.update(payload_digest_hex.as_bytes());
     hasher.update(detected_at_ms.to_be_bytes());
     let digest: [u8; 32] = hasher.finalize().into();
     extract_two_char_from_digest(&digest)
+}
+
+pub fn compute_ping_current_digest(
+    target_id: &str,
+    org_group: &str,
+    rtt_ms: f64,
+    is_up: bool,
+    probed_at_ms: i64,
+) -> [u8; 32] {
+    let mut hasher = Sha3_256::new();
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":PING_CURRENT");
+    hasher.update((target_id.len() as u32).to_be_bytes());
+    hasher.update(target_id.as_bytes());
+    hasher.update((org_group.len() as u32).to_be_bytes());
+    hasher.update(org_group.as_bytes());
+    hasher.update(rtt_ms.to_bits().to_be_bytes());
+    hasher.update([u8::from(is_up)]);
+    hasher.update(probed_at_ms.to_be_bytes());
+    hasher.finalize().into()
 }
 
 pub fn compute_ping_current_fragment(
@@ -150,14 +182,7 @@ pub fn compute_ping_current_fragment(
     is_up: bool,
     probed_at_ms: i64,
 ) -> TwoCharFragment {
-    let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:PING_CURRENT").as_bytes());
-    hasher.update(target_id.as_bytes());
-    hasher.update(org_group.as_bytes());
-    hasher.update(rtt_ms.to_bits().to_be_bytes());
-    hasher.update([u8::from(is_up)]);
-    hasher.update(probed_at_ms.to_be_bytes());
-    let digest: [u8; 32] = hasher.finalize().into();
+    let digest = compute_ping_current_digest(target_id, org_group, rtt_ms, is_up, probed_at_ms);
     extract_two_char_from_digest(&digest)
 }
 
@@ -167,7 +192,8 @@ pub fn compute_tide_batch_hash(
     maritime_fragments: &[TwoCharFragment],
 ) -> [u8; 32] {
     let mut hasher = Sha3_256::new();
-    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:TIDE_BATCH").as_bytes());
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":TIDE_BATCH");
     hasher.update((tide_fragments.len() as u32).to_be_bytes());
     for f in tide_fragments {
         hasher.update(f.as_str().as_bytes());

@@ -1,4 +1,4 @@
-use crate::routes::{now_ms, require_admin_api_key, HttpError};
+use crate::routes::{now_ms, require_admin_api_key, require_scoped_api_key, HttpError};
 use crate::state::{sha256_hex, AppState};
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -47,23 +47,6 @@ pub struct IssueApiKeyInput {
     pub scopes: Vec<String>,
 }
 
-async fn check_scoped_key(
-    state: &Arc<AppState>,
-    headers: &HeaderMap,
-    required_scope: &str,
-) -> bool {
-    let key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
-    if state.verify_api_key(key) {
-        return true;
-    }
-    let Some(k) = key else { return false };
-    let hashed = sha256_hex(k);
-    if let Ok(Some(scopes)) = state.store.lock().await.find_api_key_scopes(&hashed) {
-        return scopes.iter().any(|s| s == required_scope || s == "*");
-    }
-    false
-}
-
 #[utoipa::path(get, path = "/v1/ping/currents", responses((status = 200, body = Vec<PingCurrent>)))]
 pub async fn list_ping_currents(
     State(state): State<Arc<AppState>>,
@@ -83,13 +66,13 @@ pub async fn get_heatmap(
     headers: HeaderMap,
     Query(q): Query<HeatmapQuery>,
 ) -> Result<Json<Vec<HeatmapCell>>, HttpError> {
-    if !check_scoped_key(&state, &headers, "heatmap_insights").await {
-        return Err(HttpError::new(
-            StatusCode::UNAUTHORIZED,
-            "INVALID_SIGNATURE",
-            "missing heatmap_insights API key",
-        ));
-    }
+    require_scoped_api_key(
+        &state,
+        &headers,
+        "heatmap_insights",
+        "missing heatmap_insights API key",
+    )
+    .await?;
     let reefs = state
         .store
         .lock()
@@ -124,13 +107,13 @@ pub async fn get_top_places(
     headers: HeaderMap,
     Query(q): Query<TopPlacesQuery>,
 ) -> Result<Json<Vec<TopPlaceInsight>>, HttpError> {
-    if !check_scoped_key(&state, &headers, "heatmap_insights").await {
-        return Err(HttpError::new(
-            StatusCode::UNAUTHORIZED,
-            "INVALID_SIGNATURE",
-            "missing heatmap_insights API key",
-        ));
-    }
+    require_scoped_api_key(
+        &state,
+        &headers,
+        "heatmap_insights",
+        "missing heatmap_insights API key",
+    )
+    .await?;
     let reefs = state
         .store
         .lock()

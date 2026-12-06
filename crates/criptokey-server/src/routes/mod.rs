@@ -84,7 +84,7 @@ pub(crate) fn require_admin_api_key(
     message: &str,
 ) -> Result<(), HttpError> {
     let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
-    if !state.verify_api_key(api_key) {
+    if !state.verify_admin_key(api_key) {
         return Err(HttpError::new(
             StatusCode::UNAUTHORIZED,
             "INVALID_SIGNATURE",
@@ -92,6 +92,47 @@ pub(crate) fn require_admin_api_key(
         ));
     }
     Ok(())
+}
+
+pub(crate) fn require_api_key(
+    state: &AppState,
+    headers: &HeaderMap,
+    message: &str,
+) -> Result<(), HttpError> {
+    let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if !(state.verify_api_key(api_key) || state.verify_admin_key(api_key)) {
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "INVALID_SIGNATURE",
+            message,
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) async fn require_scoped_api_key(
+    state: &AppState,
+    headers: &HeaderMap,
+    required_scope: &str,
+    message: &str,
+) -> Result<(), HttpError> {
+    let key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if state.verify_api_key(key) || state.verify_admin_key(key) {
+        return Ok(());
+    }
+    if let Some(k) = key {
+        let hashed = crate::state::sha256_hex(k);
+        if let Ok(Some(scopes)) = state.store.lock().await.find_api_key_scopes(&hashed) {
+            if scopes.iter().any(|s| s == required_scope || s == "*") {
+                return Ok(());
+            }
+        }
+    }
+    Err(HttpError::new(
+        StatusCode::UNAUTHORIZED,
+        "INVALID_SIGNATURE",
+        message,
+    ))
 }
 
 pub(crate) fn parse_commitment_hex(hex_opt: Option<&str>) -> Result<Option<[u8; 32]>, HttpError> {

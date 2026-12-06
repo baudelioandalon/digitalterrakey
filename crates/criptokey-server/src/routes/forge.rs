@@ -15,6 +15,9 @@ use subtle::ConstantTimeEq;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
+pub const MAX_FORGE_SESSIONS: usize = 1024;
+pub const MAX_FORGE_PICKS: usize = 64;
+
 #[derive(Serialize, ToSchema)]
 pub struct CreateForgeSessionResponse {
     pub session_id: String,
@@ -109,33 +112,45 @@ fn verify_active_session<'a>(
 #[utoipa::path(post, path = "/v1/forge/session", responses((status = 201, body = CreateForgeSessionResponse)))]
 pub async fn create_session(
     State(state): State<Arc<AppState>>,
-) -> (StatusCode, Json<CreateForgeSessionResponse>) {
+) -> Result<(StatusCode, Json<CreateForgeSessionResponse>), HttpError> {
+    let now = now_sec();
     let session_id = Uuid::new_v4().to_string();
     let mut tok_bytes = [0u8; 24];
     OsRng.fill_bytes(&mut tok_bytes);
     let session_token = hex::encode(tok_bytes);
-    let expires_at_sec = now_sec() + 120;
+    let expires_at_sec = now + 120;
 
-    state.forge_sessions.lock().await.insert(
-        session_id.clone(),
-        ForgeSession {
-            session_token: session_token.clone(),
-            expires_at_sec,
-            picks: Vec::new(),
-            max_tier: SecurityTier::T1Orbit,
-            last_point: None,
-            client_commitments: Vec::new(),
-        },
-    );
+    {
+        let mut sessions = state.forge_sessions.lock().await;
+        sessions.retain(|_, s| s.expires_at_sec >= now);
+        if sessions.len() >= MAX_FORGE_SESSIONS {
+            return Err(HttpError::new(
+                StatusCode::TOO_MANY_REQUESTS,
+                "RATE_LIMITED",
+                "too many active forge sessions; retry later",
+            ));
+        }
+        sessions.insert(
+            session_id.clone(),
+            ForgeSession {
+                session_token: session_token.clone(),
+                expires_at_sec,
+                picks: Vec::new(),
+                max_tier: SecurityTier::T1Orbit,
+                last_point: None,
+                client_commitments: Vec::new(),
+            },
+        );
+    }
 
-    (
+    Ok((
         StatusCode::CREATED,
         Json(CreateForgeSessionResponse {
             session_id,
             session_token,
             expires_at_sec,
         }),
-    )
+    ))
 }
 
 #[utoipa::path(
@@ -153,10 +168,17 @@ pub async fn pick_digit(
 ) -> Result<Json<ForgePickResponse>, HttpError> {
     let token = extract_forge_token(&headers)?;
 
-    // Authenticate session and verify expiry before touching wave state or input lookups
+    // Authenticate session, verify expiry, and enforce per-session pick cap before touching wave state
     {
         let mut sessions = state.forge_sessions.lock().await;
-        let _ = verify_active_session(&mut sessions, &id, token, false)?;
+        let sess = verify_active_session(&mut sessions, &id, token, false)?;
+        if sess.picks.len() >= MAX_FORGE_PICKS || sess.client_commitments.len() >= MAX_FORGE_PICKS {
+            return Err(HttpError::new(
+                StatusCode::TOO_MANY_REQUESTS,
+                "RATE_LIMITED",
+                "maximum picks per forge session reached",
+            ));
+        }
     }
 
     let point = if let (Some(lat), Some(lon), Some(zoom)) = (input.lat, input.lon, input.zoom) {
@@ -198,6 +220,13 @@ pub async fn pick_digit(
 
     let mut sessions = state.forge_sessions.lock().await;
     let sess = verify_active_session(&mut sessions, &id, token, false)?;
+    if sess.picks.len() >= MAX_FORGE_PICKS || sess.client_commitments.len() >= MAX_FORGE_PICKS {
+        return Err(HttpError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "RATE_LIMITED",
+            "maximum picks per forge session reached",
+        ));
+    }
 
     sess.picks.push(captured.clone());
     if let Some(pt) = point {

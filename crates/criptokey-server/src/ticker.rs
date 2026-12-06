@@ -15,6 +15,14 @@ fn current_unix_sec() -> i64 {
         .unwrap_or(0)
 }
 
+pub fn next_monotonic_tick(now_sec: i64, prev_tick: i64) -> i64 {
+    if prev_tick > 0 {
+        now_sec.max(prev_tick + 1)
+    } else {
+        now_sec
+    }
+}
+
 pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> StreamTickMessage {
     let prev = *state.last_pulse_hash.lock().await;
     let tick_out = {
@@ -123,7 +131,8 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
                     }
                 }
                 _ = interval.tick() => {
-                    let tick = current_unix_sec();
+                    let prev_tick = *state.last_tick.lock().await;
+                    let tick = next_monotonic_tick(current_unix_sec(), prev_tick);
                     let _ = run_single_tick(&state, tick).await;
                 }
             }

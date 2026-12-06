@@ -191,4 +191,78 @@ mod tests {
         let tick_stale = engine.advance_tick(1_700_000_130, [2u8; 32]);
         assert_eq!(tick_stale.health_status, EntropyHealth::Halted);
     }
+
+    #[test]
+    fn out_of_order_stale_buoy_telemetry_never_regresses_timestamp_or_triggers_false_halted() {
+        let mut engine = WaveEngine::new(sample_buoys());
+
+        // B1 reports fresh telemetry at t=1_700_000_200_000 ms
+        engine.upsert_buoy_telemetry(BuoyTelemetry {
+            buoy_id: "B1".into(),
+            observed_at_ms: 1_700_000_200_000,
+            wave_height_m: Some(1.5),
+            dominant_period_s: Some(8.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1013.0),
+            wind_speed_mps: Some(4.0),
+            temperature_c: Some(20.0),
+            raw_payload_bytes: b"fresh-b1".to_vec(),
+        });
+        let fresh_b1 = engine
+            .buoy_states()
+            .into_iter()
+            .find(|b| b.buoy_id == "B1")
+            .unwrap();
+
+        // Out-of-order stale telemetry arrives for B1 (earlier than B1's last_observed_at_ms)
+        engine.upsert_buoy_telemetry(BuoyTelemetry {
+            buoy_id: "B1".into(),
+            observed_at_ms: 1_700_000_000_000,
+            wave_height_m: Some(9.9),
+            dominant_period_s: Some(1.0),
+            tide_level_m: None,
+            pressure_hpa: Some(900.0),
+            wind_speed_mps: Some(99.0),
+            temperature_c: Some(0.0),
+            raw_payload_bytes: b"stale-b1".to_vec(),
+        });
+        let after_stale_b1 = engine
+            .buoy_states()
+            .into_iter()
+            .find(|b| b.buoy_id == "B1")
+            .unwrap();
+        assert_eq!(after_stale_b1.last_observed_at_ms, 1_700_000_200_000);
+        assert_eq!(after_stale_b1.root_hex, fresh_b1.root_hex);
+
+        // Push a fresh tide event at tick 1_700_002_000 and advance to 1_700_002_065:
+        // tide_ring has expired (>60s) and B1 is >30m old (fresh_buoys == 0),
+        // yet silent_sec == 65 <= 120 so engine must remain Degraded.
+        engine.push_tide_event(TideEvent {
+            source_kind: TideSourceKind::Gdelt,
+            source_id: "gdelt-recent".into(),
+            lat: None,
+            lon: None,
+            fetched_at_ns: 1_700_002_000_000_000_000,
+            fragment: TwoCharFragment::new('1', 'a').unwrap(),
+        });
+        let _ = engine.advance_tick(1_700_002_000, [0u8; 32]);
+        let tick_degraded = engine.advance_tick(1_700_002_065, [0u8; 32]);
+        assert_eq!(tick_degraded.health_status, EntropyHealth::Degraded);
+
+        // Now B2 (previously unseen) delivers stale telemetry from 1_700_000_000s (2065s old);
+        // last_any_input_tick must remain monotonically at 1_700_002_000 and NOT trigger false Halted.
+        engine.upsert_buoy_telemetry(BuoyTelemetry {
+            buoy_id: "B2".into(),
+            observed_at_ms: 1_700_000_000_000,
+            wave_height_m: Some(1.0),
+            dominant_period_s: Some(5.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1010.0),
+            wind_speed_mps: Some(3.0),
+            temperature_c: Some(18.0),
+            raw_payload_bytes: b"stale-b2".to_vec(),
+        });
+        let tick_still_degraded = engine.advance_tick(1_700_002_066, [0u8; 32]);
+        assert_eq!(tick_still_degraded.health_status, EntropyHealth::Degraded);
+    }
 }

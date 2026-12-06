@@ -1409,6 +1409,16 @@ async fn full_ingest_queue_returns_503_without_burning_facecheck_anti_replay() {
         body_json(probe_full).await["error_code"],
         "INGEST_QUEUE_FULL"
     );
+    assert!(
+        state
+            .store
+            .lock()
+            .await
+            .list_reefs(None, None, None)
+            .unwrap()
+            .is_empty(),
+        "probe_scan must check ingest capacity before writing discovered_places to SQLite"
+    );
 
     // Free one slot in the queue and retry the same FaceCheck payload — must succeed with 202 (not 409)
     {
@@ -1429,4 +1439,457 @@ async fn full_ingest_queue_returns_503_without_burning_facecheck_anti_replay() {
         .await
         .unwrap();
     assert_eq!(fc_retry.status(), StatusCode::ACCEPTED);
+}
+
+#[tokio::test]
+async fn allow_anonymous_derive_only_bypasses_derive_and_admin_key_and_scoped_keys_enforce_isolation() {
+    let mut cfg = AppConfig::in_memory_for_test();
+    cfg.allow_anonymous_derive = true;
+    cfg.admin_key_sha256 = Some(sha256_hex("test-admin-key"));
+
+    let state = AppState::new(cfg).unwrap();
+    let _ = run_single_tick(&state, 1_700_000_200).await;
+    let app = build_router(state.clone());
+
+    // 1. With allow_anonymous_derive = true, /v1/keys/derive succeeds anonymously
+    let anon_derive = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_derive.status(), StatusCode::OK);
+
+    // 2. ALL other privileged endpoints STILL fail with 401 UNAUTHORIZED without x-api-key
+    let anon_issue = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"client_name":"X","scopes":["keys"]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_issue.status(), StatusCode::UNAUTHORIZED);
+
+    let anon_honeypot = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"sensor_id":"hp-1","region_name":"MX","lat":20.66,"lon":-103.35,"attack_vector":"scan","payload_digest_hex":"abcd","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_honeypot.status(), StatusCode::UNAUTHORIZED);
+
+    let anon_sim = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/kraken/simulate")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"region_name":"Atlantic","lat":45.0,"lon":-30.0,"radius_km":500,"severity":"high","summary":"drill"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_sim.status(), StatusCode::UNAUTHORIZED);
+
+    let anon_dock = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/lighthouses/LH-MXZLO/dock")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"vessel_ref":"MMSI-1","drop_kind":"vessel_arrival","payload_digest_hex":"abcd"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_dock.status(), StatusCode::UNAUTHORIZED);
+
+    let anon_top = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/top-places?lat=20.6597&lon=-103.3496")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_top.status(), StatusCode::UNAUTHORIZED);
+
+    let anon_hm = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/heatmap")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(anon_hm.status(), StatusCode::UNAUTHORIZED);
+
+    // 3. CRIPTOKEY_ADMIN_KEY separation: regular API key is rejected on /v1/data/api-keys,
+    //    while admin key succeeds and regular API key still works on non-admin routes.
+    let api_key_issue = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(r#"{"client_name":"Blocked","scopes":["keys"]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(api_key_issue.status(), StatusCode::UNAUTHORIZED);
+
+    let api_key_dock = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/lighthouses/LH-MXZLO/dock")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"vessel_ref":"MMSI-API","drop_kind":"vessel_arrival","payload_digest_hex":"abcd"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(api_key_dock.status(), StatusCode::ACCEPTED);
+
+    let keys_issue = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-admin-key")
+                .body(Body::from(
+                    r#"{"client_name":"KeysClient","scopes":["keys"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(keys_issue.status(), StatusCode::CREATED);
+    let keys_issued: IssuedApiKeyResponse = serde_json::from_value(body_json(keys_issue).await).unwrap();
+
+    let hp_issue = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-admin-key")
+                .body(Body::from(
+                    r#"{"client_name":"HoneypotClient","scopes":["honeypot_alerts"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_issue.status(), StatusCode::CREATED);
+    let hp_issued: IssuedApiKeyResponse = serde_json::from_value(body_json(hp_issue).await).unwrap();
+
+    // 4. Test scoped SQLite keys with allow_anonymous_derive = false
+    let mut strict_cfg = AppConfig::in_memory_for_test();
+    strict_cfg.allow_anonymous_derive = false;
+    strict_cfg.admin_key_sha256 = Some(sha256_hex("test-admin-key"));
+    let strict_state = AppState::new(strict_cfg).unwrap();
+    {
+        let store = strict_state.store.lock().await;
+        store
+            .insert_api_key_hash(
+                "k-keys",
+                "KeysClient",
+                &sha256_hex(&keys_issued.api_key_once),
+                &["keys".into()],
+                1000,
+            )
+            .unwrap();
+        store
+            .insert_api_key_hash(
+                "k-hp",
+                "HoneypotClient",
+                &sha256_hex(&hp_issued.api_key_once),
+                &["honeypot_alerts".into()],
+                1000,
+            )
+            .unwrap();
+    }
+    let _ = run_single_tick(&strict_state, 1_700_000_201).await;
+    let strict_app = build_router(strict_state);
+
+    // "keys" scope works on /v1/keys/derive, rejected on honeypot/insights/admin/dock
+    let derive_with_scope = strict_app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .header("x-api-key", &keys_issued.api_key_once)
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(derive_with_scope.status(), StatusCode::OK);
+
+    let keys_scope_on_hp = strict_app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .header("x-api-key", &keys_issued.api_key_once)
+                .body(Body::from(
+                    r#"{"sensor_id":"hp-1","region_name":"MX","lat":20.66,"lon":-103.35,"attack_vector":"scan","payload_digest_hex":"abcd","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(keys_scope_on_hp.status(), StatusCode::UNAUTHORIZED);
+
+    // "honeypot_alerts" scope works on /v1/threat/honeypot, rejected on derive/insights/admin
+    let hp_with_scope = strict_app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .header("x-api-key", &hp_issued.api_key_once)
+                .body(Body::from(
+                    r#"{"sensor_id":"hp-1","region_name":"MX","lat":20.66,"lon":-103.35,"attack_vector":"scan","payload_digest_hex":"abcd","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_with_scope.status(), StatusCode::ACCEPTED);
+
+    let hp_scope_on_derive = strict_app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .header("x-api-key", &hp_issued.api_key_once)
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_scope_on_derive.status(), StatusCode::UNAUTHORIZED);
+
+    let hp_scope_on_admin = strict_app
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", &hp_issued.api_key_once)
+                .body(Body::from(r#"{"client_name":"X","scopes":["keys"]}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_scope_on_admin.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn forge_session_pick_and_probe_scan_enforce_dos_bounds() {
+    use criptokey_server::routes::forge::{MAX_FORGE_PICKS, MAX_FORGE_SESSIONS};
+    use criptokey_server::routes::public::MAX_PROBE_DISCOVERED_PLACES;
+
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let _ = run_single_tick(&state, 1_700_000_300).await;
+    let app = build_router(state.clone());
+
+    // 1. Forge per-session pick cap (MAX_FORGE_PICKS = 64 -> 65th returns 429 RATE_LIMITED)
+    let sess_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess_resp.status(), StatusCode::CREATED);
+    let sess_json = body_json(sess_resp).await;
+    let sid = sess_json["session_id"].as_str().unwrap().to_string();
+    let tok = sess_json["session_token"].as_str().unwrap().to_string();
+
+    for _ in 0..MAX_FORGE_PICKS {
+        let pick = app
+            .clone()
+            .oneshot(
+                Request::post(format!("/v1/forge/{sid}/pick"))
+                    .header("content-type", "application/json")
+                    .header("x-forge-token", &tok)
+                    .body(Body::from(r#"{"buoy_id":"NDBC-46026"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(pick.status(), StatusCode::OK);
+    }
+    let pick_over = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", &tok)
+                .body(Body::from(r#"{"buoy_id":"NDBC-46026"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pick_over.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(body_json(pick_over).await["error_code"], "RATE_LIMITED");
+
+    // 2. Forge concurrent session cap (MAX_FORGE_SESSIONS = 1024 -> 1025th returns 429 RATE_LIMITED)
+    for _ in 1..MAX_FORGE_SESSIONS {
+        let r = app
+            .clone()
+            .oneshot(
+                Request::post("/v1/forge/session")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.status(), StatusCode::CREATED);
+    }
+    let sess_over = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess_over.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(body_json(sess_over).await["error_code"], "RATE_LIMITED");
+
+    // Expiring one session frees capacity on next create_session
+    {
+        let mut sessions = state.forge_sessions.lock().await;
+        if let Some(first) = sessions.values_mut().next() {
+            first.expires_at_sec = 0;
+        }
+    }
+    let sess_after_purge = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess_after_purge.status(), StatusCode::CREATED);
+
+    // 3. probe_scan rejects > 50 discovered_places with 400 PAYLOAD_TOO_LARGE
+    let too_many_places: Vec<Value> = (0..=MAX_PROBE_DISCOVERED_PLACES)
+        .map(|i| {
+            serde_json::json!({
+                "place_id": format!("poi-over-{i}"),
+                "name": format!("Place {i}"),
+                "lat": 20.6597 + (i as f64) * 0.0001,
+                "lon": -103.3496,
+                "has_website": false,
+                "has_app": false
+            })
+        })
+        .collect();
+    let probe_over = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "lat": 20.6597,
+                        "lon": -103.3496,
+                        "zoom": 22.0,
+                        "radius_m": 50000.0,
+                        "discovered_places": too_many_places
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_over.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body_json(probe_over).await["error_code"],
+        "PAYLOAD_TOO_LARGE"
+    );
+
+    // 4. probe_scan with 10 matching places returns 10 signed beacons but emits at most 1 TideEvent
+    let ten_places: Vec<Value> = (0..10)
+        .map(|i| {
+            serde_json::json!({
+                "place_id": format!("poi-cap-{i}"),
+                "name": format!("Cap Place {i}"),
+                "lat": 20.6597 + (i as f64) * 0.0001,
+                "lon": -103.3496,
+                "has_website": false,
+                "has_app": false
+            })
+        })
+        .collect();
+    let probe_ok = app
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "lat": 20.6597,
+                        "lon": -103.3496,
+                        "zoom": 22.0,
+                        "radius_m": 50000.0,
+                        "discovered_places": ten_places
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_ok.status(), StatusCode::OK);
+    let scan_resp: ProbeScanResponse = serde_json::from_value(body_json(probe_ok).await).unwrap();
+    assert_eq!(scan_resp.places.len(), 10);
+    assert_eq!(scan_resp.places[0].place_id, "poi-cap-0");
+
+    let mut emitted = Vec::new();
+    if let Some(mut rx) = state.ingest_rx.lock().await.take() {
+        while let Ok(msg) = rx.try_recv() {
+            emitted.push(msg);
+        }
+    }
+    assert_eq!(emitted.len(), 1, "probe_scan must emit at most 1 TideEvent");
+    match &emitted[0] {
+        criptokey_ingestors::IngestMessage::Tide(ev) => {
+            assert_eq!(ev.source_kind, TideSourceKind::PlayerProbe);
+            assert_eq!(ev.source_id, "poi-cap-0");
+        }
+        other => panic!("expected TideEvent, got {other:?}"),
+    }
 }

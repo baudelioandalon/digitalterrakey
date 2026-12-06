@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/criptokey-domain",
     "crates/criptokey-crypto",
+    "crates/criptokey-wave",
 ]
 
 [workspace.package]

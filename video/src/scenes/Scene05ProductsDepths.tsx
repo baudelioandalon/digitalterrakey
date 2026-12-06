@@ -35,13 +35,14 @@ export const Scene05ProductsDepths: React.FC = () => {
   const bFish = getBeatState(frame, 's5_fish_serendipity');
   const bShare = getBeatState(frame, 's5_share_loc');
   const bMkt = getBeatState(frame, 's5_mercaditos');
+  const bStats = getBeatState(frame, 's5_surveys_stats');
   const bDaas = getBeatState(frame, 's5_radar_daas');
 
   const currentId = activeBeat.id;
   const activeAccent =
     currentId === 's5_depths_ecosystem' || currentId === 's5_fish_serendipity'
       ? COLORS.layerMatrix
-      : currentId === 's5_surface'
+      : currentId === 's5_surface' || currentId === 's5_surveys_stats'
         ? COLORS.layerPhysical
         : COLORS.layerCommerce;
 
@@ -686,7 +687,287 @@ export const Scene05ProductsDepths: React.FC = () => {
           </svg>
         )}
 
-        {/* 5F: B2B Niche Radar (physical_only) + Brands Stream + DaaS (Heatmap, Top 5, Scoped API Keys) */}
+        {/* 5F: LIVE SURVEYS & 6 REAL PROBABILITY DISTRIBUTIONS (Bernoulli, Binomial, Poisson, Exponential, Normal, Uniform Ed25519) */}
+        {currentId === 's5_surveys_stats' && (
+          <svg
+            width={STAGE_W}
+            height={STAGE_H}
+            viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
+            style={{ opacity: bStats.fadeIn }}
+          >
+            {(() => {
+              const p = bStats.progress;
+              const cx = STAGE_W / 2;
+              const activeIdx = Math.min(5, Math.floor(clamp01((p - 0.14) / 0.80) * 6));
+              const cw = 376;
+              const ch = 258;
+              const colsX = [64, 472];
+              const rowsY = [148, 424, 700];
+
+              // Exact statistical distributions
+              const binom = [0.006, 0.04, 0.121, 0.215, 0.251, 0.201, 0.111, 0.042, 0.011, 0.002, 0.0001];
+              const poisson = [0.05, 0.149, 0.224, 0.224, 0.168, 0.101, 0.05, 0.022, 0.008, 0.003];
+
+              const expPts: string[] = [];
+              const expArea: string[] = ['0,114'];
+              for (let i = 0; i <= 32; i++) {
+                const t = (i / 32) * 12;
+                const x = (i / 32) * 316;
+                const y = 114 - Math.exp(-0.32 * t) * 102;
+                expPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+                expArea.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+              }
+              expArea.push('316,114');
+
+              const normPts: string[] = [];
+              const normTail: string[] = [];
+              for (let i = 0; i <= 40; i++) {
+                const xv = 0.2 + (i / 40) * 5.6; // 0.2..5.8 (mean=3.0, sd=1.0)
+                const px = (i / 40) * 316;
+                const g = Math.exp(-0.5 * Math.pow((xv - 3.0) / 1.0, 2));
+                const py = 114 - g * 100;
+                normPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+                if (xv >= 4.0) {
+                  if (normTail.length === 0) normTail.push(`${px.toFixed(1)},114`);
+                  normTail.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+                }
+              }
+              normTail.push('316,114');
+
+              const winningTicket = Math.floor(frame / 18) % 10;
+
+              const cardStyle = (idx: number, color: string) => {
+                const lit = idx <= activeIdx;
+                const focused = idx === activeIdx;
+                return {
+                  opacity: lit ? 1 : 0.38,
+                  stroke: focused ? color : lit ? `${color}99` : 'rgba(158,197,220,0.2)',
+                  strokeWidth: focused ? 3.5 : 2,
+                  fill: focused ? `${color}14` : 'rgba(4, 20, 36, 0.94)',
+                };
+              };
+
+              return (
+                <>
+                  <text x={cx} y={76} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} letterSpacing={1.8} fill={COLORS.layerPhysical}>
+                    ENCUESTAS VIVAS · ANÁLISIS PROBABILÍSTICO REAL
+                  </text>
+                  <text x={cx} y={114} textAnchor="middle" fontFamily={FONTS.body} fontSize={21} fill={COLORS.textSecondary}>
+                    Cada pregunta sobre datos reales (0 PII) usa su distribución exacta
+                  </text>
+
+                  {/* 1. BERNOULLI */}
+                  {(() => {
+                    const st = cardStyle(0, COLORS.layerPhysical);
+                    const grow = easeOutCubic(clamp01((p - 0.10) / 0.14));
+                    return (
+                      <g transform={`translate(${colsX[0]}, ${rowsY[0]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerPhysical}>
+                          1 · BERNOULLI
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          ¿El cliente compra? (Sí / No)
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          <rect x={54} y={114 - 88 * grow} width={78} height={88 * grow} rx={8} fill={COLORS.textMuted} opacity={0.85} />
+                          <text x={93} y={104 - 88 * grow} textAnchor="middle" fontFamily={FONTS.mono} fontSize={17} fontWeight={800} fill={COLORS.textSecondary}>
+                            60%
+                          </text>
+                          <text x={93} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={16} fill={COLORS.textSecondary}>
+                            NO
+                          </text>
+
+                          <rect x={184} y={114 - 60 * grow} width={78} height={60 * grow} rx={8} fill={COLORS.layerPhysical} />
+                          <text x={223} y={104 - 60 * grow} textAnchor="middle" fontFamily={FONTS.mono} fontSize={17} fontWeight={900} fill={COLORS.layerPhysical}>
+                            40%
+                          </text>
+                          <text x={223} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={16} fontWeight={800} fill={COLORS.layerPhysical}>
+                            SÍ
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* 2. BINOMIAL */}
+                  {(() => {
+                    const st = cardStyle(1, COLORS.layerBioTeal);
+                    const grow = easeOutCubic(clamp01((p - 0.24) / 0.14));
+                    return (
+                      <g transform={`translate(${colsX[1]}, ${rowsY[0]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerBioTeal}>
+                          2 · BINOMIAL
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          ¿Cuántos de 10 convierten?
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          {binom.map((v, k) => {
+                            const h = (v / 0.26) * 98 * grow;
+                            const isPeak = k === 4;
+                            return (
+                              <rect
+                                key={k}
+                                x={4 + k * 28}
+                                y={114 - h}
+                                width={21}
+                                height={h}
+                                rx={4}
+                                fill={isPeak ? COLORS.layerCommerce : COLORS.layerBioTeal}
+                                opacity={isPeak ? 1 : 0.8}
+                              />
+                            );
+                          })}
+                          <text x={158} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fill={COLORS.layerCommerce}>
+                            n=10 · pico esperado k=4
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* 3. POISSON */}
+                  {(() => {
+                    const st = cardStyle(2, COLORS.layerMatrix);
+                    const grow = easeOutCubic(clamp01((p - 0.38) / 0.14));
+                    return (
+                      <g transform={`translate(${colsX[0]}, ${rowsY[1]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerMatrix}>
+                          3 · POISSON
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          ¿Cuántos llegan en 10 min?
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          {poisson.map((v, k) => {
+                            const h = (v / 0.23) * 98 * grow;
+                            return (
+                              <rect
+                                key={k}
+                                x={6 + k * 31}
+                                y={114 - h}
+                                width={23}
+                                height={h}
+                                rx={4}
+                                fill={k === 3 ? COLORS.layerMatrix : COLORS.layerPhysical}
+                                opacity={k === 3 ? 1 : 0.72}
+                              />
+                            );
+                          })}
+                          <text x={158} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fill={COLORS.layerMatrix}>
+                            Ritmo medio λ = 3 / 10 min
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* 4. EXPONENCIAL */}
+                  {(() => {
+                    const st = cardStyle(3, COLORS.layerBio);
+                    return (
+                      <g transform={`translate(${colsX[1]}, ${rowsY[1]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerBio}>
+                          4 · EXPONENCIAL
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          ¿Espera al próximo cliente?
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          <polygon points={expArea.join(' ')} fill="rgba(168, 85, 247, 0.22)" />
+                          <polyline points={expPts.join(' ')} fill="none" stroke={COLORS.layerBio} strokeWidth={3.5} />
+                          <text x={158} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fill={COLORS.layerBio}>
+                            Densidad · 0 → 12 min espera
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* 5. NORMAL */}
+                  {(() => {
+                    const st = cardStyle(4, COLORS.layerCommerce);
+                    return (
+                      <g transform={`translate(${colsX[0]}, ${rowsY[2]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerCommerce}>
+                          5 · NORMAL (GAUSS)
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          ¿Qué % tarda más de 4 min?
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          <polygon points={normTail.join(' ')} fill="rgba(255, 59, 92, 0.45)" />
+                          <polyline points={normPts.join(' ')} fill="none" stroke={COLORS.layerCommerce} strokeWidth={3.5} />
+                          <text x={274} y={62} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={900} fill={COLORS.layerAlert}>
+                            ≈ 16%
+                          </text>
+                          <text x={158} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fill={COLORS.layerCommerce}>
+                            Cola &gt; 4 min · Tiempo de servicio
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* 6. UNIFORME DISCRETA + FARO Ed25519 */}
+                  {(() => {
+                    const st = cardStyle(5, COLORS.layerMatrix);
+                    return (
+                      <g transform={`translate(${colsX[1]}, ${rowsY[2]})`} opacity={st.opacity}>
+                        <rect x={0} y={0} width={cw} height={ch} rx={20} fill={st.fill} stroke={st.stroke} strokeWidth={st.strokeWidth} />
+                        <text x={22} y={38} fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={COLORS.layerMatrix}>
+                          6 · UNIFORME
+                        </text>
+                        <text x={22} y={66} fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
+                          Sorteos verificables (10% c/u)
+                        </text>
+                        <g transform="translate(30, 96)">
+                          <line x1={0} y1={114} x2={316} y2={114} stroke="rgba(158,197,220,0.28)" strokeWidth={1.5} />
+                          {Array.from({ length: 10 }, (_, k) => {
+                            const win = k === winningTicket;
+                            return (
+                              <rect
+                                key={k}
+                                x={6 + k * 31}
+                                y={34}
+                                width={23}
+                                height={80}
+                                rx={4}
+                                fill={win ? COLORS.layerCommerce : COLORS.layerMatrix}
+                                opacity={win ? 1 : 0.58}
+                              />
+                            );
+                          })}
+                          <text x={158} y={136} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fontWeight={800} fill={COLORS.layerCommerce}>
+                            ✓ FARO PÚBLICO Ed25519 · JUSTO
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })()}
+
+                  {/* Bottom Synthesis Banner */}
+                  <rect x={64} y={980} width={784} height={68} rx={18} fill="rgba(0, 229, 255, 0.12)" stroke={COLORS.layerPhysical} strokeWidth={2.2} />
+                  <text x={cx} y={1022} textAnchor="middle" fontFamily={FONTS.display} fontSize={21} fontWeight={800} fill={COLORS.textPrimary}>
+                    Encuestas en vivo + estadística real sobre el tráfico del ecosistema
+                  </text>
+                </>
+              );
+            })()}
+          </svg>
+        )}
+
+        {/* 5G: B2B Niche Radar (physical_only) + Brands Stream + DaaS (Heatmap, Top 5, Scoped API Keys) */}
         {currentId === 's5_radar_daas' && (
           <svg
             width={STAGE_W}

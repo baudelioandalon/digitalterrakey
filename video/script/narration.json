@@ -231,6 +231,13 @@
           "sfx": "market_chime"
         },
         {
+          "id": "s5_surveys_stats",
+          "text": "Con la información real del sistema también generamos encuestas vivas y analítica probabilística sin PII: Bernoulli para saber si alguien compra, Binomial sobre diez clientes, Poisson en llegadas, Exponencial en esperas, Normal en tiempos de servicio y Uniforme para sorteos verificables.",
+          "footerLabel": "ENCUESTAS VIVAS Y ESTADÍSTICA REAL (0 PII)",
+          "footerValue": "Bernoulli · Binomial · Poisson · Exponencial · Normal · Uniforme Ed25519",
+          "sfx": "stats_chart"
+        },
+        {
           "id": "s5_radar_daas",
           "text": "Al cruzar ambos mapas nace el Radar de Nichos detectando negocios reales sin web. Y Data-as-a-Service ofrece el stream digital de las marcas registradas, mapas de calor por Quadkey, Top cinco plazas y API Keys comerciales.",
           "footerLabel": "RADAR B2B + STREAM DE MARCAS + DAAS",

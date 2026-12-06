@@ -30,6 +30,7 @@ const targets = [
   ['13_s5_fish_serendipity', 's5_fish_serendipity', 0.82],
   ['14_s5_share_loc', 's5_share_loc', 0.75],
   ['15_s5_mercaditos', 's5_mercaditos', 0.65],
+  ['15b_s5_surveys_stats', 's5_surveys_stats', 0.85],
   ['16_s5_radar_daas', 's5_radar_daas', 0.75],
   ['17_s6_coin', 's6_coin', 0.65],
   ['18_s6_outro', 's6_outro', 0.75],

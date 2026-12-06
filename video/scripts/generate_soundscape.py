@@ -228,6 +228,10 @@ def build_sfx_stem(timeline: dict, total_samples: int) -> None:
             elif sfx in ("bloom_cards", "share_ping", "market_chime"):
                 for k, freq in enumerate([587.33, 880.0, 1174.66, 1318.51]):
                     add_tone(left, right, t0 + 0.45 + k * 0.22, 0.9, freq, freq, 0.12, -0.35 + 0.23 * k, 2.6)
+            elif sfx == "stats_chart":
+                # 6 rising crystalline harmonic pings aligned with the 6 probability distributions
+                for k, freq in enumerate([392.00, 440.00, 523.25, 587.33, 659.25, 783.99]):
+                    add_tone(left, right, t0 + dur * (0.20 + k * 0.125), 0.55, freq, freq, 0.11, -0.30 + k * 0.12, 3.2)
             elif sfx == "finale_chord":
                 for freq, pan in [(146.83, 0.0), (220.0, -0.25), (293.66, 0.25), (369.99, -0.15), (440.0, 0.15), (587.33, 0.0)]:
                     add_tone(left, right, t0 + dur * 0.55, 5.5, freq, freq, 0.11, pan, 0.85)

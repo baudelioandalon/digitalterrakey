@@ -55,7 +55,7 @@ export const TIMELINE: VideoTimeline = {
   "fps": 30,
   "totalFrames": 10800,
   "totalSeconds": 360.0,
-  "totalSpeechSeconds": 341.304,
+  "totalSpeechSeconds": 341.928,
   "scenes": [
     {
       "id": "scene1",
@@ -72,10 +72,10 @@ export const TIMELINE: VideoTimeline = {
         "s1_importance"
       ],
       "startFrame": 0,
-      "endFrame": 1390,
-      "durationFrames": 1390,
+      "endFrame": 1325,
+      "durationFrames": 1325,
       "startSec": 0.0,
-      "endSec": 46.3333
+      "endSec": 44.1667
     },
     {
       "id": "scene2",
@@ -93,11 +93,11 @@ export const TIMELINE: VideoTimeline = {
         "s2_pulse_death",
         "s2_players"
       ],
-      "startFrame": 1390,
-      "endFrame": 3628,
-      "durationFrames": 2238,
-      "startSec": 46.3333,
-      "endSec": 120.9333
+      "startFrame": 1325,
+      "endFrame": 3458,
+      "durationFrames": 2133,
+      "startSec": 44.1667,
+      "endSec": 115.2667
     },
     {
       "id": "scene3",
@@ -114,11 +114,11 @@ export const TIMELINE: VideoTimeline = {
         "s3_ping",
         "s3_kraken"
       ],
-      "startFrame": 3628,
-      "endFrame": 5433,
-      "durationFrames": 1805,
-      "startSec": 120.9333,
-      "endSec": 181.1
+      "startFrame": 3458,
+      "endFrame": 5180,
+      "durationFrames": 1722,
+      "startSec": 115.2667,
+      "endSec": 172.6667
     },
     {
       "id": "scene4",
@@ -135,11 +135,11 @@ export const TIMELINE: VideoTimeline = {
         "s4_stealth",
         "s4_dual"
       ],
-      "startFrame": 5433,
-      "endFrame": 7344,
-      "durationFrames": 1911,
-      "startSec": 181.1,
-      "endSec": 244.8
+      "startFrame": 5180,
+      "endFrame": 7002,
+      "durationFrames": 1822,
+      "startSec": 172.6667,
+      "endSec": 233.4
     },
     {
       "id": "scene5",
@@ -155,13 +155,14 @@ export const TIMELINE: VideoTimeline = {
         "s5_fish_serendipity",
         "s5_share_loc",
         "s5_mercaditos",
+        "s5_surveys_stats",
         "s5_radar_daas"
       ],
-      "startFrame": 7344,
-      "endFrame": 9708,
-      "durationFrames": 2364,
-      "startSec": 244.8,
-      "endSec": 323.6
+      "startFrame": 7002,
+      "endFrame": 9754,
+      "durationFrames": 2752,
+      "startSec": 233.4,
+      "endSec": 325.1333
     },
     {
       "id": "scene6",
@@ -176,10 +177,10 @@ export const TIMELINE: VideoTimeline = {
         "s6_opensource",
         "s6_outro"
       ],
-      "startFrame": 9708,
+      "startFrame": 9754,
       "endFrame": 10800,
-      "durationFrames": 1092,
-      "startSec": 323.6,
+      "durationFrames": 1046,
+      "startSec": 325.1333,
       "endSec": 360.0
     }
   ],
@@ -191,12 +192,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "EL PROBLEMA DE LA ENTROPÍA AISLADA",
       "footerValue": "PRNG determinista ≠ caos físico real del universo",
       "sfx": "glitch_lock",
-      "audioDurationSec": 11.784,
-      "startSec": 1.0333,
-      "endSec": 12.8333,
-      "startFrame": 31,
-      "endFrame": 385,
-      "durationFrames": 354
+      "audioDurationSec": 11.256,
+      "startSec": 1.0,
+      "endSec": 12.2667,
+      "startFrame": 30,
+      "endFrame": 368,
+      "durationFrames": 338
     },
     "s1_earth_heart": {
       "id": "s1_earth_heart",
@@ -205,12 +206,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "EARTH ↔ HEART · 1.0 Hz",
       "footerValue": "DigitalTerraKey (DTK) · Océano + Criptografía + Puente Real",
       "sfx": "heartbeat_bloom",
-      "audioDurationSec": 9.84,
-      "startSec": 13.2667,
-      "endSec": 23.1333,
-      "startFrame": 398,
-      "endFrame": 694,
-      "durationFrames": 296
+      "audioDurationSec": 9.384,
+      "startSec": 12.6667,
+      "endSec": 22.0667,
+      "startFrame": 380,
+      "endFrame": 662,
+      "durationFrames": 282
     },
     "s1_agenda": {
       "id": "s1_agenda",
@@ -219,12 +220,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "RECORRIDO LINEAL EN 4 CAPAS",
       "footerValue": "1. Física/Biología → 2. Marea/Marcas → 3. Core → 4. Mundos y $DTK",
       "sfx": "layer_chime",
-      "audioDurationSec": 10.224,
-      "startSec": 23.5667,
-      "endSec": 33.8,
-      "startFrame": 707,
-      "endFrame": 1014,
-      "durationFrames": 307
+      "audioDurationSec": 9.744,
+      "startSec": 22.4667,
+      "endSec": 32.2333,
+      "startFrame": 674,
+      "endFrame": 967,
+      "durationFrames": 293
     },
     "s1_importance": {
       "id": "s1_importance",
@@ -233,12 +234,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "IMPORTANCIA MULTIDISCIPLINARIA",
       "footerValue": "Ciencia oceánica · Biología zero-PII · Criptografía · DaaS",
       "sfx": "orbital_swell",
-      "audioDurationSec": 11.568,
-      "startSec": 34.2333,
-      "endSec": 45.8333,
-      "startFrame": 1027,
-      "endFrame": 1375,
-      "durationFrames": 348
+      "audioDurationSec": 11.04,
+      "startSec": 32.6333,
+      "endSec": 43.7,
+      "startFrame": 979,
+      "endFrame": 1311,
+      "durationFrames": 332
     },
     "s2_buoys": {
       "id": "s2_buoys",
@@ -247,12 +248,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "RAÍCES FÍSICAS · LAS BOYAS",
       "footerValue": "BLAKE3(\"DTK:ARCH:v1:BUOY_ROOT\" || telemetría NOAA/USGS)",
       "sfx": "ocean_ping",
-      "audioDurationSec": 13.392,
-      "startSec": 46.7667,
-      "endSec": 60.1667,
-      "startFrame": 1403,
-      "endFrame": 1805,
-      "durationFrames": 402
+      "audioDurationSec": 12.768,
+      "startSec": 44.5667,
+      "endSec": 57.3667,
+      "startFrame": 1337,
+      "endFrame": 1721,
+      "durationFrames": 384
     },
     "s2_lighthouses": {
       "id": "s2_lighthouses",
@@ -261,12 +262,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "FAROS PORTUARIOS Y COMERCIO MARÍTIMO",
       "footerValue": "UN/LOCODE (MXZLO, NLRTM) · Digitraffic AIS · MARITIME_DROP 0 PII",
       "sfx": "foghorn_soft",
-      "audioDurationSec": 11.208,
-      "startSec": 60.6,
-      "endSec": 71.8333,
-      "startFrame": 1818,
-      "endFrame": 2155,
-      "durationFrames": 337
+      "audioDurationSec": 10.704,
+      "startSec": 57.7667,
+      "endSec": 68.5,
+      "startFrame": 1733,
+      "endFrame": 2055,
+      "durationFrames": 322
     },
     "s2_fish_privacy": {
       "id": "s2_fish_privacy",
@@ -275,12 +276,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "PRIVACIDAD BIOMÉTRICA ZERO-PII",
       "footerValue": "fish_id = HMAC-SHA256(secret, user_id) · 0 fotos · 0 INE",
       "sfx": "shield_chime",
-      "audioDurationSec": 10.152,
-      "startSec": 72.2667,
-      "endSec": 82.4333,
-      "startFrame": 2168,
-      "endFrame": 2473,
-      "durationFrames": 305
+      "audioDurationSec": 9.696,
+      "startSec": 68.9,
+      "endSec": 78.6,
+      "startFrame": 2067,
+      "endFrame": 2358,
+      "durationFrames": 291
     },
     "s2_fish_consume": {
       "id": "s2_fish_consume",
@@ -289,12 +290,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "LINAJE Y ABSORCIÓN BIOLÓGICA",
       "footerValue": "birth · heartbeat · consume (Master > Edad) · dieta h/d/s/m",
       "sfx": "bio_absorb",
-      "audioDurationSec": 14.808,
-      "startSec": 82.8667,
-      "endSec": 97.7,
-      "startFrame": 2486,
-      "endFrame": 2931,
-      "durationFrames": 445
+      "audioDurationSec": 14.136,
+      "startSec": 79.0,
+      "endSec": 93.1667,
+      "startFrame": 2370,
+      "endFrame": 2795,
+      "durationFrames": 425
     },
     "s2_pulse_death": {
       "id": "s2_pulse_death",
@@ -303,12 +304,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "DIGITALPULSESTREAM · CICLO VITAL",
       "footerValue": "Activo → Atenuación → Fin de pulso verificable sin PII",
       "sfx": "heart_fade",
-      "audioDurationSec": 14.232,
-      "startSec": 98.1333,
-      "endSec": 112.3667,
-      "startFrame": 2944,
-      "endFrame": 3371,
-      "durationFrames": 427
+      "audioDurationSec": 13.56,
+      "startSec": 93.5667,
+      "endSec": 107.1333,
+      "startFrame": 2807,
+      "endFrame": 3214,
+      "durationFrames": 407
     },
     "s2_players": {
       "id": "s2_players",
@@ -317,12 +318,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "SONDEO EN CAMPO · PRUEBA LOCAL",
       "footerValue": "POST /v1/probe/scan → SignedPlaceBeacon (Hash + Ed25519)",
       "sfx": "radar_stamp",
-      "audioDurationSec": 7.608,
-      "startSec": 112.8,
-      "endSec": 120.4333,
-      "startFrame": 3384,
-      "endFrame": 3613,
-      "durationFrames": 229
+      "audioDurationSec": 7.248,
+      "startSec": 107.5333,
+      "endSec": 114.8,
+      "startFrame": 3226,
+      "endFrame": 3444,
+      "durationFrames": 218
     },
     "s3_tide": {
       "id": "s3_tide",
@@ -331,12 +332,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "LA MAREA DIGITAL EN TIEMPO REAL",
       "footerValue": "GDELT Live · Wikimedia SSE · RSS · Cuentas Geográficas",
       "sfx": "data_stream",
-      "audioDurationSec": 11.016,
-      "startSec": 121.3667,
-      "endSec": 132.4,
-      "startFrame": 3641,
-      "endFrame": 3972,
-      "durationFrames": 331
+      "audioDurationSec": 10.512,
+      "startSec": 115.6667,
+      "endSec": 126.2,
+      "startFrame": 3470,
+      "endFrame": 3786,
+      "durationFrames": 316
     },
     "s3_brands_api": {
       "id": "s3_brands_api",
@@ -345,12 +346,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "API DE REGISTRO PARA MARCAS",
       "footerValue": "Onboarding API → Ingesta viva → Stream digital verificado",
       "sfx": "api_connect",
-      "audioDurationSec": 9.384,
-      "startSec": 132.8333,
-      "endSec": 142.2333,
-      "startFrame": 3985,
-      "endFrame": 4267,
-      "durationFrames": 282
+      "audioDurationSec": 8.952,
+      "startSec": 126.6,
+      "endSec": 135.5667,
+      "startFrame": 3798,
+      "endFrame": 4067,
+      "durationFrames": 269
     },
     "s3_two_char": {
       "id": "s3_two_char",
@@ -359,12 +360,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "REGLA DE LOS 2 CARACTERES (0–9 + a–f)",
       "footerValue": "64 hex → 2 chars (96.87% descartado) · BLAKE3 + HKDF sin sesgo",
       "sfx": "laser_cut",
-      "audioDurationSec": 16.032,
-      "startSec": 142.6667,
-      "endSec": 158.7,
-      "startFrame": 4280,
-      "endFrame": 4761,
-      "durationFrames": 481
+      "audioDurationSec": 15.312,
+      "startSec": 135.9667,
+      "endSec": 151.3,
+      "startFrame": 4079,
+      "endFrame": 4539,
+      "durationFrames": 460
     },
     "s3_ping": {
       "id": "s3_ping",
@@ -373,12 +374,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "SONDAS PING → CORRIENTES MARINAS",
       "footerValue": "rtt_ms ↑ ⇒ tide_height_index ↑ + current_knots ↑",
       "sfx": "ping_ripple",
-      "audioDurationSec": 10.224,
-      "startSec": 159.1333,
-      "endSec": 169.3667,
-      "startFrame": 4774,
-      "endFrame": 5081,
-      "durationFrames": 307
+      "audioDurationSec": 9.744,
+      "startSec": 151.7,
+      "endSec": 161.4667,
+      "startFrame": 4551,
+      "endFrame": 4844,
+      "durationFrames": 293
     },
     "s3_kraken": {
       "id": "s3_kraken",
@@ -387,12 +388,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "HONEYPOTS DEFENSIVOS Y KRAKENS",
       "footerValue": "KrakenAlert · is_simulation explícito · Entropía defensiva",
       "sfx": "kraken_hit",
-      "audioDurationSec": 10.8,
-      "startSec": 169.8,
-      "endSec": 180.6,
-      "startFrame": 5094,
-      "endFrame": 5418,
-      "durationFrames": 324
+      "audioDurationSec": 10.32,
+      "startSec": 161.8667,
+      "endSec": 172.2,
+      "startFrame": 4856,
+      "endFrame": 5166,
+      "durationFrames": 310
     },
     "s4_architect": {
       "id": "s4_architect",
@@ -401,12 +402,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "VERSIONES DEL ARQUITECTO · RUST + WASM",
       "footerValue": "ARCHITECT:v1.0.0 · spec_sha256 incrustado en nativo y WASM32",
       "sfx": "core_ignite",
-      "audioDurationSec": 10.464,
-      "startSec": 181.5333,
-      "endSec": 192.0,
-      "startFrame": 5446,
-      "endFrame": 5760,
-      "durationFrames": 314
+      "audioDurationSec": 9.984,
+      "startSec": 173.0667,
+      "endSec": 183.0667,
+      "startFrame": 5192,
+      "endFrame": 5492,
+      "durationFrames": 300
     },
     "s4_wave": {
       "id": "s4_wave",
@@ -415,12 +416,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "MOTOR DE ONDA EXPANSIVA A 1 Hz",
       "footerValue": "Haversine 1,500 km/s · Ciclo 12 s · Mutación en cadena",
       "sfx": "wave_1hz",
-      "audioDurationSec": 9.888,
-      "startSec": 192.4333,
-      "endSec": 202.3333,
-      "startFrame": 5773,
-      "endFrame": 6070,
-      "durationFrames": 297
+      "audioDurationSec": 9.432,
+      "startSec": 183.4667,
+      "endSec": 192.9,
+      "startFrame": 5504,
+      "endFrame": 5787,
+      "durationFrames": 283
     },
     "s4_zoom": {
       "id": "s4_zoom",
@@ -429,12 +430,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "ZOOM = NIVEL DE SEGURIDAD (QUADKEY u64)",
       "footerValue": "T1 128b → T2 256b → T3 384b+Argon2id → T4 512b (z=30, <1mm)",
       "sfx": "zoom_step",
-      "audioDurationSec": 14.184,
-      "startSec": 202.7667,
-      "endSec": 216.9667,
-      "startFrame": 6083,
-      "endFrame": 6509,
-      "durationFrames": 426
+      "audioDurationSec": 13.536,
+      "startSec": 193.3,
+      "endSec": 206.8667,
+      "startFrame": 5799,
+      "endFrame": 6206,
+      "durationFrames": 407
     },
     "s4_stealth": {
       "id": "s4_stealth",
@@ -443,12 +444,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "MODO SIGILO WASM Y FAIL-CLOSED",
       "footerValue": "0 bytes al servidor · ZeroizeOnDrop · 503 ENTROPY_HALTED",
       "sfx": "vault_lock",
-      "audioDurationSec": 11.304,
-      "startSec": 217.4,
-      "endSec": 228.7333,
-      "startFrame": 6522,
-      "endFrame": 6862,
-      "durationFrames": 340
+      "audioDurationSec": 10.8,
+      "startSec": 207.2667,
+      "endSec": 218.0667,
+      "startFrame": 6218,
+      "endFrame": 6542,
+      "durationFrames": 324
     },
     "s4_dual": {
       "id": "s4_dual",
@@ -457,12 +458,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "DOBLE SALIDA CRIPTOGRÁFICA",
       "footerValue": "Faro Público (Merkle + Ed25519) | Wallets (BIP-39/32, AES-256)",
       "sfx": "dual_split",
-      "audioDurationSec": 15.12,
-      "startSec": 229.1667,
-      "endSec": 244.3,
-      "startFrame": 6875,
-      "endFrame": 7329,
-      "durationFrames": 454
+      "audioDurationSec": 14.448,
+      "startSec": 218.4667,
+      "endSec": 232.9333,
+      "startFrame": 6554,
+      "endFrame": 6988,
+      "durationFrames": 434
     },
     "s5_surface": {
       "id": "s5_surface",
@@ -471,12 +472,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "LA SUPERFICIE · ARCHITECT:v2.0.0",
       "footerValue": "Mapa mundial a 1 Hz · Forja interactiva 1 dígito/segundo",
       "sfx": "forge_tick",
-      "audioDurationSec": 11.136,
-      "startSec": 245.2333,
-      "endSec": 256.4,
-      "startFrame": 7357,
-      "endFrame": 7692,
-      "durationFrames": 335
+      "audioDurationSec": 10.632,
+      "startSec": 233.8,
+      "endSec": 244.4333,
+      "startFrame": 7014,
+      "endFrame": 7333,
+      "durationFrames": 319
     },
     "s5_depths_ecosystem": {
       "id": "s5_depths_ecosystem",
@@ -485,12 +486,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "INFRAESTRUCTURA GLOBAL × MAPA DE INTERNET",
       "footerValue": "Cables submarinos + IXPs + Galaxias de sitios web · Matrix 3D",
       "sfx": "sonar_deep",
-      "audioDurationSec": 12.576,
-      "startSec": 256.8333,
-      "endSec": 269.4333,
-      "startFrame": 7705,
-      "endFrame": 8083,
-      "durationFrames": 378
+      "audioDurationSec": 12.0,
+      "startSec": 244.8333,
+      "endSec": 256.8333,
+      "startFrame": 7345,
+      "endFrame": 7705,
+      "durationFrames": 360
     },
     "s5_fish_serendipity": {
       "id": "s5_fish_serendipity",
@@ -499,12 +500,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "PRIMERA PERSONA · TRIPLE AVATAR BIOLÓGICO",
       "footerValue": "🐟 Pez (Internet) · 🚶 Humano (Tierra) · 🦅 Ave (Aire) · POV Vivo",
       "sfx": "bloom_cards",
-      "audioDurationSec": 14.76,
-      "startSec": 269.8667,
-      "endSec": 284.6333,
-      "startFrame": 8096,
-      "endFrame": 8539,
-      "durationFrames": 443
+      "audioDurationSec": 14.088,
+      "startSec": 257.2333,
+      "endSec": 271.3333,
+      "startFrame": 7717,
+      "endFrame": 8140,
+      "durationFrames": 423
     },
     "s5_share_loc": {
       "id": "s5_share_loc",
@@ -513,12 +514,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "UBICACIÓN VIRTUAL COMPARTIBLE (LAT, LON)",
       "footerValue": "Comparte (lat, lon) → Mismo lugar y anuncios · Sin pasar tu celular",
       "sfx": "share_ping",
-      "audioDurationSec": 11.208,
-      "startSec": 285.0667,
-      "endSec": 296.3,
-      "startFrame": 8552,
-      "endFrame": 8889,
-      "durationFrames": 337
+      "audioDurationSec": 10.704,
+      "startSec": 271.7333,
+      "endSec": 282.4667,
+      "startFrame": 8152,
+      "endFrame": 8474,
+      "durationFrames": 322
     },
     "s5_mercaditos": {
       "id": "s5_mercaditos",
@@ -527,12 +528,26 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "MERCADITOS DIGITALES EN TIEMPO REAL",
       "footerValue": "Adiós estados de WhatsApp → Mercados vivos + ventas en línea reales",
       "sfx": "market_chime",
-      "audioDurationSec": 11.928,
-      "startSec": 296.7333,
-      "endSec": 308.6667,
-      "startFrame": 8902,
-      "endFrame": 9260,
-      "durationFrames": 358
+      "audioDurationSec": 11.376,
+      "startSec": 282.8667,
+      "endSec": 294.2667,
+      "startFrame": 8486,
+      "endFrame": 8828,
+      "durationFrames": 342
+    },
+    "s5_surveys_stats": {
+      "id": "s5_surveys_stats",
+      "sceneId": "scene5",
+      "text": "Con la información real del sistema también generamos encuestas vivas y analítica probabilística sin PII: Bernoulli para saber si alguien compra, Binomial sobre diez clientes, Poisson en llegadas, Exponencial en esperas, Normal en tiempos de servicio y Uniforme para sorteos verificables.",
+      "footerLabel": "ENCUESTAS VIVAS Y ESTADÍSTICA REAL (0 PII)",
+      "footerValue": "Bernoulli · Binomial · Poisson · Exponencial · Normal · Uniforme Ed25519",
+      "sfx": "stats_chart",
+      "audioDurationSec": 16.224,
+      "startSec": 294.6667,
+      "endSec": 310.9,
+      "startFrame": 8840,
+      "endFrame": 9327,
+      "durationFrames": 487
     },
     "s5_radar_daas": {
       "id": "s5_radar_daas",
@@ -541,12 +556,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "RADAR B2B + STREAM DE MARCAS + DAAS",
       "footerValue": "Nichos physical_only · Stream Marcas · Heatmap Quadkey · Top 5",
       "sfx": "daas_sweep",
-      "audioDurationSec": 13.968,
-      "startSec": 309.1,
-      "endSec": 323.1,
-      "startFrame": 9273,
-      "endFrame": 9693,
-      "durationFrames": 420
+      "audioDurationSec": 13.344,
+      "startSec": 311.3,
+      "endSec": 324.6667,
+      "startFrame": 9339,
+      "endFrame": 9740,
+      "durationFrames": 401
     },
     "s6_coin": {
       "id": "s6_coin",
@@ -555,12 +570,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "CRIPTOMONEDA DIGITALTERRAKEY ($DTK)",
       "footerValue": "ARCHITECT:v4.0.0 · Merkle On-Chain · Anti-Sybil 0 PII · PulseStream",
       "sfx": "chain_lock",
-      "audioDurationSec": 11.808,
-      "startSec": 324.0333,
-      "endSec": 335.8667,
-      "startFrame": 9721,
-      "endFrame": 10076,
-      "durationFrames": 355
+      "audioDurationSec": 11.256,
+      "startSec": 325.5333,
+      "endSec": 336.8,
+      "startFrame": 9766,
+      "endFrame": 10104,
+      "durationFrames": 338
     },
     "s6_opensource": {
       "id": "s6_opensource",
@@ -569,12 +584,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "GOBERNANZA OPEN SOURCE · APACHE-2.0",
       "footerValue": "0 PII · 0 Retención de Secretos · Auditoría Matemática Abierta",
       "sfx": "audit_checks",
-      "audioDurationSec": 10.536,
-      "startSec": 336.3,
-      "endSec": 346.8667,
-      "startFrame": 10089,
-      "endFrame": 10406,
-      "durationFrames": 317
+      "audioDurationSec": 10.056,
+      "startSec": 337.2,
+      "endSec": 347.2667,
+      "startFrame": 10116,
+      "endFrame": 10418,
+      "durationFrames": 302
     },
     "s6_outro": {
       "id": "s6_outro",
@@ -583,12 +598,12 @@ export const TIMELINE: VideoTimeline = {
       "footerLabel": "DIGITALTERRAKEY · DIGITALTERRAKEY.COM",
       "footerValue": "EARTH ↔ HEART · 1.0 Hz · ARCHITECT:v1.0.0",
       "sfx": "finale_chord",
-      "audioDurationSec": 10.152,
-      "startSec": 347.3,
-      "endSec": 357.4667,
-      "startFrame": 10419,
-      "endFrame": 10724,
-      "durationFrames": 305
+      "audioDurationSec": 9.672,
+      "startSec": 347.6667,
+      "endSec": 357.3667,
+      "startFrame": 10430,
+      "endFrame": 10721,
+      "durationFrames": 291
     }
   }
 } as VideoTimeline;

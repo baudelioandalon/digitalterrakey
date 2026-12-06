@@ -5,6 +5,7 @@ members = [
     "crates/criptokey-crypto",
     "crates/criptokey-wave",
     "crates/criptokey-ingestors",
+    "crates/criptokey-server",
 ]
 
 [workspace.package]

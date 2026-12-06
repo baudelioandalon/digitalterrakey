@@ -87,13 +87,14 @@ Cada fuente pasa por una etiqueta de dominio explícita ligada a `ARCHITECT:v1`:
    - **Propiedad clave:** Se descarta $>96.8\%$ del hash original antes de la agregación; reconstruir a la inversa la noticia, imagen, cuenta o instante exacto desde el resultado final es matemáticamente imposible.
    - **Eliminación de sesgo:** Los fragmentos de 2 caracteres **nunca** se usan en crudo como bits de una llave; se acumulan en lotes y se pasan por el extractor criptográfico `BLAKE3` + `HKDF-SHA3`, garantizando distribución uniforme sin sesgo modular.
 
-3. **Los Peces y sus Latidos — *Integración FaceCheck*:**
-   Cada usuario enrolado en FaceCheck corresponde a un pez pseudonimizado (`fish_id`), cada enrolamiento es un **nacimiento** (`birth`) y cada checada es un **latido** (`heartbeat`), acompañado de una **atestación de nivel de verificación** (`identity_tier`: `unverified` | `biometric_only` | `kyc_id_verified`, donde `kyc_id_verified` indica que FaceCheck validó rostro + identificación oficial/INE):
+3. **Los Peces, sus Latidos y Absorciones (*Integración FaceCheck*):**
+   Cada usuario enrolado en FaceCheck corresponde a un pez pseudonimizado (`fish_id`), cada enrolamiento es un **nacimiento** (`birth`), cada checada es un **latido** (`heartbeat`) y cuando existen dos enrolamientos duplicados de la misma persona en distintos puntos ocurre una **absorción ("un pez se come a otro pez" — `consume`)**, acompañada de la atestación `identity_tier` (`unverified` | `biometric_only` | `kyc_id_verified`, donde `kyc_id_verified` indica rostro + identificación oficial/INE validados en FaceCheck):
+   - **Regla determinista de precedencia (`resolve_fish_winner`):** si uno de los dos enrolamientos es **Master** (`is_master = true`), **el enrolamiento Master siempre gana aunque sea más joven** (`master_precedence`); si ambos tienen el mismo estatus Master, **prevalece la edad** (gana el `born_at_ms` más antiguo — `age_precedence`). El pez ganador conserva dentro de su linaje todos los peces absorbidos ("peces adentro") y agrega sus verificaciones/latidos como "su comida" consultable por **hora, día, semana o mes**.
    ```text
    bio_digest = SHA3-256("CRIPTOKEY:ARCH:v1:BIO_HEARTBEAT" || fish_id || event_kind || identity_tier || event_hash || occurred_at_ms)
    bio_fragment = extract_two_char(bio_digest) // máximo 2 caracteres
    ```
-   **Garantía estricta de privacidad biométrica y LFPDPPP:** FaceCheck realiza la validación facial y de INE de forma privada bajo consentimiento del usuario y calcula `fish_id = HMAC-SHA256(facecheck_secret_key, user_id)` antes de emitir el pulso. CRIPTOKEY **jamás** recibe ni almacena fotos faciales, vectores biométricos, imágenes/claves de INE, CURP, nombres ni direcciones exactas; únicamente recibe el `fish_id` pseudonimizado, el nivel de atestación (`identity_tier`) y el hash del evento, permitiendo a un verificador autorizado consultar el rastro de un `fish_id` en una fecha específica y filtrar por `kyc_id_verified` sin exponer datos personales en internet.
+   **Garantía estricta de privacidad biométrica y LFPDPPP:** FaceCheck realiza la validación facial, deduplicación de enrolamientos y verificación de INE de forma privada bajo consentimiento del usuario y calcula `fish_id = HMAC-SHA256(facecheck_secret_key, user_id)` antes de emitir el pulso. CRIPTOKEY **jamás** recibe ni almacena fotos faciales, vectores biométricos, imágenes/claves de INE, CURP, nombres ni direcciones exactas; únicamente recibe el `fish_id` pseudonimizado, el nivel de atestación (`identity_tier`) y el hash del evento, permitiendo a un verificador autorizado consultar el rastro de un `fish_id` en una fecha específica, filtrar por `kyc_id_verified` e inspeccionar los enrolamientos absorbidos y su actividad por hora/día/semana/mes sin exponer datos personales en internet.
 
 4. **Los Faros y Barcos — *APIs Marítimas (AIS) y Aduanas*:**
    Cada **Faro** está anclado a un puerto real con código **UN/LOCODE** (ej. `MXZLO` Manzanillo, `MXVER` Veracruz, `USLAX` Los Ángeles, `NLRTM` Róterdam, `SGSIN` Singapur, `FIHEL` Helsinki). Cuando un **barco** arriba a un faro o una API marítima/aduanal reporta un movimiento (`vessel_arrival`, `ais_position`, `customs_clearance`, `port_manifest`), deja un registro/digest que alimenta el caos real de comercio global:
@@ -190,7 +191,7 @@ Para `T3_REEF` y `T4_FACE_TO_FACE`, `ikm` pasa además por `Argon2id` usando `pu
    - **Atraque y entrega de información en Faros (`POST /v1/lighthouses/{lighthouse_id}/dock`):** endpoint autenticado con API Key marítima/aduanal donde barcos, navieras, sistemas portuarios o agentes aduanales entregan avisos de arribo (`vessel_arrival`), telemetría AIS (`ais_position`), despachos/pedimentos hasheados (`customs_clearance`) y manifiestos (`port_manifest`). Cada entrega genera un fragmento de 2 caracteres, queda consultable como arribo público/hasheado del faro (`GET /v1/lighthouses/{lighthouse_id}/arrivals`) y dispara un frente de onda expansiva desde las coordenadas del faro.
 4. **Los Peces y Latidos (FaceCheck):**
    - Endpoint `POST /v1/ingest/facecheck/pulse` autenticado con `X-FaceCheck-Key-Id`, `X-FaceCheck-Timestamp` (ventana anti-replay ±60 s) y `X-FaceCheck-Signature` (`HMAC-SHA256` del cuerpo canónico).
-   - Acepta únicamente `{ fish_id, event_kind: "birth" | "heartbeat", identity_tier?: "unverified" | "biometric_only" | "kyc_id_verified", event_hash, coarse_region?: { lat, lon, precision_km }, occurred_at_ms }`. Rechaza cualquier campo extra (`deny_unknown_fields`) para impedir la llegada accidental de PII, datos de INE o vectores biométricos.
+   - Acepta únicamente `{ fish_id, event_kind: "birth" | "heartbeat" | "consume", identity_tier?: "unverified" | "biometric_only" | "kyc_id_verified", is_master?: bool, consumed_fish_id?: string, peer_is_master?: bool, peer_born_at_ms?: i64, event_hash, coarse_region?: { lat, lon, precision_km }, occurred_at_ms }`. Rechaza cualquier campo extra (`deny_unknown_fields`) para impedir la llegada accidental de PII, datos de INE o vectores biométricos.
 
 ### 5.2 Motor de Onda Expansiva a 1 Hz (`criptokey-wave`)
 
@@ -262,11 +263,12 @@ pub struct OpportunitySignal {
 | `POST /v1/accounts/events` | API Key de cuenta | Permite a cuentas geográficas registradas enviar eventos/noticias/medios para extracción de 2 caracteres. |
 | `POST /v1/ingest/facecheck/pulse` | HMAC-SHA256 | Webhook oficial de FaceCheck para inyectar nacimientos (`birth`) y latidos (`heartbeat`) pseudonimizados, devolviendo el fragmento de 2 caracteres y quedando registrados en la foto de hashes del tick correspondiente. |
 | `GET /v1/fish/{fish_id}/snapshots` | Pública (pseudonimizada) | Rastrea los registros pseudonimizados de un `fish_id` filtrables por fecha específica (`from_ms`, `to_ms`) y nivel de atestación (`identity_tier=kyc_id_verified` / `biometric_only` / `unverified`), devolviendo los `tick_unix_sec` y `pulse_hash` donde quedó tejido en la foto completa de hashes del mapa. |
+| `GET /v1/fish/{fish_id}/profile` | Pública (pseudonimizada) | Devuelve el perfil vivo del pez (resolviendo al ganador canónico si fue absorbido): su bandera `is_master`, edad (`born_at_ms`), lista de **peces absorbidos adentro** (`consumed_fish` con `win_reason`: `master_precedence` \| `age_precedence`) y **comida de verificaciones** (`diet`) agregada y filtrable por `window=hour\|day\|week\|month` (o rango `from_ms..to_ms`). |
 | `GET /v1/reefs` | Pública | Catálogo de arrecifes de información filtrable por `water_type`, `ecosystem_kind`, `presence_state` y bounding box (listo para Sub-proyecto 3). |
 
 ### 6.2 Esquema SQLite (Modo WAL — Solo Datos Públicos)
 
-SQLite almacena exclusivamente estado público y de configuración en 9 tablas:
+SQLite almacena exclusivamente estado público y de configuración en 11 tablas:
 1. `architect_versions (version PRIMARY KEY, spec_sha256, published_at_ms, notes)`
 2. `buoys (buoy_id PRIMARY KEY, name, source_kind, lat, lon, last_telemetry_json, last_root_hex, updated_at_ms)`
 3. `geographic_accounts (account_id PRIMARY KEY, name, lat, lon, api_key_hash, enabled, created_at_ms)`
@@ -274,8 +276,10 @@ SQLite almacena exclusivamente estado público y de configuración en 9 tablas:
 5. `reefs (reef_id PRIMARY KEY, name, lat, lon, depth_m, water_type, ecosystem_kind, presence_state, metadata_json, updated_at_ms)`
 6. `opportunity_signals (signal_id PRIMARY KEY, reef_id, category, confidence, detected_at_ms)`
 7. `lighthouses (lighthouse_id PRIMARY KEY, name, port_unlocode, country_code, customs_authority, lat, lon, range_km, last_fragment, updated_at_ms)`
-8. `vessel_arrivals (arrival_id PRIMARY KEY, lighthouse_id, vessel_ref, drop_kind, customs_ref_hash, payload_digest_hex, extracted_fragment, docked_at_ms)`
+8. `vessel_arrivals (arrival_id PRIMARY KEY, lighthouse_id, port_unlocode, lat, lon, vessel_ref, drop_kind, customs_ref_hash, payload_digest_hex, extracted_fragment, docked_at_ms)`
 9. `bio_snapshot_receipts (receipt_id PRIMARY KEY, fish_id, event_kind, identity_tier, extracted_fragment, tick_unix_sec, pulse_hash, occurred_at_ms)` *(solo `fish_id` HMAC pseudonimizado + atestación booleana/nivel — cero PII, cero datos de INE ni biometría)*
+10. `fish_registry (fish_id PRIMARY KEY, is_master, identity_tier, born_at_ms, merged_into_fish_id, updated_at_ms)` *(linaje pseudonimizado de enrolamientos y precedencia Master/edad)*
+11. `fish_consumptions (consumption_id PRIMARY KEY, winner_fish_id, consumed_fish_id, win_reason, tick_unix_sec, pulse_hash, consumed_at_ms)` *(registro de peces absorbidos "adentro" de cada pez ganador)*
 
 Las llaves de acceso de clientes API (`/v1/keys/derive`) se validan mediante hashes `SHA-256` cargados por configuración (`CRIPTOKEY_API_KEYS`, con bandera explícita `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE=false` para evitar exponer derivación sin control en producción).
 

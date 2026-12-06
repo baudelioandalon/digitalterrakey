@@ -17,7 +17,7 @@
 - **Two-Character Extraction Rule:** First decimal digit (`'0'..='9'`) + first hex letter (`'a'..='f'`) of lowercase `SHA3-256` hex digest, with deterministic fallbacks `digest[0] % 10` and `b"abcdef"[digest[1] % 6]`. Never use raw fragments directly as key bits.
 - **Zoom-to-Security Tiers:** `z ∈ [0.0, 6.999]` → `T1_ORBIT` (16 B / 128-bit); `z ∈ [7.0, 13.999]` → `T2_COASTAL` (32 B / 256-bit); `z ∈ [14.0, 19.999]` → `T3_REEF` (48 B / 384-bit + Argon2id `16 MiB, t=2, p=1`); `z ∈ [20.0, 30.0]` → `T4_FACE_TO_FACE` (64 B / 512-bit + Argon2id `64 MiB, t=3, p=1`).
 - **WASM Compatibility Gate:** `criptokey-domain`, `criptokey-crypto`, and `criptokey-wave` MUST compile cleanly with `cargo check --target wasm32-unknown-unknown`.
-- **Zero Retention:** SQLite stores ONLY 9 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
+- **Zero Retention:** SQLite stores ONLY 11 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
 - **FaceCheck Privacy:** `FaceCheckPulse` uses `#[serde(deny_unknown_fields)]`, validates `fish_id` is 64 lowercase hex chars (pre-HMACed by FaceCheck), enforces `HMAC-SHA256` (`401`) and ±60 s anti-replay window (`409`).
 - **Fail-Closed Entropy:** When `EntropyHealth == Halted`, `/v1/keys/derive` and `/v1/forge/{id}/finalize` MUST return `503 Service Unavailable` (`ENTROPY_HALTED`).
 - **Git Discipline:** Stage explicit file paths with `git add -- <paths>`, never `git add -A` or `git add .`. Commit messages must be concise, imperative, and technical.
@@ -314,6 +314,35 @@ mod tests {
     fn architect_manifest_is_embedded_non_empty() {
         assert_eq!(ARCHITECT_VERSION, "ARCHITECT:v1.0.0");
         assert!(ARCHITECT_V1_MANIFEST_BYTES.len() > 200);
+    }
+
+    #[test]
+    fn fish_winner_precedence_master_always_wins_else_oldest_prevails() {
+        // Master younger beats non-master older
+        let (w1, l1, r1) = resolve_fish_winner(
+            ("a".repeat(64).as_str(), false, 1_000),
+            ("b".repeat(64).as_str(), true, 9_000),
+        );
+        assert_eq!(w1, "b".repeat(64));
+        assert_eq!(l1, "a".repeat(64));
+        assert_eq!(r1, FishWinReason::MasterPrecedence);
+
+        // Both non-master -> oldest (smallest born_at_ms) wins
+        let (w2, l2, r2) = resolve_fish_winner(
+            ("a".repeat(64).as_str(), false, 2_000),
+            ("b".repeat(64).as_str(), false, 1_500),
+        );
+        assert_eq!(w2, "b".repeat(64));
+        assert_eq!(l2, "a".repeat(64));
+        assert_eq!(r2, FishWinReason::AgePrecedence);
+
+        // Both master -> oldest (smallest born_at_ms) wins
+        let (w3, _, r3) = resolve_fish_winner(
+            ("a".repeat(64).as_str(), true, 1_000),
+            ("b".repeat(64).as_str(), true, 5_000),
+        );
+        assert_eq!(w3, "a".repeat(64));
+        assert_eq!(r3, FishWinReason::AgePrecedence);
     }
 
     #[test]
@@ -632,6 +661,57 @@ pub struct TideEvent {
 pub enum FaceCheckEventKind {
     Birth,
     Heartbeat,
+    Consume,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum FishWinReason {
+    MasterPrecedence,
+    AgePrecedence,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum FishDietWindow {
+    Hour,
+    Day,
+    Week,
+    Month,
+}
+
+impl FishDietWindow {
+    pub fn duration_ms(self) -> i64 {
+        match self {
+            Self::Hour => 3_600_000,
+            Self::Day => 86_400_000,
+            Self::Week => 7 * 86_400_000,
+            Self::Month => 30 * 86_400_000,
+        }
+    }
+}
+
+/// Resolves which fish absorbs the other when two duplicate enrollments meet:
+/// 1) Master enrollment (`is_master = true`) ALWAYS wins even if younger.
+/// 2) Otherwise oldest age (smallest `born_at_ms`) prevails.
+/// 3) Tie-breaker: lexicographically smaller `fish_id`.
+pub fn resolve_fish_winner<'a>(
+    a: (&'a str, bool, i64),
+    b: (&'a str, bool, i64),
+) -> (&'a str, &'a str, FishWinReason) {
+    match (a.1, b.1) {
+        (true, false) => (a.0, b.0, FishWinReason::MasterPrecedence),
+        (false, true) => (b.0, a.0, FishWinReason::MasterPrecedence),
+        _ => {
+            if a.2 < b.2 || (a.2 == b.2 && a.0 <= b.0) {
+                (a.0, b.0, FishWinReason::AgePrecedence)
+            } else {
+                (b.0, a.0, FishWinReason::AgePrecedence)
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
@@ -661,6 +741,14 @@ pub struct FaceCheckPulse {
     pub event_kind: FaceCheckEventKind,
     #[serde(default)]
     pub identity_tier: IdentityTier,
+    #[serde(default)]
+    pub is_master: bool,
+    #[serde(default)]
+    pub consumed_fish_id: Option<String>,
+    #[serde(default)]
+    pub peer_is_master: Option<bool>,
+    #[serde(default)]
+    pub peer_born_at_ms: Option<i64>,
     pub event_hash: String,
     #[serde(default)]
     pub coarse_region: Option<CoarseRegion>,
@@ -668,13 +756,20 @@ pub struct FaceCheckPulse {
 }
 
 impl FaceCheckPulse {
+    fn is_valid_hex64(s: &str) -> bool {
+        s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    }
+
     pub fn validate_privacy(&self) -> Result<(), DomainError> {
-        let valid_fish = self.fish_id.len() == 64
-            && self
-                .fish_id
-                .bytes()
-                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
-        if !valid_fish {
+        if !Self::is_valid_hex64(&self.fish_id) {
+            return Err(DomainError::InvalidFishId);
+        }
+        if let Some(ref peer) = self.consumed_fish_id {
+            if !Self::is_valid_hex64(peer) {
+                return Err(DomainError::InvalidFishId);
+            }
+        }
+        if self.event_kind == FaceCheckEventKind::Consume && self.consumed_fish_id.is_none() {
             return Err(DomainError::InvalidFishId);
         }
         if let Some(region) = self.coarse_region {
@@ -695,9 +790,47 @@ pub struct BioPulseTickEvent {
     pub fish_id: String,
     pub event_kind: FaceCheckEventKind,
     pub identity_tier: IdentityTier,
+    pub is_master: bool,
+    pub consumed_fish_id: Option<String>,
+    pub peer_is_master: Option<bool>,
+    pub peer_born_at_ms: Option<i64>,
     pub fragment: TwoCharFragment,
     pub coarse_region: Option<CoarseRegion>,
     pub occurred_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ConsumedFishRecord {
+    pub consumption_id: String,
+    pub winner_fish_id: String,
+    pub consumed_fish_id: String,
+    pub win_reason: FishWinReason,
+    pub tick_unix_sec: i64,
+    pub pulse_hash: String,
+    pub consumed_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct FishDietSummary {
+    pub window: FishDietWindow,
+    pub from_ms: i64,
+    pub to_ms: i64,
+    pub total_verifications: usize,
+    pub verifications: Vec<BioSnapshotReceipt>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct FishProfile {
+    pub fish_id: String,
+    pub resolved_from_fish_id: Option<String>,
+    pub is_master: bool,
+    pub identity_tier: IdentityTier,
+    pub born_at_ms: i64,
+    pub consumed_fish: Vec<ConsumedFishRecord>,
+    pub diet: FishDietSummary,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1184,6 +1317,7 @@ pub fn compute_bio_heartbeat_fragment(
     let kind_tag: &[u8] = match kind {
         FaceCheckEventKind::Birth => b"birth",
         FaceCheckEventKind::Heartbeat => b"heartbeat",
+        FaceCheckEventKind::Consume => b"consume",
     };
     let tier_tag: &[u8] = match identity_tier {
         IdentityTier::Unverified => b"unverified",
@@ -3378,6 +3512,10 @@ impl FaceCheckVerifier {
             fish_id: pulse.fish_id,
             event_kind: pulse.event_kind,
             identity_tier: pulse.identity_tier,
+            is_master: pulse.is_master,
+            consumed_fish_id: pulse.consumed_fish_id,
+            peer_is_master: pulse.peer_is_master,
+            peer_born_at_ms: pulse.peer_born_at_ms,
             fragment,
             coarse_region: pulse.coarse_region,
             occurred_at_ms: pulse.occurred_at_ms,
@@ -3688,7 +3826,7 @@ git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and 
 
 ---
 
-### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (9 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
+### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (11 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
 
 **Files:**
 - Modify: `Cargo.toml` (add `"crates/criptokey-server"` to `workspace.members`)
@@ -3718,6 +3856,9 @@ git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and 
     - `.list_lighthouse_arrivals(&self, lighthouse_id: &str, limit: usize) -> rusqlite::Result<Vec<LighthouseDropEvent>>`
     - `.record_bio_snapshot_receipt(&self, r: &BioSnapshotReceipt) -> rusqlite::Result<()>`
     - `.list_fish_snapshots(&self, fish_id: &str, from_ms: Option<i64>, to_ms: Option<i64>, identity_tier: Option<IdentityTier>) -> rusqlite::Result<Vec<BioSnapshotReceipt>>`
+    - `.upsert_fish_birth_or_heartbeat(&self, bio: &BioPulseTickEvent) -> rusqlite::Result<()>`
+    - `.apply_fish_consumption(&self, bio: &BioPulseTickEvent, tick_unix_sec: i64, pulse_hash: &str) -> rusqlite::Result<Option<ConsumedFishRecord>>`
+    - `.get_fish_profile(&self, fish_id: &str, window: FishDietWindow, now_ms: i64, from_ms: Option<i64>, to_ms: Option<i64>) -> rusqlite::Result<Option<FishProfile>>`
   - `criptokey_server::state::{AppConfig, AppState, ForgeSession, ForgePick}`
   - `criptokey_server::ticker::{run_single_tick, spawn_tick_loop}`
 
@@ -3813,9 +3954,11 @@ Expected: FAIL with missing `storage.rs`, `state.rs`, `ticker.rs`.
 Create `crates/criptokey-server/src/storage.rs`:
 ```rust
 use criptokey_domain::{
-    ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
-    FaceCheckEventKind, IdentityTier, Lighthouse, LighthouseDropEvent, MaritimeDropKind,
-    OpportunitySignal, PresenceState, PublicPulse, ReefEcosystem, TwoCharFragment, WaterType,
+    resolve_fish_winner, ArchitectVersionManifest, BioPulseTickEvent, BioSnapshotReceipt,
+    BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth, FaceCheckEventKind,
+    FishDietSummary, FishDietWindow, FishProfile, FishWinReason, IdentityTier, Lighthouse,
+    LighthouseDropEvent, MaritimeDropKind, OpportunitySignal, PresenceState, PublicPulse,
+    ReefEcosystem, TwoCharFragment, WaterType,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -3930,7 +4073,25 @@ impl PublicStore {
                  pulse_hash TEXT NOT NULL,
                  occurred_at_ms INTEGER NOT NULL
              );
-             CREATE INDEX IF NOT EXISTS idx_bio_receipts_fish_time ON bio_snapshot_receipts (fish_id, occurred_at_ms DESC);",
+             CREATE INDEX IF NOT EXISTS idx_bio_receipts_fish_time ON bio_snapshot_receipts (fish_id, occurred_at_ms DESC);
+             CREATE TABLE IF NOT EXISTS fish_registry (
+                 fish_id TEXT PRIMARY KEY,
+                 is_master INTEGER NOT NULL DEFAULT 0,
+                 identity_tier TEXT NOT NULL,
+                 born_at_ms INTEGER NOT NULL,
+                 merged_into_fish_id TEXT,
+                 updated_at_ms INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS fish_consumptions (
+                 consumption_id TEXT PRIMARY KEY,
+                 winner_fish_id TEXT NOT NULL,
+                 consumed_fish_id TEXT NOT NULL,
+                 win_reason TEXT NOT NULL,
+                 tick_unix_sec INTEGER NOT NULL,
+                 pulse_hash TEXT NOT NULL,
+                 consumed_at_ms INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS idx_fish_consumptions_winner ON fish_consumptions (winner_fish_id, consumed_at_ms DESC);",
         )?;
         Ok(Self { conn })
     }
@@ -4314,6 +4475,193 @@ impl PublicStore {
             .collect())
     }
 
+    pub fn upsert_fish_birth_or_heartbeat(&self, bio: &BioPulseTickEvent) -> rusqlite::Result<()> {
+        let tier_s = serde_json::to_string(&bio.identity_tier).unwrap_or_else(|_| "\"unverified\"".into());
+        self.conn.execute(
+            "INSERT INTO fish_registry (fish_id, is_master, identity_tier, born_at_ms, merged_into_fish_id, updated_at_ms)
+             VALUES (?1, ?2, ?3, ?4, NULL, ?4)
+             ON CONFLICT(fish_id) DO UPDATE SET
+               is_master = MAX(fish_registry.is_master, excluded.is_master),
+               identity_tier = excluded.identity_tier,
+               born_at_ms = MIN(fish_registry.born_at_ms, excluded.born_at_ms),
+               updated_at_ms = excluded.updated_at_ms",
+            params![bio.fish_id, bio.is_master as i64, tier_s, bio.occurred_at_ms],
+        )?;
+        Ok(())
+    }
+
+    fn resolve_canonical_fish_id(&self, fish_id: &str) -> rusqlite::Result<String> {
+        let mut current = fish_id.to_string();
+        for _ in 0..16 {
+            let parent: Option<Option<String>> = self
+                .conn
+                .query_row(
+                    "SELECT merged_into_fish_id FROM fish_registry WHERE fish_id = ?1",
+                    params![&current],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            match parent.flatten() {
+                Some(next) if next != current => current = next,
+                _ => break,
+            }
+        }
+        Ok(current)
+    }
+
+    pub fn apply_fish_consumption(
+        &self,
+        bio: &BioPulseTickEvent,
+        tick_unix_sec: i64,
+        pulse_hash: &str,
+    ) -> rusqlite::Result<Option<ConsumedFishRecord>> {
+        let Some(ref peer_id) = bio.consumed_fish_id else { return Ok(None) };
+        self.upsert_fish_birth_or_heartbeat(bio)?;
+
+        let peer_born = bio.peer_born_at_ms.unwrap_or(bio.occurred_at_ms);
+        let peer_master = bio.peer_is_master.unwrap_or(false);
+        self.conn.execute(
+            "INSERT OR IGNORE INTO fish_registry (fish_id, is_master, identity_tier, born_at_ms, merged_into_fish_id, updated_at_ms)
+             VALUES (?1, ?2, '\"unverified\"', ?3, NULL, ?4)",
+            params![peer_id, peer_master as i64, peer_born, bio.occurred_at_ms],
+        )?;
+
+        let a_id = self.resolve_canonical_fish_id(&bio.fish_id)?;
+        let b_id = self.resolve_canonical_fish_id(peer_id)?;
+        if a_id == b_id {
+            return Ok(None);
+        }
+
+        let (a_master, a_born): (i64, i64) = self.conn.query_row(
+            "SELECT is_master, born_at_ms FROM fish_registry WHERE fish_id = ?1",
+            params![&a_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let (b_master, b_born): (i64, i64) = self.conn.query_row(
+            "SELECT is_master, born_at_ms FROM fish_registry WHERE fish_id = ?1",
+            params![&b_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+
+        let (winner, loser, reason) = resolve_fish_winner(
+            (&a_id, a_master != 0, a_born),
+            (&b_id, b_master != 0, b_born),
+        );
+
+        self.conn.execute(
+            "UPDATE fish_registry SET merged_into_fish_id = ?1, updated_at_ms = ?2 WHERE fish_id = ?3",
+            params![winner, bio.occurred_at_ms, loser],
+        )?;
+        // Re-point any fish previously absorbed by `loser` directly to `winner`
+        self.conn.execute(
+            "UPDATE fish_consumptions SET winner_fish_id = ?1 WHERE winner_fish_id = ?2",
+            params![winner, loser],
+        )?;
+
+        let reason_s = serde_json::to_string(&reason).unwrap_or_else(|_| "\"age_precedence\"".into());
+        let rec = ConsumedFishRecord {
+            consumption_id: format!("eat-{tick_unix_sec}-{}-{}", &winner[..8], &loser[..8]),
+            winner_fish_id: winner.to_string(),
+            consumed_fish_id: loser.to_string(),
+            win_reason: reason,
+            tick_unix_sec,
+            pulse_hash: pulse_hash.to_string(),
+            consumed_at_ms: bio.occurred_at_ms,
+        };
+        self.conn.execute(
+            "INSERT OR IGNORE INTO fish_consumptions (
+                 consumption_id, winner_fish_id, consumed_fish_id, win_reason,
+                 tick_unix_sec, pulse_hash, consumed_at_ms
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                rec.consumption_id,
+                rec.winner_fish_id,
+                rec.consumed_fish_id,
+                reason_s,
+                rec.tick_unix_sec,
+                rec.pulse_hash,
+                rec.consumed_at_ms
+            ],
+        )?;
+        Ok(Some(rec))
+    }
+
+    pub fn get_fish_profile(
+        &self,
+        requested_fish_id: &str,
+        window: FishDietWindow,
+        now_ms: i64,
+        from_ms: Option<i64>,
+        to_ms: Option<i64>,
+    ) -> rusqlite::Result<Option<FishProfile>> {
+        let canonical = self.resolve_canonical_fish_id(requested_fish_id)?;
+        let row: Option<(i64, String, i64)> = self
+            .conn
+            .query_row(
+                "SELECT is_master, identity_tier, born_at_ms FROM fish_registry WHERE fish_id = ?1",
+                params![&canonical],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let Some((is_master_i, tier_s, born_at_ms)) = row else { return Ok(None) };
+        let identity_tier: IdentityTier =
+            serde_json::from_str(&tier_s).unwrap_or(IdentityTier::Unverified);
+
+        let mut c_stmt = self.conn.prepare(
+            "SELECT consumption_id, winner_fish_id, consumed_fish_id, win_reason, tick_unix_sec, pulse_hash, consumed_at_ms
+             FROM fish_consumptions WHERE winner_fish_id = ?1 ORDER BY consumed_at_ms DESC",
+        )?;
+        let consumed_fish: Vec<ConsumedFishRecord> = c_stmt
+            .query_map(params![&canonical], |r| {
+                let wr: FishWinReason = serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or(FishWinReason::AgePrecedence);
+                Ok(ConsumedFishRecord {
+                    consumption_id: r.get(0)?,
+                    winner_fish_id: r.get(1)?,
+                    consumed_fish_id: r.get(2)?,
+                    win_reason: wr,
+                    tick_unix_sec: r.get(4)?,
+                    pulse_hash: r.get(5)?,
+                    consumed_at_ms: r.get(6)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+
+        let w_to = to_ms.unwrap_or(now_ms);
+        let w_from = from_ms.unwrap_or_else(|| w_to - window.duration_ms());
+
+        let mut family_ids = vec![canonical.clone()];
+        for c in &consumed_fish {
+            family_ids.push(c.consumed_fish_id.clone());
+        }
+
+        let mut verifications = Vec::new();
+        for fid in &family_ids {
+            let mut snaps = self.list_fish_snapshots(fid, Some(w_from), Some(w_to), None)?;
+            verifications.append(&mut snaps);
+        }
+        verifications.sort_by(|a, b| b.occurred_at_ms.cmp(&a.occurred_at_ms));
+
+        Ok(Some(FishProfile {
+            fish_id: canonical.clone(),
+            resolved_from_fish_id: if canonical != requested_fish_id {
+                Some(requested_fish_id.to_string())
+            } else {
+                None
+            },
+            is_master: is_master_i != 0,
+            identity_tier,
+            born_at_ms,
+            consumed_fish,
+            diet: FishDietSummary {
+                window,
+                from_ms: w_from,
+                to_ms: w_to,
+                total_verifications: verifications.len(),
+                verifications,
+            },
+        }))
+    }
+
     pub fn dump_all_table_text_for_audit(&self) -> rusqlite::Result<String> {
         let mut dump = String::new();
         for table in [
@@ -4326,6 +4674,8 @@ impl PublicStore {
             "lighthouses",
             "vessel_arrivals",
             "bio_snapshot_receipts",
+            "fish_registry",
+            "fish_consumptions",
         ] {
             let sql = format!("SELECT * FROM {table}");
             let mut stmt = self.conn.prepare(&sql)?;
@@ -4579,6 +4929,10 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
             let _ = store.record_vessel_arrival(drop_ev);
         }
         for bio in &tick_out.bio_events {
+            let _ = store.upsert_fish_birth_or_heartbeat(bio);
+            if bio.event_kind == criptokey_domain::FaceCheckEventKind::Consume {
+                let _ = store.apply_fish_consumption(bio, tick_unix_sec, &pulse.pulse_hash);
+            }
             let _ = store.record_bio_snapshot_receipt(&BioSnapshotReceipt {
                 receipt_id: Uuid::new_v4().to_string(),
                 fish_id: bio.fish_id.clone(),
@@ -4675,6 +5029,7 @@ git commit -m "feat(server): add SQLite WAL public store, AppState, and 1Hz tick
     - `POST /v1/lighthouses/{lighthouse_id}/dock`
     - `GET /v1/lighthouses/{lighthouse_id}/arrivals`
     - `GET /v1/fish/{fish_id}/snapshots`
+    - `GET /v1/fish/{fish_id}/profile`
     - `GET /v1/beacon/latest`
     - `GET /v1/beacon/{tick}`
     - `GET /v1/beacon/{tick}/proof/{buoy_id}`
@@ -4911,9 +5266,71 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     assert_eq!(snaps.status(), StatusCode::OK);
     assert_eq!(body_json(snaps).await.as_array().unwrap().len(), 1);
 
+    // 5c. Fish consumption ("un pez se come a otro pez": Master younger absorbs older non-master)
+    let master_fish = "b".repeat(64);
+    let consume_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"consume","identity_tier":"kyc_id_verified","is_master":true,"consumed_fish_id":"{}","peer_is_master":false,"peer_born_at_ms":{},"event_hash":"fc-e2e-consume-1","occurred_at_ms":{}}}"#,
+        master_fish,
+        fish_id,
+        (now - 500) * 1000,
+        (now + 1) * 1000
+    );
+    let mut mac2 = Hmac::<Sha256>::new_from_slice(b"test-fc-secret").unwrap();
+    mac2.update(now.to_string().as_bytes());
+    mac2.update(b".");
+    mac2.update(consume_body.as_bytes());
+    let sig2 = hex::encode(mac2.finalize().into_bytes());
+    let consume_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now.to_string())
+                .header("x-facecheck-signature", sig2)
+                .body(Body::from(consume_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(consume_resp.status(), StatusCode::ACCEPTED);
+    // Note: in this test ingest_rx was moved earlier, so push directly via wave engine for deterministic tick check
+    {
+        let mut w = state.wave.lock().await;
+        w.push_bio_event(BioPulseTickEvent {
+            fish_id: master_fish.clone(),
+            event_kind: FaceCheckEventKind::Consume,
+            identity_tier: IdentityTier::KycIdVerified,
+            is_master: true,
+            consumed_fish_id: Some(fish_id.clone()),
+            peer_is_master: Some(false),
+            peer_born_at_ms: Some((now - 500) * 1000),
+            fragment: TwoCharFragment::new('5', 'e').unwrap(),
+            coarse_region: None,
+            occurred_at_ms: (now + 1) * 1000,
+        });
+    }
+    let _ = run_single_tick(&state, now + 2).await;
+
+    let prof_resp = app
+        .clone()
+        .oneshot(
+            Request::get(format!("/v1/fish/{fish_id}/profile?window=day"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(prof_resp.status(), StatusCode::OK);
+    let prof: FishProfile = serde_json::from_value(body_json(prof_resp).await).unwrap();
+    assert_eq!(prof.fish_id, master_fish);
+    assert_eq!(prof.consumed_fish.len(), 1);
+    assert_eq!(prof.consumed_fish[0].win_reason, FishWinReason::MasterPrecedence);
+    assert!(prof.diet.total_verifications >= 2);
+
     // 6. Fail-closed 503 when EntropyHealth is Halted
     state.wave.lock().await.set_os_rng_ok(false);
-    let _ = run_single_tick(&state, now + 2).await;
+    let _ = run_single_tick(&state, now + 3).await;
     let halted = app
         .oneshot(
             Request::post("/v1/keys/derive")
@@ -5004,6 +5421,7 @@ impl IntoResponse for HttpError {
         public::beacon_proof,
         public::list_reefs,
         public::list_fish_snapshots,
+        public::get_fish_profile,
         lighthouses::list_lighthouses,
         lighthouses::dock_at_lighthouse,
         lighthouses::list_lighthouse_arrivals,
@@ -5028,6 +5446,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/v1/lighthouses/{lighthouse_id}/dock", post(lighthouses::dock_at_lighthouse))
         .route("/v1/lighthouses/{lighthouse_id}/arrivals", get(lighthouses::list_lighthouse_arrivals))
         .route("/v1/fish/{fish_id}/snapshots", get(public::list_fish_snapshots))
+        .route("/v1/fish/{fish_id}/profile", get(public::get_fish_profile))
         .route("/v1/beacon/latest", get(public::beacon_latest))
         .route("/v1/beacon/{tick}", get(public::beacon_by_tick))
         .route("/v1/beacon/{tick}/proof/{buoy_id}", get(public::beacon_proof))
@@ -5054,8 +5473,8 @@ use axum::Json;
 use criptokey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
 use criptokey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
-    IdentityTier, MerkleInclusionProof, PresenceState, PublicPulse, ReefEcosystem, WaterType,
-    ARCHITECT_VERSION,
+    FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState, PublicPulse,
+    ReefEcosystem, WaterType, ARCHITECT_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -5090,6 +5509,13 @@ pub struct FishSnapshotQuery {
     pub from_ms: Option<i64>,
     pub to_ms: Option<i64>,
     pub identity_tier: Option<IdentityTier>,
+}
+
+#[derive(Deserialize)]
+pub struct FishProfileQuery {
+    pub window: Option<FishDietWindow>,
+    pub from_ms: Option<i64>,
+    pub to_ms: Option<i64>,
 }
 
 #[utoipa::path(get, path = "/.well-known/criptokey.json", responses((status = 200, body = WellKnownResponse)))]
@@ -5217,6 +5643,34 @@ pub async fn list_fish_snapshots(
         .list_fish_snapshots(&fish_id, q.from_ms, q.to_ms, q.identity_tier)
         .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
     Ok(Json(snaps))
+}
+
+#[utoipa::path(get, path = "/v1/fish/{fish_id}/profile", responses((status = 200, body = FishProfile)))]
+pub async fn get_fish_profile(
+    State(state): State<Arc<AppState>>,
+    Path(fish_id): Path<String>,
+    Query(q): Query<FishProfileQuery>,
+) -> Result<Json<FishProfile>, HttpError> {
+    if fish_id.len() != 64 || !fish_id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        return Err(HttpError::new(
+            StatusCode::BAD_REQUEST,
+            "INVALID_FISH_ID",
+            "expected pseudonymized 64-char lowercase hex fish_id",
+        ));
+    }
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let window = q.window.unwrap_or(FishDietWindow::Day);
+    let profile = state
+        .store
+        .lock()
+        .await
+        .get_fish_profile(&fish_id, window, now_ms, q.from_ms, q.to_ms)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?
+        .ok_or_else(|| HttpError::new(StatusCode::NOT_FOUND, "FISH_NOT_FOUND", "fish_id not found"))?;
+    Ok(Json(profile))
 }
 ```
 
@@ -5989,7 +6443,7 @@ async fn sqlite_never_retains_private_keys_commitments_or_user_coordinates() {
     // Ensure finalized forge session was evicted from memory
     assert!(state.forge_sessions.lock().await.is_empty());
 
-    // Dump all 9 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
+    // Dump all 11 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
     let db_dump = state.store.lock().await.dump_all_table_text_for_audit().unwrap();
     assert!(!db_dump.contains(sentinel_commitment), "client commitment leaked into SQLite");
     assert!(!db_dump.contains("17.1234567"), "private lat leaked into SQLite");

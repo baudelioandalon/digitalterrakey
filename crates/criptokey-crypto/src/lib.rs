@@ -1,9 +1,13 @@
 pub mod beacon;
 pub mod fragment;
+pub mod hd;
+pub mod kdf;
 pub mod merkle;
 
 pub use beacon::*;
 pub use fragment::*;
+pub use hd::*;
+pub use kdf::*;
 pub use merkle::*;
 
 use thiserror::Error;

@@ -112,7 +112,10 @@ Cada fuente pasa por una etiqueta de dominio explícita ligada a `ARCHITECT:v1`:
    ```
    Los eventos de honeypot y alertas digitales alimentan el pool de entropía sin almacenar PII de víctimas ni credenciales, y se difunden en vivo en `WS /v1/stream` para avisar y ofrecer alertas digitales en el mapa (diferenciando siempre explícitamente con `is_simulation` los simulacros de incidentes reales).
 
-6. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
+6. **Sondas de Ping / Corrientes Marinas de Internet y Mapa de Calor Agregado (*Data-as-a-Service*):**
+   Sondas HTTP/TCP responsables de baja frecuencia (`30–60 s`) miden disponibilidad y latencia (`rtt_ms`) de sitios clave de internet y grupos corporativos (ej. ecosistemas como Microsoft, Disney, Cloudflare, Wikimedia): a mayor latencia (`rtt_ms`), **mayor altura de marea digital / fuerza de corriente submarina (`current_knots`)**, y cada lectura aporta un fragmento de 2 caracteres (`CRIPTOKEY:ARCH:v1:PING_CURRENT`). En paralelo, la actividad de sondeos y lugares se agrega **de forma anónima por celda espacial (`Quadkey`)** para exponer un **mapa de calor** y rankings regionales (ej. *Top 5 plazas/lugares activos por región*), monetizable mediante **API Keys comerciales con permisos por alcance (`scopes`)** almacenadas solo como hash `SHA-256`.
+
+7. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
    Al navegar el mapa web y hacer zoom a cualquier nivel sin conocer la posición sub-píxel exacta del puntero, el módulo WASM en el navegador captura:
    - trayectoria sub-píxel del ratón (`dx`, `dy`),
    - deltas de rueda/gesto de zoom,
@@ -278,10 +281,14 @@ pub struct OpportunitySignal {
 | `POST /v1/threat/honeypot` | API Key (`CRIPTOKEY_API_KEYS`) | Ingesta de eventos de **honeypots defensivos** (sensores señuelo de FaceCheck/CRIPTOKEY): extrae fragmento de 2 caracteres, persiste alerta `KrakenAlert` y la difunde en vivo por `WS /v1/stream`. |
 | `POST /v1/threat/kraken/simulate` | API Key (`CRIPTOKEY_API_KEYS`) | Lanza un simulacro controlado de caída masiva de internet / ataque de Kraken en el mapa (`is_simulation: true`) para demos y pruebas de alertas digitales. |
 | `GET /v1/threat/alerts` | Pública | Consulta las alertas digitales activas de honeypots y caídas de internet filtrables por `severity` e `include_simulations`. |
+| `GET /v1/ping/currents` | Pública / API Key | Estado en vivo de latencia (`rtt_ms`), disponibilidad, altura de marea y corriente marina por sitio/grupo corporativo sondeado (ej. Microsoft, Disney, Cloudflare). |
+| `GET /v1/insights/heatmap` | API Key (`heatmap_insights`) | Mapa de calor espacial agregado y anonimizado por celda `Quadkey` dentro de una región/bounding box (sin rastreo individual). |
+| `GET /v1/insights/top-places` | API Key (`heatmap_insights`) | Ranking en vivo de los lugares/plazas más activos por región y radio (ej. Top 5 plazas de Puerto Vallarta) con estado de presencia digital y firma. |
+| `POST /v1/data/api-keys` | Admin Key (`CRIPTOKEY_ADMIN_KEY`) | Emite nuevas API Keys comerciales con alcances (`keys`, `telemetry_stream`, `heatmap_insights`, `honeypot_alerts`), persistiendo solo su hash `SHA-256`. |
 
 ### 6.2 Esquema SQLite (Modo WAL — Solo Datos Públicos)
 
-SQLite almacena exclusivamente estado público y de configuración en 12 tablas:
+SQLite almacena exclusivamente estado público y de configuración en 14 tablas:
 1. `architect_versions (version PRIMARY KEY, spec_sha256, published_at_ms, notes)`
 2. `buoys (buoy_id PRIMARY KEY, name, source_kind, lat, lon, last_telemetry_json, last_root_hex, updated_at_ms)`
 3. `geographic_accounts (account_id PRIMARY KEY, name, lat, lon, api_key_hash, enabled, created_at_ms)`
@@ -294,6 +301,8 @@ SQLite almacena exclusivamente estado público y de configuración en 12 tablas:
 10. `fish_registry (fish_id PRIMARY KEY, is_master, identity_tier, born_at_ms, merged_into_fish_id, updated_at_ms)` *(linaje pseudonimizado de enrolamientos y precedencia Master/edad)*
 11. `fish_consumptions (consumption_id PRIMARY KEY, winner_fish_id, consumed_fish_id, win_reason, tick_unix_sec, pulse_hash, consumed_at_ms)` *(registro de peces absorbidos "adentro" de cada pez ganador)*
 12. `kraken_alerts (alert_id PRIMARY KEY, kind, severity, is_simulation, region_name, lat, lon, radius_km, summary, extracted_fragment, detected_at_ms)` *(alertas digitales de honeypots defensivos y caídas/simulacros de internet)*
+13. `ping_currents (target_id PRIMARY KEY, org_group, url, lat, lon, is_up, rtt_ms, tide_height_index, current_knots, last_fragment, probed_at_ms)` *(telemetría de latencia/corrientes de sitios importantes de internet)*
+14. `api_keys (key_id PRIMARY KEY, client_name, key_sha256 UNIQUE, scopes_json, enabled, created_at_ms)` *(API Keys comerciales con alcances; nunca almacena la llave en claro)*
 
 Las llaves de acceso de clientes API (`/v1/keys/derive`) se validan mediante hashes `SHA-256` cargados por configuración (`CRIPTOKEY_API_KEYS`, con bandera explícita `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE=false` para evitar exponer derivación sin control en producción).
 

@@ -17,7 +17,7 @@
 - **Two-Character Extraction Rule:** First decimal digit (`'0'..='9'`) + first hex letter (`'a'..='f'`) of lowercase `SHA3-256` hex digest, with deterministic fallbacks `digest[0] % 10` and `b"abcdef"[digest[1] % 6]`. Never use raw fragments directly as key bits.
 - **Zoom-to-Security Tiers:** `z ∈ [0.0, 6.999]` → `T1_ORBIT` (16 B / 128-bit); `z ∈ [7.0, 13.999]` → `T2_COASTAL` (32 B / 256-bit); `z ∈ [14.0, 19.999]` → `T3_REEF` (48 B / 384-bit + Argon2id `16 MiB, t=2, p=1`); `z ∈ [20.0, 30.0]` → `T4_FACE_TO_FACE` (64 B / 512-bit + Argon2id `64 MiB, t=3, p=1`).
 - **WASM Compatibility Gate:** `criptokey-domain`, `criptokey-crypto`, and `criptokey-wave` MUST compile cleanly with `cargo check --target wasm32-unknown-unknown`.
-- **Zero Retention:** SQLite stores ONLY 12 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`, `kraken_alerts`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
+- **Zero Retention:** SQLite stores ONLY 14 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`, `kraken_alerts`, `ping_currents`, `api_keys`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, raw issued API keys, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
 - **FaceCheck Privacy:** `FaceCheckPulse` uses `#[serde(deny_unknown_fields)]`, validates `fish_id` is 64 lowercase hex chars (pre-HMACed by FaceCheck), enforces `HMAC-SHA256` (`401`) and ±60 s anti-replay window (`409`).
 - **Fail-Closed Entropy:** When `EntropyHealth == Halted`, `/v1/keys/derive` and `/v1/forge/{id}/finalize` MUST return `503 Service Unavailable` (`ENTROPY_HALTED`).
 - **Git Discipline:** Stage explicit file paths with `git add -- <paths>`, never `git add -A` or `git add .`. Commit messages must be concise, imperative, and technical.
@@ -89,6 +89,7 @@ CRIPTOKEY/
             │   ├── keys.rs                           # POST /v1/keys/derive (API key auth, fail-closed 503)
             │   ├── lighthouses.rs                    # GET /v1/lighthouses, POST /v1/lighthouses/{id}/dock, GET .../arrivals
             │   ├── threats.rs                        # POST /v1/threat/honeypot, POST /v1/threat/kraken/simulate, GET /v1/threat/alerts
+            │   ├── insights.rs                       # GET /v1/ping/currents, GET /v1/insights/heatmap, GET /v1/insights/top-places, POST /v1/data/api-keys
             │   └── ingest.rs                         # POST /v1/accounts/events, POST /v1/ingest/facecheck/pulse
             └── tests/
                 ├── api_integration.rs                # E2E REST + WS 1 Hz + Ed25519 + Merkle proof + Forge + Fail-Closed 503
@@ -992,6 +993,55 @@ pub struct KrakenAlert {
     pub fragment: TwoCharFragment,
     pub detected_at_ms: i64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct PingCurrent {
+    pub target_id: String,
+    pub org_group: String,
+    pub url: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub is_up: bool,
+    pub rtt_ms: f64,
+    pub tide_height_index: f64,
+    pub current_knots: f64,
+    pub fragment: TwoCharFragment,
+    pub probed_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct HeatmapCell {
+    pub quadkey: u64,
+    pub lat: f64,
+    pub lon: f64,
+    pub active_signals: u64,
+    pub intensity: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct TopPlaceInsight {
+    pub place_id: String,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub distance_km: f64,
+    pub probe_hits: u64,
+    pub presence_state: crate::PresenceState,
+    pub niche_alert: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct IssuedApiKeyResponse {
+    pub key_id: String,
+    pub client_name: String,
+    pub scopes: Vec<String>,
+    pub api_key_once: String,
+    pub created_at_ms: i64,
+}
 ```
 
 Create `crates/criptokey-domain/src/beacon.rs`:
@@ -1519,6 +1569,24 @@ pub fn compute_kraken_alert_fragment(
     hasher.update(region_name.as_bytes());
     hasher.update(payload_digest_hex.as_bytes());
     hasher.update(&detected_at_ms.to_be_bytes());
+    let digest: [u8; 32] = hasher.finalize().into();
+    extract_two_char_from_digest(&digest)
+}
+
+pub fn compute_ping_current_fragment(
+    target_id: &str,
+    org_group: &str,
+    rtt_ms: f64,
+    is_up: bool,
+    probed_at_ms: i64,
+) -> TwoCharFragment {
+    let mut hasher = Sha3_256::new();
+    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:PING_CURRENT").as_bytes());
+    hasher.update(target_id.as_bytes());
+    hasher.update(org_group.as_bytes());
+    hasher.update(&rtt_ms.to_bits().to_be_bytes());
+    hasher.update(&[u8::from(is_up)]);
+    hasher.update(&probed_at_ms.to_be_bytes());
     let digest: [u8; 32] = hasher.finalize().into();
     extract_two_char_from_digest(&digest)
 }
@@ -3172,7 +3240,7 @@ pub use circuit::*;
 
 use criptokey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, KrakenAlert,
-    LighthouseDropEvent, TideEvent,
+    LighthouseDropEvent, PingCurrent, TideEvent,
 };
 
 #[derive(Debug, Clone)]
@@ -3182,6 +3250,7 @@ pub enum IngestMessage {
     Bio(BioPulseTickEvent),
     Maritime(LighthouseDropEvent),
     Kraken(KrakenAlert),
+    PingCurrent(PingCurrent),
 }
 
 pub fn seed_default_buoys() -> Vec<BuoyOrigin> {
@@ -3756,7 +3825,7 @@ impl FaceCheckVerifier {
 Create `crates/criptokey-ingestors/src/maritime.rs`:
 ```rust
 use criptokey_crypto::compute_maritime_drop_fragment;
-use criptokey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, TwoCharFragment};
+use criptokey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, PingCurrent, TwoCharFragment};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -3778,6 +3847,59 @@ fn nearest_lighthouse<'a>(lat: f64, lon: f64, lighthouses: &'a [Lighthouse]) -> 
         let db = (b.lat - lat).powi(2) + (b.lon - lon).powi(2);
         da.total_cmp(&db)
     })
+}
+
+pub fn seed_default_ping_targets() -> Vec<(&'static str, &'static str, &'static str, f64, f64)> {
+    vec![
+        ("PING-MICROSOFT", "Microsoft", "https://www.microsoft.com", 47.6423, -122.1391),
+        ("PING-DISNEY", "Disney", "https://www.disney.com", 34.1561, -118.3250),
+        ("PING-CLOUDFLARE", "Cloudflare", "https://1.1.1.1", 37.7801, -122.3905),
+        ("PING-WIKIMEDIA", "Wikimedia", "https://www.wikimedia.org", 37.7897, -122.4000),
+    ]
+}
+
+pub async fn probe_http_ping_current(
+    client: &reqwest::Client,
+    target_id: &str,
+    org_group: &str,
+    url: &str,
+    lat: f64,
+    lon: f64,
+) -> PingCurrent {
+    let start = std::time::Instant::now();
+    let is_up = client
+        .head(url)
+        .send()
+        .await
+        .map(|r| r.status().is_success() || r.status().is_redirection())
+        .unwrap_or(false);
+    let rtt_ms = start.elapsed().as_secs_f64() * 1000.0;
+    let tide_height_index = (rtt_ms / 100.0).clamp(0.1, 10.0);
+    let current_knots = (rtt_ms / 25.0).clamp(0.5, 40.0);
+    let probed_at_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let fragment = criptokey_crypto::compute_ping_current_fragment(
+        target_id,
+        org_group,
+        rtt_ms,
+        is_up,
+        probed_at_ms,
+    );
+    PingCurrent {
+        target_id: target_id.to_string(),
+        org_group: org_group.to_string(),
+        url: url.to_string(),
+        lat,
+        lon,
+        is_up,
+        rtt_ms,
+        tide_height_index,
+        current_knots,
+        fragment,
+        probed_at_ms,
+    }
 }
 
 pub async fn fetch_digitraffic_ais(
@@ -4015,8 +4137,8 @@ pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
     }));
 
     // Maritime AIS poller (Digitraffic Marine AIS every 60s)
-    let c3 = client;
-    let tx3 = tx;
+    let c3 = client.clone();
+    let tx3 = tx.clone();
     handles.push(tokio::spawn(async move {
         let mut cb = CircuitBreaker::new(5, 60);
         let lhs = crate::seed_default_lighthouses();
@@ -4034,6 +4156,19 @@ pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
                 }
             }
             tokio::time::sleep(Duration::from_secs(cb.backoff_secs().max(60))).await;
+        }
+    }));
+
+    // Polite HTTP ping/current monitor for major internet ecosystems (every 45s)
+    let c4 = client;
+    let tx4 = tx;
+    handles.push(tokio::spawn(async move {
+        loop {
+            for (id, org, url, lat, lon) in crate::seed_default_ping_targets() {
+                let pc = crate::probe_http_ping_current(&c4, id, org, url, lat, lon).await;
+                let _ = tx4.try_send(IngestMessage::PingCurrent(pc));
+            }
+            tokio::time::sleep(Duration::from_secs(45)).await;
         }
     }));
 
@@ -4055,7 +4190,7 @@ git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and 
 
 ---
 
-### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (12 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
+### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (14 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
 
 **Files:**
 - Modify: `Cargo.toml` (add `"crates/criptokey-server"` to `workspace.members`)
@@ -4185,9 +4320,10 @@ Create `crates/criptokey-server/src/storage.rs`:
 use criptokey_domain::{
     resolve_fish_winner, AlertSeverity, ArchitectVersionManifest, BioPulseTickEvent,
     BioSnapshotReceipt, BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth,
-    FaceCheckEventKind, FishDietSummary, FishDietWindow, FishProfile, FishWinReason, IdentityTier,
-    KrakenAlert, KrakenKind, Lighthouse, LighthouseDropEvent, MaritimeDropKind, OpportunitySignal,
-    PresenceState, PublicPulse, ReefEcosystem, TwoCharFragment, WaterType,
+    FaceCheckEventKind, FishDietSummary, FishDietWindow, FishProfile, FishWinReason, HeatmapCell,
+    IdentityTier, KrakenAlert, KrakenKind, Lighthouse, LighthouseDropEvent, MaritimeDropKind,
+    OpportunitySignal, PingCurrent, PresenceState, PublicPulse, ReefEcosystem, TopPlaceInsight,
+    TwoCharFragment, WaterType,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -4333,6 +4469,27 @@ impl PublicStore {
                  summary TEXT NOT NULL,
                  extracted_fragment TEXT NOT NULL,
                  detected_at_ms INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS ping_currents (
+                 target_id TEXT PRIMARY KEY,
+                 org_group TEXT NOT NULL,
+                 url TEXT NOT NULL,
+                 lat REAL NOT NULL,
+                 lon REAL NOT NULL,
+                 is_up INTEGER NOT NULL,
+                 rtt_ms REAL NOT NULL,
+                 tide_height_index REAL NOT NULL,
+                 current_knots REAL NOT NULL,
+                 last_fragment TEXT NOT NULL,
+                 probed_at_ms INTEGER NOT NULL
+             );
+             CREATE TABLE IF NOT EXISTS api_keys (
+                 key_id TEXT PRIMARY KEY,
+                 client_name TEXT NOT NULL,
+                 key_sha256 TEXT NOT NULL UNIQUE,
+                 scopes_json TEXT NOT NULL,
+                 enabled INTEGER NOT NULL DEFAULT 1,
+                 created_at_ms INTEGER NOT NULL
              );",
         )?;
         Ok(Self { conn })
@@ -5004,6 +5161,75 @@ impl PublicStore {
             .collect())
     }
 
+    pub fn upsert_ping_current(&self, p: &PingCurrent) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "INSERT INTO ping_currents (target_id, org_group, url, lat, lon, is_up, rtt_ms, tide_height_index, current_knots, last_fragment, probed_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+             ON CONFLICT(target_id) DO UPDATE SET
+               is_up = excluded.is_up,
+               rtt_ms = excluded.rtt_ms,
+               tide_height_index = excluded.tide_height_index,
+               current_knots = excluded.current_knots,
+               last_fragment = excluded.last_fragment,
+               probed_at_ms = excluded.probed_at_ms",
+            params![
+                p.target_id, p.org_group, p.url, p.lat, p.lon,
+                p.is_up as i64, p.rtt_ms, p.tide_height_index, p.current_knots,
+                p.fragment.as_str(), p.probed_at_ms
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_ping_currents(&self) -> rusqlite::Result<Vec<PingCurrent>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT target_id, org_group, url, lat, lon, is_up, rtt_ms, tide_height_index, current_knots, last_fragment, probed_at_ms
+             FROM ping_currents ORDER BY rtt_ms DESC",
+        )?;
+        stmt.query_map([], |r| {
+            let f_s: String = r.get(9)?;
+            let b = f_s.as_bytes();
+            let frag = TwoCharFragment::new(b[0] as char, b[1] as char)
+                .unwrap_or_else(|_| TwoCharFragment::new('0', 'a').expect("valid"));
+            Ok(PingCurrent {
+                target_id: r.get(0)?,
+                org_group: r.get(1)?,
+                url: r.get(2)?,
+                lat: r.get(3)?,
+                lon: r.get(4)?,
+                is_up: r.get::<_, i64>(5)? != 0,
+                rtt_ms: r.get(6)?,
+                tide_height_index: r.get(7)?,
+                current_knots: r.get(8)?,
+                fragment: frag,
+                probed_at_ms: r.get(10)?,
+            })
+        })?
+        .collect()
+    }
+
+    pub fn insert_api_key_hash(&self, key_id: &str, client_name: &str, key_sha256: &str, scopes: &[String], created_at_ms: i64) -> rusqlite::Result<()> {
+        let scopes_json = serde_json::to_string(scopes).unwrap_or_else(|_| "[]".into());
+        self.conn.execute(
+            "INSERT INTO api_keys (key_id, client_name, key_sha256, scopes_json, enabled, created_at_ms)
+             VALUES (?1, ?2, ?3, ?4, 1, ?5)",
+            params![key_id, client_name, key_sha256, scopes_json, created_at_ms],
+        )?;
+        Ok(())
+    }
+
+    pub fn find_api_key_scopes(&self, key_sha256: &str) -> rusqlite::Result<Option<Vec<String>>> {
+        let raw: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT scopes_json FROM api_keys WHERE key_sha256 = ?1 AND enabled = 1",
+                params![key_sha256],
+                |r| r.get(0),
+            )
+            .optional()?;
+        Ok(raw.map(|s| serde_json::from_str(&s).unwrap_or_default()))
+    }
+
     pub fn dump_all_table_text_for_audit(&self) -> rusqlite::Result<String> {
         let mut dump = String::new();
         for table in [
@@ -5019,6 +5245,8 @@ impl PublicStore {
             "fish_registry",
             "fish_consumptions",
             "kraken_alerts",
+            "ping_currents",
+            "api_keys",
         ] {
             let sql = format!("SELECT * FROM {table}");
             let mut stmt = self.conn.prepare(&sql)?;
@@ -5316,13 +5544,27 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
         loop {
             tokio::select! {
                 Some(msg) = rx.recv() => {
-                    let mut wave = state.wave.lock().await;
-                    match msg {
-                        IngestMessage::Buoy(t) => wave.upsert_buoy_telemetry(t),
-                        IngestMessage::Tide(e) => wave.push_tide_event(e),
-                        IngestMessage::Bio(b) => wave.push_bio_event(b),
-                        IngestMessage::Maritime(m) => wave.push_maritime_event(m),
-                        IngestMessage::Kraken(k) => wave.push_kraken_alert(k),
+                    if let IngestMessage::PingCurrent(pc) = msg {
+                        let _ = state.store.lock().await.upsert_ping_current(&pc);
+                        let mut wave = state.wave.lock().await;
+                        wave.push_tide_event(criptokey_domain::TideEvent {
+                            source_kind: criptokey_domain::TideSourceKind::RssAtom,
+                            source_id: pc.target_id,
+                            lat: Some(pc.lat),
+                            lon: Some(pc.lon),
+                            fetched_at_ns: (pc.probed_at_ms as u64).saturating_mul(1_000_000),
+                            fragment: pc.fragment,
+                        });
+                    } else {
+                        let mut wave = state.wave.lock().await;
+                        match msg {
+                            IngestMessage::Buoy(t) => wave.upsert_buoy_telemetry(t),
+                            IngestMessage::Tide(e) => wave.push_tide_event(e),
+                            IngestMessage::Bio(b) => wave.push_bio_event(b),
+                            IngestMessage::Maritime(m) => wave.push_maritime_event(m),
+                            IngestMessage::Kraken(k) => wave.push_kraken_alert(k),
+                            IngestMessage::PingCurrent(_) => {}
+                        }
                     }
                 }
                 _ = interval.tick() => {
@@ -5360,6 +5602,7 @@ git commit -m "feat(server): add SQLite WAL public store, AppState, and 1Hz tick
 - Create: `crates/criptokey-server/src/routes/keys.rs`
 - Create: `crates/criptokey-server/src/routes/lighthouses.rs`
 - Create: `crates/criptokey-server/src/routes/threats.rs`
+- Create: `crates/criptokey-server/src/routes/insights.rs`
 - Create: `crates/criptokey-server/src/routes/ingest.rs`
 - Create: `crates/criptokey-server/src/main.rs`
 - Create: `crates/criptokey-server/tests/api_integration.rs`
@@ -5587,6 +5830,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
                 criptokey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
                 criptokey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
                 criptokey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
+                criptokey_ingestors::IngestMessage::PingCurrent(_) => {}
             }
         }
     }
@@ -5759,6 +6003,49 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     assert_eq!(alerts_real_only.status(), StatusCode::OK);
     assert_eq!(body_json(alerts_real_only).await.as_array().unwrap().len(), 1);
 
+    // 5f. Scoped commercial Data API Key + Heatmap & Top-5 Places Insights
+    let key_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"client_name":"VallartaAnalytics","scopes":["heatmap_insights"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(key_resp.status(), StatusCode::CREATED);
+    let issued: IssuedApiKeyResponse = serde_json::from_value(body_json(key_resp).await).unwrap();
+
+    let top_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/top-places?lat=20.6597&lon=-103.3496&radius_km=10&limit=5")
+                .header("x-api-key", &issued.api_key_once)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(top_resp.status(), StatusCode::OK);
+    assert_eq!(body_json(top_resp).await.as_array().unwrap().len(), 1);
+
+    let hm_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/heatmap?zoom=14")
+                .header("x-api-key", &issued.api_key_once)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hm_resp.status(), StatusCode::OK);
+    assert!(!body_json(hm_resp).await.as_array().unwrap().is_empty());
+
     // 6. Fail-closed 503 when EntropyHealth is Halted
     state.wave.lock().await.set_os_rng_ok(false);
     let _ = run_single_tick(&state, now + 3).await;
@@ -5795,6 +6082,7 @@ Create `crates/criptokey-server/src/routes/mod.rs`:
 ```rust
 pub mod forge;
 pub mod ingest;
+pub mod insights;
 pub mod keys;
 pub mod lighthouses;
 pub mod public;
@@ -5861,6 +6149,10 @@ impl IntoResponse for HttpError {
         threats::ingest_honeypot,
         threats::simulate_kraken,
         threats::list_threat_alerts,
+        insights::list_ping_currents,
+        insights::get_heatmap,
+        insights::get_top_places,
+        insights::issue_data_api_key,
         keys::derive_key,
         forge::create_session,
         forge::pick_digit,
@@ -5884,6 +6176,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/v1/threat/honeypot", post(threats::ingest_honeypot))
         .route("/v1/threat/kraken/simulate", post(threats::simulate_kraken))
         .route("/v1/threat/alerts", get(threats::list_threat_alerts))
+        .route("/v1/ping/currents", get(insights::list_ping_currents))
+        .route("/v1/insights/heatmap", get(insights::get_heatmap))
+        .route("/v1/insights/top-places", get(insights::get_top_places))
+        .route("/v1/data/api-keys", post(insights::issue_data_api_key))
         .route("/v1/fish/{fish_id}/snapshots", get(public::list_fish_snapshots))
         .route("/v1/fish/{fish_id}/profile", get(public::get_fish_profile))
         .route("/v1/beacon/latest", get(public::beacon_latest))
@@ -6478,6 +6774,194 @@ pub async fn list_threat_alerts(
 }
 ```
 
+Create `crates/criptokey-server/src/routes/insights.rs`:
+```rust
+use crate::routes::HttpError;
+use crate::state::{sha256_hex, AppState};
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::Json;
+use criptokey_domain::{HeatmapCell, IssuedApiKeyResponse, PingCurrent, PresenceState, TopPlaceInsight};
+use rand_core::{OsRng, RngCore};
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Deserialize)]
+pub struct TopPlacesQuery {
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default = "default_radius_km")]
+    pub radius_km: f64,
+    #[serde(default = "default_limit")]
+    pub limit: usize,
+}
+
+fn default_radius_km() -> f64 { 25.0 }
+fn default_limit() -> usize { 5 }
+
+#[derive(Deserialize)]
+pub struct HeatmapQuery {
+    #[serde(default = "default_zoom")]
+    pub zoom: f64,
+}
+fn default_zoom() -> f64 { 12.0 }
+
+#[derive(Deserialize, ToSchema)]
+pub struct IssueApiKeyInput {
+    pub client_name: String,
+    pub scopes: Vec<String>,
+}
+
+async fn check_scoped_key(state: &Arc<AppState>, headers: &HeaderMap, required_scope: &str) -> bool {
+    let key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if state.verify_api_key(key) {
+        return true;
+    }
+    let Some(k) = key else { return false };
+    let hashed = sha256_hex(k);
+    if let Ok(Some(scopes)) = state.store.lock().await.find_api_key_scopes(&hashed) {
+        return scopes.iter().any(|s| s == required_scope || s == "*");
+    }
+    false
+}
+
+#[utoipa::path(get, path = "/v1/ping/currents", responses((status = 200, body = Vec<PingCurrent>)))]
+pub async fn list_ping_currents(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<PingCurrent>>, HttpError> {
+    let list = state
+        .store
+        .lock()
+        .await
+        .list_ping_currents()
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    Ok(Json(list))
+}
+
+#[utoipa::path(get, path = "/v1/insights/heatmap", responses((status = 200, body = Vec<HeatmapCell>)))]
+pub async fn get_heatmap(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<HeatmapQuery>,
+) -> Result<Json<Vec<HeatmapCell>>, HttpError> {
+    if !check_scoped_key(&state, &headers, "heatmap_insights").await {
+        return Err(HttpError::new(StatusCode::UNAUTHORIZED, "INVALID_SIGNATURE", "missing heatmap_insights API key"));
+    }
+    let reefs = state
+        .store
+        .lock()
+        .await
+        .list_reefs(None, None, None)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+
+    let mut buckets: HashMap<u64, (f64, f64, u64)> = HashMap::new();
+    for r in reefs {
+        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, q.zoom.clamp(1.0, 20.0));
+        let entry = buckets.entry(qk).or_insert((r.lat, r.lon, 0));
+        entry.2 += 1;
+    }
+    let max_hits = buckets.values().map(|v| v.2).max().unwrap_or(1) as f64;
+    let mut cells: Vec<HeatmapCell> = buckets
+        .into_iter()
+        .map(|(quadkey, (lat, lon, active_signals))| HeatmapCell {
+            quadkey,
+            lat,
+            lon,
+            active_signals,
+            intensity: (active_signals as f64 / max_hits).clamp(0.0, 1.0),
+        })
+        .collect();
+    cells.sort_by(|a, b| b.active_signals.cmp(&a.active_signals));
+    Ok(Json(cells))
+}
+
+#[utoipa::path(get, path = "/v1/insights/top-places", responses((status = 200, body = Vec<TopPlaceInsight>)))]
+pub async fn get_top_places(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(q): Query<TopPlacesQuery>,
+) -> Result<Json<Vec<TopPlaceInsight>>, HttpError> {
+    if !check_scoped_key(&state, &headers, "heatmap_insights").await {
+        return Err(HttpError::new(StatusCode::UNAUTHORIZED, "INVALID_SIGNATURE", "missing heatmap_insights API key"));
+    }
+    let reefs = state
+        .store
+        .lock()
+        .await
+        .list_reefs(None, None, None)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+
+    let mut ranked: Vec<TopPlaceInsight> = reefs
+        .into_iter()
+        .filter_map(|r| {
+            let d = criptokey_wave::haversine_km(q.lat, q.lon, r.lat, r.lon);
+            if d <= q.radius_km.clamp(0.5, 500.0) {
+                Some(TopPlaceInsight {
+                    place_id: r.reef_id,
+                    name: r.name,
+                    lat: r.lat,
+                    lon: r.lon,
+                    distance_km: d,
+                    probe_hits: 1 + r.opportunity_signals.len() as u64,
+                    presence_state: r.presence_state,
+                    niche_alert: r.presence_state == PresenceState::PhysicalOnly,
+                })
+            } else {
+                None
+            }
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.probe_hits.cmp(&a.probe_hits).then_with(|| a.distance_km.total_cmp(&b.distance_km)));
+    ranked.truncate(q.limit.clamp(1, 50));
+    Ok(Json(ranked))
+}
+
+#[utoipa::path(post, path = "/v1/data/api-keys", request_body = IssueApiKeyInput, responses((status = 201, body = IssuedApiKeyResponse)))]
+pub async fn issue_data_api_key(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(input): Json<IssueApiKeyInput>,
+) -> Result<(StatusCode, Json<IssuedApiKeyResponse>), HttpError> {
+    let admin = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if !state.verify_api_key(admin) {
+        return Err(HttpError::new(StatusCode::UNAUTHORIZED, "INVALID_SIGNATURE", "admin x-api-key required"));
+    }
+    let mut raw = [0u8; 24];
+    OsRng.fill_bytes(&mut raw);
+    let api_key_once = format!("ck_live_{}", hex::encode(raw));
+    let key_sha = sha256_hex(&api_key_once);
+    let key_id = Uuid::new_v4().to_string();
+    let created = now_ms();
+    state
+        .store
+        .lock()
+        .await
+        .insert_api_key_hash(&key_id, &input.client_name, &key_sha, &input.scopes, created)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    Ok((
+        StatusCode::CREATED,
+        Json(IssuedApiKeyResponse {
+            key_id,
+            client_name: input.client_name,
+            scopes: input.scopes,
+            api_key_once,
+            created_at_ms: created,
+        }),
+    ))
+}
+```
+
 Create `crates/criptokey-server/src/routes/stream.rs`:
 ```rust
 use crate::state::AppState;
@@ -7021,7 +7505,7 @@ Expected: All unit + end-to-end REST/Ed25519/Merkle/Forge/FaceCheck/Fail-Closed 
 - [ ] **Step 5: Commit Task 8**
 
 ```bash
-git add -- crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/main.rs crates/criptokey-server/src/routes/mod.rs crates/criptokey-server/src/routes/public.rs crates/criptokey-server/src/routes/lighthouses.rs crates/criptokey-server/src/routes/threats.rs crates/criptokey-server/src/routes/stream.rs crates/criptokey-server/src/routes/forge.rs crates/criptokey-server/src/routes/keys.rs crates/criptokey-server/src/routes/ingest.rs crates/criptokey-server/tests/api_integration.rs
+git add -- crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/main.rs crates/criptokey-server/src/routes/mod.rs crates/criptokey-server/src/routes/public.rs crates/criptokey-server/src/routes/lighthouses.rs crates/criptokey-server/src/routes/threats.rs crates/criptokey-server/src/routes/insights.rs crates/criptokey-server/src/routes/stream.rs crates/criptokey-server/src/routes/forge.rs crates/criptokey-server/src/routes/keys.rs crates/criptokey-server/src/routes/ingest.rs crates/criptokey-server/tests/api_integration.rs
 git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish snapshots, WS 1Hz stream, and key derivation"
 ```
 
@@ -7139,7 +7623,7 @@ async fn sqlite_never_retains_private_keys_commitments_or_user_coordinates() {
     // Ensure finalized forge session was evicted from memory
     assert!(state.forge_sessions.lock().await.is_empty());
 
-    // Dump all 12 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
+    // Dump all 14 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
     let db_dump = state.store.lock().await.dump_all_table_text_for_audit().unwrap();
     assert!(!db_dump.contains(sentinel_commitment), "client commitment leaked into SQLite");
     assert!(!db_dump.contains("17.1234567"), "private lat leaked into SQLite");

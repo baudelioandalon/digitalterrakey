@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import array
 import json
 import math
@@ -21,6 +22,21 @@ SFX_STEM = AUDIO_DIR / "sfx_stem.wav"
 MASTER_WAV = AUDIO_DIR / "master_audio.wav"
 
 SR = 48000
+
+
+def configure_paths(episode: str | None) -> None:
+    global AUDIO_DIR, BEATS_DIR, TIMELINE_JSON, VOICE_STEM, MUSIC_STEM, SFX_STEM, MASTER_WAV
+    AUDIO_DIR = (
+        VIDEO_DIR / "public" / "audio" / episode
+        if episode
+        else VIDEO_DIR / "public" / "audio"
+    )
+    BEATS_DIR = AUDIO_DIR / "beats"
+    TIMELINE_JSON = AUDIO_DIR / "timeline.json"
+    VOICE_STEM = AUDIO_DIR / "voice_stem.wav"
+    MUSIC_STEM = AUDIO_DIR / "music_stem.wav"
+    SFX_STEM = AUDIO_DIR / "sfx_stem.wav"
+    MASTER_WAV = AUDIO_DIR / "master_audio.wav"
 
 
 def write_stereo_wav(path: Path, left: array.array, right: array.array) -> None:
@@ -183,22 +199,23 @@ def build_sfx_stem(timeline: dict, total_samples: int) -> None:
                 add_tone(left, right, t0 + dur * 0.48, 0.9, 260.0, 520.0, 0.20, 0.0, 2.5)
                 add_tone(left, right, t0 + dur * 0.52, 0.7, 390.0, 780.0, 0.12, 0.25, 3.0)
             elif sfx == "heart_fade":
-                # 4 fading cardiac monitor pulses slowing into a soft tender flatline
+                # Fading cardiac monitor pulses slowing into a soft tender flatline
                 pulses = [
-                    (0.5, 0.20),
-                    (1.6, 0.17),
-                    (2.9, 0.13),
-                    (4.5, 0.09),
+                    (0.8, 0.20),
+                    (2.4, 0.17),
+                    (4.4, 0.14),
+                    (6.8, 0.10),
+                    (9.5, 0.07),
                 ]
                 for dt, amp in pulses:
-                    if dt < dur - 2.0:
+                    if dt < dur - 2.5:
                         add_tone(left, right, t0 + dt, 0.14, 880.0, 880.0, amp, 0.0, 5.0)
                         add_tone(left, right, t0 + dt, 0.20, 58.0, 42.0, amp * 1.4, 0.0, 6.0)
-                flat_start = t0 + max(5.2, dur * 0.56)
-                add_tone(left, right, flat_start, 2.8, 440.0, 440.0, 0.08, 0.0, 1.2)
-            elif sfx in ("radar_stamp", "daas_sweep"):
+                flat_start = t0 + max(5.2, dur * 0.62)
+                add_tone(left, right, flat_start, 3.2, 440.0, 440.0, 0.08, 0.0, 1.2)
+            elif sfx in ("radar_stamp", "daas_sweep", "dtk_settle"):
                 add_tone(left, right, t0 + 0.3, 0.45, 780.0, 1040.0, 0.15, 0.2, 4.0)
-            elif sfx in ("data_stream", "api_connect"):
+            elif sfx in ("data_stream", "api_connect", "economy_flow"):
                 for k, freq in enumerate([440.0, 587.33, 659.25]):
                     add_tone(left, right, t0 + 0.2 + k * 0.16, 0.45, freq, freq, 0.12, -0.2 + 0.2 * k, 3.8)
             elif sfx == "symbiont_harmony":
@@ -260,12 +277,16 @@ def build_music_stem(timeline: dict, total_samples: int) -> None:
     ]
 
     scenes = timeline["scenes"]
-    death_beat = timeline["beats"]["s2_pulse_death"]
-    death_start = death_beat["startSec"]
-    death_end = death_beat["endSec"]
-    s4_start = scenes[3]["startSec"]
-    s4_end = scenes[3]["endSec"]
-    s6_start = scenes[5]["startSec"]
+    death_beat = next(
+        (b for b in timeline["beats"].values() if b.get("sfx") == "heart_fade"),
+        None,
+    )
+    death_start = death_beat["startSec"] if death_beat else -1.0
+    death_end = death_beat["endSec"] if death_beat else -1.0
+    hb_scene = scenes[min(3, len(scenes) - 1)]
+    s4_start = hb_scene["startSec"]
+    s4_end = hb_scene["endSec"]
+    s6_start = scenes[-1]["startSec"]
     total_sec = total_samples / SR
 
     # Phase accumulators for smooth zero-click harmonic pads
@@ -286,11 +307,11 @@ def build_music_stem(timeline: dict, total_samples: int) -> None:
         for idx, sc in enumerate(scenes):
             if t_mid >= sc["startSec"]:
                 sc_idx = idx
-        chord = list(scene_chords[sc_idx])
+        chord = list(scene_chords[sc_idx % len(scene_chords)])
         if sc_idx > 0:
             fade = (t_mid - scenes[sc_idx]["startSec"]) / 2.5
             if 0.0 <= fade < 1.0:
-                prev_chord = scene_chords[sc_idx - 1]
+                prev_chord = scene_chords[(sc_idx - 1) % len(scene_chords)]
                 for k in range(5):
                     chord[k] = prev_chord[k] * (1.0 - fade) + chord[k] * fade
 
@@ -386,6 +407,11 @@ def master_mix() -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--episode", default=None)
+    args = parser.parse_args()
+    configure_paths(args.episode)
+
     timeline = json.loads(TIMELINE_JSON.read_text(encoding="utf-8"))
     total_samples = int(round(timeline["totalSeconds"] * SR))
     build_voice_stem(timeline, total_samples)

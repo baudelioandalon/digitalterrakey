@@ -1,0 +1,230 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "episode": "EP. 01/04 · EL CORAZÓN DE LA TIERRA",
+  "voice": "es-MX-DaliaNeural",
+  "targetDurationSec": 540.0,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "ep1_act1",
+      "layerTag": "ACTO 1 · PRÓLOGO Y CONTEXTO",
+      "title": "El Corazón de la Tierra",
+      "accent": "#00E5FF",
+      "depth": 0.05,
+      "transitionOut": "orbital-drop",
+      "beats": [
+        {
+          "id": "ep1_s1_paradox",
+          "text": "Casi toda la criptografía moderna —desde tus llaves privadas hasta los bancos y protocolos blockchain— descansa sobre una paradoja silenciosa: generadores encerrados en silicio que intentan simular el azar mediante fórmulas matemáticas. Pero ningún algoritmo determinista puede fabricar imprevisibilidad real; con suficiente tiempo y cómputo, toda caja aislada deja huellas y termina revelando un patrón.",
+          "footerLabel": "LA PARADOJA DE LA ENTROPÍA AISLADA",
+          "footerValue": "Silicio determinista: dada la misma semilla, la secuencia siempre se repite",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "ep1_s1_thermodynamics",
+          "text": "Frente a ese límite aparece una pregunta fundamental: ¿qué pasaría si nuestra seguridad no dependiera solo de circuitos cerrados, sino de la física viva del planeta entero? En este preciso segundo, nadie en el universo puede predecir la altura exacta de una ola en el Pacífico, la presión de un ciclón, un microsismo bajo la corteza o el pulso simultáneo de miles de embarcaciones.",
+          "footerLabel": "TERMODINÁMICA PLANETARIA VS. SILICIO",
+          "footerValue": "Entropía física real: océano, atmósfera, sismos y tráfico vivo imposible de simular",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep1_s1_earth_heart",
+          "text": "Así nace DigitalTerraKey: un sistema ciberfísico que enlaza el océano y lo que aún no conocemos del mundo con la criptografía más rigurosa, construyendo un puente vivo entre la realidad física y el mundo digital. Y en el idioma universal de sus cinco letras, Tierra y Corazón comparten la misma esencia: nuestro planeta latiendo a exactamente un hercio.",
+          "footerLabel": "EARTH ↔ HEART · 1.0 Hz",
+          "footerValue": "DigitalTerraKey ($DTK) · Océano Desconocido + Criptografía + Puente Físico-Digital",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "ep1_s1_miniseries",
+          "text": "Esta miniserie documental de cuatro episodios recorre de manera lineal todo el ecosistema, capa por capa. En este primer episodio exploramos la superficie física, biológica y el ingreso de la economía real. En los siguientes entraremos a la marea digital y sus simbiontes, al núcleo en Rust y WebAssembly, y finalmente a los mundos en primera persona y la moneda DTK.",
+          "footerLabel": "MINISERIE DOCUMENTAL · 4 EPISODIOS",
+          "footerValue": "EP.1 Corazón de la Tierra → EP.2 Marea/Simbiontes → EP.3 Core Rust → EP.4 Mundos y $DTK",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep1_s1_audiences",
+          "text": "¿Por qué este proyecto importa a tantas disciplinas al mismo tiempo? Porque ofrece a oceanógrafos y científicos telemetría global verificable; a biólogos, un modelo vivo sin invadir privacidad; a criptógrafos, pruebas matemáticas limpias; y a inversionistas y comercios, una infraestructura donde la economía real circula sobre nuestra propia moneda digital.",
+          "footerLabel": "CONVERGENCIA MULTIDISCIPLINARIA",
+          "footerValue": "Oceanografía · Biología Zero-PII · Criptografía BLAKE3/Ed25519 · Economía en $DTK",
+          "sfx": "orbital_swell"
+        }
+      ]
+    },
+    {
+      "id": "ep1_act2",
+      "layerTag": "ACTO 2 · CAPA FÍSICA · LAS BOYAS",
+      "title": "Raíces Físicas Ancladas al Planeta",
+      "accent": "#00E5FF",
+      "depth": 0.22,
+      "transitionOut": "lighthouse-sweep",
+      "beats": [
+        {
+          "id": "ep1_s2_intro",
+          "text": "Comenzamos en la Capa Uno: la realidad física que nadie puede falsificar ni sobornar. A lo largo de océanos y continentes, DigitalTerraKey se conecta en vivo con cuatro redes científicas abiertas de monitoreo terrestre y marino: NOAA NDBC en mar abierto, NOAA CO-OPS en costas, Open-Meteo y estaciones METAR en tierra firme, y los sensores sísmicos del USGS.",
+          "footerLabel": "CUATRO REDES CIENTÍFICAS ABIERTAS",
+          "footerValue": "NOAA NDBC · NOAA CO-OPS · Open-Meteo / METAR · USGS Earthquakes",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep1_s2_noaa_buoys",
+          "text": "En mar profundo flotan las boyas oceanográficas de la NOAA. Cada estación mide altura y período de ola, ráfagas de viento, presión barométrica y temperatura superficial del agua, e incluso entrega el resumen hash de fotografías recientes captadas por cámaras marinas BuoyCAM. Todo cambia cada instante por pura dinámica de fluidos.",
+          "footerLabel": "LAS BOYAS · TELEMETRÍA MARINA REAL",
+          "footerValue": "Ola (m / s) · Viento · Presión barométrica · Temperatura · Hash BuoyCAM",
+          "sfx": "data_stream"
+        },
+        {
+          "id": "ep1_s2_tide_meteo_usgs",
+          "text": "Mientras tanto, los mareógrafos costeros de CO-OPS registran el nivel exacto del mar y las corrientes; Open-Meteo aporta presión y clima sobre los cinco continentes para que el interior del mapa jamás quede ciego; y el Servicio Geológico USGS inyecta la magnitud, coordenada y profundidad de cada sismo del planeta en tiempo real.",
+          "footerLabel": "COBERTURA OCÉANO · COSTA · CONTINENTE · SUBSUELO",
+          "footerValue": "CO-OPS (Mareas) + Open-Meteo (Clima global) + USGS (Pulsos sísmicos)",
+          "sfx": "ping_ripple"
+        },
+        {
+          "id": "ep1_s2_buoy_root",
+          "text": "¿Cómo se convierte esa naturaleza bruta en criptografía? Cada lectura pasa por la función hash BLAKE3 con una etiqueta de dominio ligada a la versión del Arquitecto: identificador de boya, milisegundo exacto de observación y bytes crudos de telemetría. El resultado se llama BuoyRoot: una raíz matemática imposible de alterar sin cambiar el mar mismo.",
+          "footerLabel": "CONSTRUCCIÓN CRIPTOGRÁFICA DE BUOY_ROOT",
+          "footerValue": "BLAKE3(\"DTK:ARCH:v1:BUOY_ROOT\" || buoy_id || observed_at_ms || raw_telemetry)",
+          "sfx": "core_ignite"
+        },
+        {
+          "id": "ep1_s2_resilience",
+          "text": "Y como la naturaleza y las redes reales a veces fallan, cada conector opera aislado con límite de cinco segundos, reintentos con retroceso exponencial y cortacircuitos propios. Si una estación entra en tormenta o mantenimiento, el resto del planeta sigue sosteniendo la raíz física sin detener el reloj del sistema.",
+          "footerLabel": "RESILIENCIA DE INGESTA CIBERFÍSICA",
+          "footerValue": "Timeout 5 s · Exponential Backoff (2s → 60s) · Circuit Breaker por fuente",
+          "sfx": "shield_chime"
+        }
+      ]
+    },
+    {
+      "id": "ep1_act3",
+      "layerTag": "ACTO 3 · LOS FAROS Y COMERCIO GLOBAL",
+      "title": "Puertos UN/LOCODE, Barcos AIS y Aduanas 0 PII",
+      "accent": "#FFB800",
+      "depth": 0.35,
+      "transitionOut": "twochar-funnel",
+      "beats": [
+        {
+          "id": "ep1_s3_unlocode",
+          "text": "Donde el océano toca la tierra se levantan Los Faros: nodos anclados a puertos estratégicos reales identificados por su código internacional UN/LOCODE, como Manzanillo y Veracruz en México, Los Ángeles, Róterdam, Singapur o Helsinki. Cada faro vigila un radio costero definido y representa una puerta física del comercio mundial.",
+          "footerLabel": "CATÁLOGO DE FAROS PORTUARIOS (UN/LOCODE)",
+          "footerValue": "MXZLO · MXVER · USLAX · NLRTM · SGSIN · FIHEL (Autoridades Aduanales)",
+          "sfx": "foghorn_soft"
+        },
+        {
+          "id": "ep1_s3_ais_live",
+          "text": "A estos faros llega el flujo real de embarcaciones mediante APIs marítimas abiertas como Digitraffic Marine AIS. Vemos en vivo posiciones de barcos navegando, velocidades y rumbos asignados al faro más cercano. El movimiento real de buques cargueros y flotas pesqueras se transforma en entropía orgánica del comercio marítimo global.",
+          "footerLabel": "TRÁFICO MARÍTIMO ABIERTO · DIGITRAFFIC AIS",
+          "footerValue": "GET meri.digitraffic.fi/api/ais/v1/locations → Enrutado al Faro más cercano",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep1_s3_customs_hash",
+          "text": "Además, navieras, sistemas portuarios y agentes aduanales pueden entregar avisos de arribo, manifiestos o referencias de pedimentos al endpoint de atraque de cada faro. Pero bajo una regla estricta: todo pasa por SHA3-256 y se reduce a dos caracteres. DigitalTerraKey jamás almacena datos comerciales confidenciales, facturas ni identidad de importadores.",
+          "footerLabel": "ATRAQUE ADUANAL HASHED (MARITIME_DROP · 0 PII)",
+          "footerValue": "POST /v1/lighthouses/{id}/dock → SHA3-256 → 2 chars (0 secretos comerciales)",
+          "sfx": "laser_cut"
+        },
+        {
+          "id": "ep1_s3_lighthouse_wave",
+          "text": "En el instante en que un barco atraca o se registra un despacho aduanal hasheado en un faro, nace un nuevo frente de onda expansiva desde las coordenadas exactas del puerto. Así, la logística marítima del mundo real sacude matemáticamente el campo espacial del mapa cada segundo.",
+          "footerLabel": "ONDA EXPANSIVA DESDE PUERTOS REALES",
+          "footerValue": "Cada atraque AIS o despacho dispara un WaveFront geodésico sobre el océano",
+          "sfx": "wave_1hz"
+        }
+      ]
+    },
+    {
+      "id": "ep1_act4",
+      "layerTag": "ACTO 4 · BIOLOGÍA PRIVADA Y DIGITALPULSESTREAM",
+      "title": "Los Peces, Absorción y el Fin del Pulso",
+      "accent": "#A855F7",
+      "depth": 0.55,
+      "transitionOut": "submarine-dive",
+      "beats": [
+        {
+          "id": "ep1_s4_hmac_privacy",
+          "text": "Si las boyas son la física y los faros son el comercio, ¿dónde entra la biología humana? Bajo la superficie nadan Los Peces de FaceCheck. Antes de enviar un solo dato, FaceCheck valida el rostro o la identificación oficial de forma privada en su propio entorno y calcula un identificador pseudonimizado mediante HMAC-SHA256. DigitalTerraKey jamás recibe fotos, vectores biométricos ni claves de INE.",
+          "footerLabel": "ARQUITECTURA ZERO-PII · LFPDPPP / GDPR",
+          "footerValue": "fish_id = HMAC-SHA256(secret, user_id) · deny_unknown_fields · 0 biometría",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "ep1_s4_birth_heartbeat",
+          "text": "En nuestro océano digital, cada enrolamiento humano representa un nacimiento, y cada verificación de presencia emite un latido. Esos pulsos pseudonimizados quedan tejidos en la fotografía criptográfica de hashes de cada segundo exacto, permitiendo a un verificador autorizado auditar si un fish_id verificado estuvo activo en una fecha puntual.",
+          "footerLabel": "NACIMIENTOS (BIRTH) Y LATIDOS (HEARTBEAT)",
+          "footerValue": "GET /v1/fish/{id}/snapshots?identity_tier=kyc_id_verified → tick + pulse_hash",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "ep1_s4_consume_rules",
+          "text": "¿Y qué pasa cuando la misma persona se registra dos veces en puntos distintos? Ocurre una absorción biológica: un pez se come a otro pez mediante una regla determinista sin ambigüedad. Si uno de los registros es Master, el pez Master siempre gana aunque sea más joven; si ambos tienen igual jerarquía, prevalece la edad y sobrevive el nacimiento más antiguo.",
+          "footerLabel": "REGLA DE ABSORCIÓN BIOLÓGICA (CONSUME)",
+          "footerValue": "resolve_fish_winner: 1º Master siempre gana (master_precedence) · 2º Mayor edad",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "ep1_s4_lineage_diet",
+          "text": "El pez ganador no borra su historia: conserva dentro de su linaje la lista exacta de todos los peces absorbidos, y agrupa sus verificaciones y latidos históricos como su comida consultable por hora, día, semana o mes. Para un biólogo, es un organismo digital vivo; para un criptógrafo, es resistencia anti-Sybil limpia.",
+          "footerLabel": "PECES ADENTRO Y DIETA DE VERIFICACIONES",
+          "footerValue": "GET /v1/fish/{id}/profile → consumed_fish + diet (hour | day | week | month)",
+          "sfx": "bloom_cards"
+        },
+        {
+          "id": "ep1_s4_pulse_alive",
+          "text": "Así es como cada vida humana construye su propio DigitalPulseStream. Mientras vivimos, trabajamos, verificamos identidad o interactuamos en el mapa, esa señal rítmica brilla en la corriente de forma anónima, convirtiendo nuestra actividad cotidiana en una línea vital dentro del ecosistema.",
+          "footerLabel": "DIGITALPULSESTREAM · SEÑAL VITAL EN CORRIENTE",
+          "footerValue": "Pulso humano pseudonimizado latiendo junto al océano sin exponer identidad",
+          "sfx": "wave_1hz"
+        },
+        {
+          "id": "ep1_s4_pulse_death",
+          "text": "Pero todo ciclo biológico tiene un final. Cuando morimos, nuestro DigitalPulseStream comienza a atenuarse poco a poco hasta apagarse por completo. Digitalmente y sin invadir datos personales, el sistema permite saber cuándo alguien dejó de latir, abriendo la puerta a protocolos verificables de cierre de cuentas, continuidad y herencia criptográfica.",
+          "footerLabel": "FIN DEL PULSO DIGITAL · CONTINUIDAD SIN PII",
+          "footerValue": "Activo → Atenuación → Pulso apagado verificable para herencia y cierre digital",
+          "sfx": "heart_fade"
+        }
+      ]
+    },
+    {
+      "id": "ep1_act5",
+      "layerTag": "ACTO 5 · ECONOMÍA REAL EN $DTK",
+      "title": "Sondeo, Economía Incrustada y Moneda $DTK",
+      "accent": "#FFB800",
+      "depth": 0.72,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "ep1_s5_player_probes",
+          "text": "Cerrando la superficie viva están los Jugadores Sondeadores. Mientras caminan por calles reales, pueden operar en modo digital anónimo o autenticados con FaceCheck para sondear comercios cercanos. Cada local descubierto recibe su propio hash y firma digital Ed25519 ligada al segundo exacto, sin guardar jamás el historial privado de ubicación del jugador.",
+          "footerLabel": "JUGADORES SONDEADORES · SIGNED PLACE BEACON",
+          "footerValue": "POST /v1/probe/scan → Negocios con Hash + Firma Ed25519 (0 historial GPS)",
+          "sfx": "radar_stamp"
+        },
+        {
+          "id": "ep1_s5_real_economy_in",
+          "text": "Aquí es donde ocurre un giro decisivo: la economía real no queda fuera del sistema, sino que entra y se incrusta en cada capa. Los despachos en los faros portuarios, las tiendas de barrio descubiertas por sondeadores, los mercaditos digitales de emprendedores, las marcas conectadas y los anuncios geolocalizados alimentan un mismo motor económico vivo.",
+          "footerLabel": "ECONOMÍA REAL INCRUSTADA EN EL SISTEMA",
+          "footerValue": "Comercio portuario + Tiendas locales + Mercaditos + Marcas → Flujo económico vivo",
+          "sfx": "economy_flow"
+        },
+        {
+          "id": "ep1_s5_dtk_currency",
+          "text": "Y toda esta economía real incrustada adopta una sola moneda de cambio nativa: nuestra criptomoneda digital DTK. Comprar en un mercadito digital, activar anuncios en una coordenada virtual compartida, pagar accesos de datos comerciales, recompensar sondeadores o ejecutar herencias tras apagarse un DigitalPulseStream se liquida en DTK sobre pulsos firmados y pruebas Merkle.",
+          "footerLabel": "MONEDA DE CAMBIO NATIVA · $DTK",
+          "footerValue": "Mercaditos · Anuncios · Streams de Marcas · DaaS · Herencia → Liquidado en $DTK",
+          "sfx": "dtk_settle"
+        },
+        {
+          "id": "ep1_s5_ep2_bridge",
+          "text": "Hoy recorrimos las raíces físicas, marinas y biológicas que forman el corazón de DigitalTerraKey y la entrada de la economía real en DTK. En el Episodio Dos nos sumergiremos en la marea viva de internet: webhooks verificados entre aplicaciones y bases de datos, especies complementarias, simbiontes y el filtro irreversible de dos caracteres.",
+          "footerLabel": "FIN EPISODIO 1 · PRÓXIMO: EPISODIO 2",
+          "footerValue": "La Marea Viva, Webhooks Verificados, Especies Simbiontes y Regla 2-Char",
+          "sfx": "finale_chord"
+        }
+      ]
+    }
+  ]
+}

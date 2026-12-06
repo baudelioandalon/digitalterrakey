@@ -7,14 +7,22 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const videoDir = path.resolve(__dirname, '..');
-const timelinePath = path.join(videoDir, 'public', 'audio', 'timeline.json');
-const stillsDir = path.join(videoDir, 'out', 'stills');
 const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+const epArgIdx = process.argv.indexOf('--episode');
+const episode = epArgIdx >= 0 ? process.argv[epArgIdx + 1] : null;
+
+const timelinePath = episode
+  ? path.join(videoDir, 'public', 'audio', episode, 'timeline.json')
+  : path.join(videoDir, 'public', 'audio', 'timeline.json');
+const stillsDir = episode
+  ? path.join(videoDir, 'out', 'stills', episode)
+  : path.join(videoDir, 'out', 'stills');
 
 fs.mkdirSync(stillsDir, { recursive: true });
 const timeline = JSON.parse(fs.readFileSync(timelinePath, 'utf-8'));
 
-const targets = [
+const legacyTargets = [
   ['01_s1_hook', 's1_hook', 0.72],
   ['02_s1_earth_heart', 's1_earth_heart', 0.72],
   ['03_s1_agenda', 's1_agenda', 0.85],
@@ -37,7 +45,28 @@ const targets = [
   ['18_s6_outro', 's6_outro', 0.75],
 ];
 
-console.log('[STILL] Bundling Remotion project once...');
+const ep01Targets = [
+  ['01_paradox', 'ep1_s1_paradox', 0.72],
+  ['02_thermodynamics', 'ep1_s1_thermodynamics', 0.68],
+  ['03_earth_heart', 'ep1_s1_earth_heart', 0.76],
+  ['04_miniseries', 'ep1_s1_miniseries', 0.75],
+  ['05_buoys_map', 'ep1_s2_intro', 0.70],
+  ['06_buoy_root', 'ep1_s2_buoy_root', 0.75],
+  ['07_unlocode', 'ep1_s3_unlocode', 0.72],
+  ['08_customs_hash', 'ep1_s3_customs_hash', 0.74],
+  ['09_hmac_privacy', 'ep1_s4_hmac_privacy', 0.70],
+  ['10_consume_rules', 'ep1_s4_consume_rules', 0.75],
+  ['11_lineage_diet', 'ep1_s4_lineage_diet', 0.78],
+  ['12_pulse_death', 'ep1_s4_pulse_death', 0.82],
+  ['13_real_economy', 'ep1_s5_real_economy_in', 0.72],
+  ['14_dtk_currency', 'ep1_s5_dtk_currency', 0.75],
+  ['15_ep2_bridge', 'ep1_s5_ep2_bridge', 0.78],
+];
+
+const targets = episode === 'ep01' ? ep01Targets : legacyTargets;
+const compId = episode === 'ep01' ? 'DigitalTerraKeyEp01' : 'DigitalTerraKeyExplainer';
+
+console.log(`[STILL] Bundling Remotion project for ${compId}...`);
 const serveUrl = await bundle({
   entryPoint: path.join(videoDir, 'src', 'index.ts'),
   publicDir: path.join(videoDir, 'public'),
@@ -50,7 +79,7 @@ const browser = await openBrowser('chrome', {
 try {
   const composition = await selectComposition({
     serveUrl,
-    id: 'DigitalTerraKeyExplainer',
+    id: compId,
     puppeteerInstance: browser,
   });
 

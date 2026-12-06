@@ -10,11 +10,24 @@ import sys
 from pathlib import Path
 
 VIDEO_DIR = Path(__file__).resolve().parent.parent
-NARRATION_PATH = VIDEO_DIR / "script" / "narration.json"
-TIMELINE_JSON = VIDEO_DIR / "public" / "audio" / "timeline.json"
-TIMELINE_TS = VIDEO_DIR / "src" / "timeline.generated.ts"
-BEATS_DIR = VIDEO_DIR / "public" / "audio" / "beats"
-MASTER_WAV = VIDEO_DIR / "public" / "audio" / "master_audio.wav"
+
+
+def resolve_paths(episode: str | None) -> tuple[Path, Path, Path, Path, Path]:
+    if not episode:
+        narration = VIDEO_DIR / "script" / "narration.json"
+        audio_dir = VIDEO_DIR / "public" / "audio"
+        timeline_ts = VIDEO_DIR / "src" / "timeline.generated.ts"
+    else:
+        narration = VIDEO_DIR / "script" / episode / "narration.json"
+        audio_dir = VIDEO_DIR / "public" / "audio" / episode
+        timeline_ts = VIDEO_DIR / "src" / "series" / episode / "timeline.generated.ts"
+    return (
+        narration,
+        audio_dir / "timeline.json",
+        timeline_ts,
+        audio_dir / "beats",
+        audio_dir / "master_audio.wav",
+    )
 
 
 def ffprobe_json(path: Path) -> dict:
@@ -36,9 +49,13 @@ def ffprobe_json(path: Path) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--episode", default=None)
     parser.add_argument("--check-master", action="store_true")
     args = parser.parse_args()
 
+    NARRATION_PATH, TIMELINE_JSON, TIMELINE_TS, BEATS_DIR, MASTER_WAV = resolve_paths(
+        args.episode
+    )
     errors: list[str] = []
 
     if not NARRATION_PATH.is_file():

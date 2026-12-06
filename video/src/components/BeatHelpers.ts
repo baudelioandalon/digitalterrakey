@@ -46,8 +46,12 @@ export interface BeatState {
   fadeIn: number;
 }
 
-export const getBeatState = (globalFrame: number, beatId: string): BeatState => {
-  const beat = TIMELINE.beats[beatId];
+export const getBeatState = (
+  globalFrame: number,
+  beatId: string,
+  beatsMap: Record<string, BeatTiming> = TIMELINE.beats,
+): BeatState => {
+  const beat = beatsMap[beatId];
   const localFrame = globalFrame - beat.startFrame;
   const started = globalFrame >= beat.startFrame;
   const finished = globalFrame >= beat.endFrame;
@@ -68,15 +72,16 @@ export const getBeatState = (globalFrame: number, beatId: string): BeatState => 
 export const getActiveBeatForScene = (
   globalFrame: number,
   scene: SceneTiming,
+  beatsMap: Record<string, BeatTiming> = TIMELINE.beats,
 ): { beat: BeatTiming; index: number; progress: number } => {
   let activeIndex = 0;
   for (let i = 0; i < scene.beatIds.length; i++) {
-    const b = TIMELINE.beats[scene.beatIds[i]];
+    const b = beatsMap[scene.beatIds[i]];
     if (globalFrame >= b.startFrame) {
       activeIndex = i;
     }
   }
-  const beat = TIMELINE.beats[scene.beatIds[activeIndex]];
+  const beat = beatsMap[scene.beatIds[activeIndex]];
   const progress = clamp01(
     (globalFrame - beat.startFrame) / Math.max(1, beat.durationFrames),
   );

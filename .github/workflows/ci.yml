@@ -1,0 +1,22 @@
+name: CRIPTOKEY CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - run: cargo test --workspace --release
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-crypto
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-wave

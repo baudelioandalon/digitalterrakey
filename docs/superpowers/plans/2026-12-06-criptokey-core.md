@@ -17,7 +17,7 @@
 - **Two-Character Extraction Rule:** First decimal digit (`'0'..='9'`) + first hex letter (`'a'..='f'`) of lowercase `SHA3-256` hex digest, with deterministic fallbacks `digest[0] % 10` and `b"abcdef"[digest[1] % 6]`. Never use raw fragments directly as key bits.
 - **Zoom-to-Security Tiers:** `z ∈ [0.0, 6.999]` → `T1_ORBIT` (16 B / 128-bit); `z ∈ [7.0, 13.999]` → `T2_COASTAL` (32 B / 256-bit); `z ∈ [14.0, 19.999]` → `T3_REEF` (48 B / 384-bit + Argon2id `16 MiB, t=2, p=1`); `z ∈ [20.0, 30.0]` → `T4_FACE_TO_FACE` (64 B / 512-bit + Argon2id `64 MiB, t=3, p=1`).
 - **WASM Compatibility Gate:** `criptokey-domain`, `criptokey-crypto`, and `criptokey-wave` MUST compile cleanly with `cargo check --target wasm32-unknown-unknown`.
-- **Zero Retention:** SQLite stores ONLY 11 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
+- **Zero Retention:** SQLite stores ONLY 12 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`, `kraken_alerts`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
 - **FaceCheck Privacy:** `FaceCheckPulse` uses `#[serde(deny_unknown_fields)]`, validates `fish_id` is 64 lowercase hex chars (pre-HMACed by FaceCheck), enforces `HMAC-SHA256` (`401`) and ±60 s anti-replay window (`409`).
 - **Fail-Closed Entropy:** When `EntropyHealth == Halted`, `/v1/keys/derive` and `/v1/forge/{id}/finalize` MUST return `503 Service Unavailable` (`ENTROPY_HALTED`).
 - **Git Discipline:** Stage explicit file paths with `git add -- <paths>`, never `git add -A` or `git add .`. Commit messages must be concise, imperative, and technical.
@@ -44,6 +44,7 @@ CRIPTOKEY/
     │       ├── spatial.rs                            # SpatialPointZoom, BuoyOrigin, BuoyTelemetry, BuoyTickState, WaveFront
     │       ├── tide.rs                               # TideEvent, FaceCheckPulse, FaceCheckEventKind, CoarseRegion, GeographicAccountEvent
     │       ├── maritime.rs                           # Lighthouse, MaritimeDropKind, VesselDockPayload, LighthouseDropEvent
+    │       ├── threat.rs                             # KrakenKind, AlertSeverity, HoneypotEventInput, SimulateKrakenInput, KrakenAlert
     │       ├── beacon.rs                             # PublicPulse, MerkleProofStep, MerkleInclusionProof, StreamTickMessage
     │       ├── reef.rs                               # WaterType, EcosystemKind, PresenceState, ReefEcosystem, OpportunitySignal
     │       └── error.rs                              # DomainError, ApiErrorBody
@@ -87,6 +88,7 @@ CRIPTOKEY/
             │   ├── forge.rs                          # POST /v1/forge/session, /v1/forge/{id}/pick, /v1/forge/{id}/finalize
             │   ├── keys.rs                           # POST /v1/keys/derive (API key auth, fail-closed 503)
             │   ├── lighthouses.rs                    # GET /v1/lighthouses, POST /v1/lighthouses/{id}/dock, GET .../arrivals
+            │   ├── threats.rs                        # POST /v1/threat/honeypot, POST /v1/threat/kraken/simulate, GET /v1/threat/alerts
             │   └── ingest.rs                         # POST /v1/accounts/events, POST /v1/ingest/facecheck/pulse
             └── tests/
                 ├── api_integration.rs                # E2E REST + WS 1 Hz + Ed25519 + Merkle proof + Forge + Fail-Closed 503
@@ -108,6 +110,7 @@ CRIPTOKEY/
 - Create: `crates/criptokey-domain/src/spatial.rs`
 - Create: `crates/criptokey-domain/src/tide.rs`
 - Create: `crates/criptokey-domain/src/maritime.rs`
+- Create: `crates/criptokey-domain/src/threat.rs`
 - Create: `crates/criptokey-domain/src/beacon.rs`
 - Create: `crates/criptokey-domain/src/reef.rs`
 - Create: `crates/criptokey-domain/src/error.rs`
@@ -245,6 +248,7 @@ pub mod error;
 pub mod maritime;
 pub mod reef;
 pub mod spatial;
+pub mod threat;
 pub mod tide;
 
 pub use architect::*;
@@ -254,6 +258,7 @@ pub use error::*;
 pub use maritime::*;
 pub use reef::*;
 pub use spatial::*;
+pub use threat::*;
 pub use tide::*;
 
 #[cfg(test)]
@@ -915,9 +920,85 @@ pub struct LighthouseDropEvent {
 }
 ```
 
+Create `crates/criptokey-domain/src/threat.rs`:
+```rust
+use crate::TwoCharFragment;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum KrakenKind {
+    HoneypotTrip,
+    InternetOutage,
+    DdosSpike,
+    SimulatedKraken,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum AlertSeverity {
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct HoneypotEventInput {
+    pub sensor_id: String,
+    pub region_name: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub attack_vector: String,
+    #[serde(default)]
+    pub source_asn: Option<String>,
+    pub payload_digest_hex: String,
+    pub severity: AlertSeverity,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct SimulateKrakenInput {
+    pub region_name: String,
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default = "default_kraken_radius")]
+    pub radius_km: f64,
+    pub severity: AlertSeverity,
+    pub summary: String,
+}
+
+fn default_kraken_radius() -> f64 {
+    800.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct KrakenAlert {
+    pub alert_id: String,
+    pub kind: KrakenKind,
+    pub severity: AlertSeverity,
+    pub is_simulation: bool,
+    pub region_name: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub radius_km: f64,
+    pub summary: String,
+    pub fragment: TwoCharFragment,
+    pub detected_at_ms: i64,
+}
+```
+
 Create `crates/criptokey-domain/src/beacon.rs`:
 ```rust
-use crate::{BioPulseTickEvent, BuoyTickState, EntropyHealth, LighthouseDropEvent, WaveFront};
+use crate::{
+    BioPulseTickEvent, BuoyTickState, EntropyHealth, KrakenAlert, LighthouseDropEvent, WaveFront,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -963,6 +1044,7 @@ pub struct StreamTickMessage {
     pub active_waves: Vec<WaveFront>,
     pub bio_events: Vec<BioPulseTickEvent>,
     pub maritime_events: Vec<LighthouseDropEvent>,
+    pub kraken_alerts: Vec<KrakenAlert>,
 }
 ```
 
@@ -1087,7 +1169,7 @@ Expected: All 5 unit tests PASS and `wasm32-unknown-unknown` check succeeds with
 - [ ] **Step 7: Commit Task 1**
 
 ```bash
-git add -- .gitignore Cargo.toml docs/architect/v1.0.0.md crates/criptokey-domain/Cargo.toml crates/criptokey-domain/src/lib.rs crates/criptokey-domain/src/architect.rs crates/criptokey-domain/src/entropy.rs crates/criptokey-domain/src/spatial.rs crates/criptokey-domain/src/tide.rs crates/criptokey-domain/src/maritime.rs crates/criptokey-domain/src/beacon.rs crates/criptokey-domain/src/reef.rs crates/criptokey-domain/src/error.rs
+git add -- .gitignore Cargo.toml docs/architect/v1.0.0.md crates/criptokey-domain/Cargo.toml crates/criptokey-domain/src/lib.rs crates/criptokey-domain/src/architect.rs crates/criptokey-domain/src/entropy.rs crates/criptokey-domain/src/spatial.rs crates/criptokey-domain/src/tide.rs crates/criptokey-domain/src/maritime.rs crates/criptokey-domain/src/threat.rs crates/criptokey-domain/src/beacon.rs crates/criptokey-domain/src/reef.rs crates/criptokey-domain/src/error.rs
 git commit -m "feat(domain): initialize Rust workspace, ARCHITECT:v1.0.0 manifest, and domain types"
 ```
 
@@ -1297,8 +1379,8 @@ Expected: FAIL with missing `fragment.rs`, `merkle.rs`, `beacon.rs`.
 Create `crates/criptokey-crypto/src/fragment.rs`:
 ```rust
 use criptokey_domain::{
-    FaceCheckEventKind, IdentityTier, MaritimeDropKind, TwoCharFragment, ARCHITECT_DOMAIN_PREFIX,
-    ARCHITECT_V1_MANIFEST_BYTES,
+    FaceCheckEventKind, IdentityTier, KrakenKind, MaritimeDropKind, TwoCharFragment,
+    ARCHITECT_DOMAIN_PREFIX, ARCHITECT_V1_MANIFEST_BYTES,
 };
 use sha2::{Digest as Sha2Digest, Sha256};
 use sha3::Sha3_256;
@@ -1411,6 +1493,32 @@ pub fn compute_maritime_drop_fragment(
     hasher.update(&(payload_digest_hex.len() as u32).to_be_bytes());
     hasher.update(payload_digest_hex.as_bytes());
     hasher.update(&docked_at_ms.to_be_bytes());
+    let digest: [u8; 32] = hasher.finalize().into();
+    extract_two_char_from_digest(&digest)
+}
+
+pub fn compute_kraken_alert_fragment(
+    alert_id: &str,
+    kind: KrakenKind,
+    region_name: &str,
+    payload_digest_hex: &str,
+    detected_at_ms: i64,
+) -> TwoCharFragment {
+    let kind_tag: &[u8] = match kind {
+        KrakenKind::HoneypotTrip => b"honeypot_trip",
+        KrakenKind::InternetOutage => b"internet_outage",
+        KrakenKind::DdosSpike => b"ddos_spike",
+        KrakenKind::SimulatedKraken => b"simulated_kraken",
+    };
+    let mut hasher = Sha3_256::new();
+    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:KRAKEN_ALERT").as_bytes());
+    hasher.update(&(alert_id.len() as u32).to_be_bytes());
+    hasher.update(alert_id.as_bytes());
+    hasher.update(kind_tag);
+    hasher.update(&(region_name.len() as u32).to_be_bytes());
+    hasher.update(region_name.as_bytes());
+    hasher.update(payload_digest_hex.as_bytes());
+    hasher.update(&detected_at_ms.to_be_bytes());
     let digest: [u8; 32] = hasher.finalize().into();
     extract_two_char_from_digest(&digest)
 }
@@ -2593,7 +2701,7 @@ use criptokey_crypto::{
     compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest,
 };
 use criptokey_domain::{
-    BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth,
+    BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, KrakenAlert,
     LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
     ARCHITECT_DOMAIN_PREFIX,
 };
@@ -2621,6 +2729,7 @@ pub struct TickOutput {
     pub active_waves: Vec<WaveFront>,
     pub bio_events: Vec<BioPulseTickEvent>,
     pub maritime_events: Vec<LighthouseDropEvent>,
+    pub kraken_alerts: Vec<KrakenAlert>,
     pub tide_batch_hash: [u8; 32],
     pub tide_count: u32,
     pub bio_count: u32,
@@ -2633,6 +2742,7 @@ pub struct WaveEngine {
     pending_tide: Vec<TideEvent>,
     pending_bio: Vec<BioPulseTickEvent>,
     pending_maritime: Vec<LighthouseDropEvent>,
+    pending_kraken: Vec<KrakenAlert>,
     tide_ring: VecDeque<TimedFragment>,
     recent_bio: VecDeque<(i64, BioPulseTickEvent)>,
     active_waves: Vec<WaveFront>,
@@ -2668,6 +2778,7 @@ impl WaveEngine {
             pending_tide: Vec::new(),
             pending_bio: Vec::new(),
             pending_maritime: Vec::new(),
+            pending_kraken: Vec::new(),
             tide_ring: VecDeque::with_capacity(RING_MAX_ITEMS),
             recent_bio: VecDeque::with_capacity(512),
             active_waves: Vec::new(),
@@ -2717,6 +2828,13 @@ impl WaveEngine {
         self.pending_maritime.push(event);
     }
 
+    pub fn push_kraken_alert(&mut self, alert: KrakenAlert) {
+        if self.pending_kraken.len() >= 256 {
+            self.pending_kraken.remove(0);
+        }
+        self.pending_kraken.push(alert);
+    }
+
     pub fn advance_tick(&mut self, tick_unix_sec: i64, prev_pulse_hash: [u8; 32]) -> TickOutput {
         if self.started_tick.is_none() {
             self.started_tick = Some(tick_unix_sec);
@@ -2726,8 +2844,9 @@ impl WaveEngine {
         let tick_tide: Vec<TideEvent> = std::mem::take(&mut self.pending_tide);
         let tick_bio: Vec<BioPulseTickEvent> = std::mem::take(&mut self.pending_bio);
         let tick_maritime: Vec<LighthouseDropEvent> = std::mem::take(&mut self.pending_maritime);
+        let tick_kraken: Vec<KrakenAlert> = std::mem::take(&mut self.pending_kraken);
 
-        if !tick_tide.is_empty() || !tick_bio.is_empty() || !tick_maritime.is_empty() {
+        if !tick_tide.is_empty() || !tick_bio.is_empty() || !tick_maritime.is_empty() || !tick_kraken.is_empty() {
             self.last_any_input_tick = Some(tick_unix_sec);
         }
 
@@ -2760,6 +2879,15 @@ impl WaveEngine {
             self.tide_ring.push_back(TimedFragment {
                 tick_unix_sec,
                 fragment: ev.fragment.clone(),
+            });
+        }
+        for alert in &tick_kraken {
+            if self.tide_ring.len() >= RING_MAX_ITEMS {
+                self.tide_ring.pop_front();
+            }
+            self.tide_ring.push_back(TimedFragment {
+                tick_unix_sec,
+                fragment: alert.fragment.clone(),
             });
         }
 
@@ -2883,6 +3011,7 @@ impl WaveEngine {
             active_waves: self.active_waves.clone(),
             bio_events: tick_bio,
             maritime_events: tick_maritime,
+            kraken_alerts: tick_kraken,
             tide_batch_hash,
             tide_count: tide_frags.len() as u32,
             bio_count: bio_frags.len() as u32,
@@ -3042,7 +3171,8 @@ pub use buoys::*;
 pub use circuit::*;
 
 use criptokey_domain::{
-    BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, LighthouseDropEvent, TideEvent,
+    BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, KrakenAlert,
+    LighthouseDropEvent, TideEvent,
 };
 
 #[derive(Debug, Clone)]
@@ -3051,6 +3181,7 @@ pub enum IngestMessage {
     Tide(TideEvent),
     Bio(BioPulseTickEvent),
     Maritime(LighthouseDropEvent),
+    Kraken(KrakenAlert),
 }
 
 pub fn seed_default_buoys() -> Vec<BuoyOrigin> {
@@ -3924,7 +4055,7 @@ git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and 
 
 ---
 
-### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (11 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
+### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (12 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
 
 **Files:**
 - Modify: `Cargo.toml` (add `"crates/criptokey-server"` to `workspace.members`)
@@ -4052,11 +4183,11 @@ Expected: FAIL with missing `storage.rs`, `state.rs`, `ticker.rs`.
 Create `crates/criptokey-server/src/storage.rs`:
 ```rust
 use criptokey_domain::{
-    resolve_fish_winner, ArchitectVersionManifest, BioPulseTickEvent, BioSnapshotReceipt,
-    BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth, FaceCheckEventKind,
-    FishDietSummary, FishDietWindow, FishProfile, FishWinReason, IdentityTier, Lighthouse,
-    LighthouseDropEvent, MaritimeDropKind, OpportunitySignal, PresenceState, PublicPulse,
-    ReefEcosystem, TwoCharFragment, WaterType,
+    resolve_fish_winner, AlertSeverity, ArchitectVersionManifest, BioPulseTickEvent,
+    BioSnapshotReceipt, BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth,
+    FaceCheckEventKind, FishDietSummary, FishDietWindow, FishProfile, FishWinReason, IdentityTier,
+    KrakenAlert, KrakenKind, Lighthouse, LighthouseDropEvent, MaritimeDropKind, OpportunitySignal,
+    PresenceState, PublicPulse, ReefEcosystem, TwoCharFragment, WaterType,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -4189,7 +4320,20 @@ impl PublicStore {
                  pulse_hash TEXT NOT NULL,
                  consumed_at_ms INTEGER NOT NULL
              );
-             CREATE INDEX IF NOT EXISTS idx_fish_consumptions_winner ON fish_consumptions (winner_fish_id, consumed_at_ms DESC);",
+             CREATE INDEX IF NOT EXISTS idx_fish_consumptions_winner ON fish_consumptions (winner_fish_id, consumed_at_ms DESC);
+             CREATE TABLE IF NOT EXISTS kraken_alerts (
+                 alert_id TEXT PRIMARY KEY,
+                 kind TEXT NOT NULL,
+                 severity TEXT NOT NULL,
+                 is_simulation INTEGER NOT NULL DEFAULT 0,
+                 region_name TEXT NOT NULL,
+                 lat REAL NOT NULL,
+                 lon REAL NOT NULL,
+                 radius_km REAL NOT NULL,
+                 summary TEXT NOT NULL,
+                 extracted_fragment TEXT NOT NULL,
+                 detected_at_ms INTEGER NOT NULL
+             );",
         )?;
         Ok(Self { conn })
     }
@@ -4795,6 +4939,71 @@ impl PublicStore {
         }))
     }
 
+    pub fn record_kraken_alert(&self, a: &KrakenAlert) -> rusqlite::Result<()> {
+        let kind_s = serde_json::to_string(&a.kind).unwrap_or_else(|_| "\"honeypot_trip\"".into());
+        let sev_s = serde_json::to_string(&a.severity).unwrap_or_else(|_| "\"medium\"".into());
+        self.conn.execute(
+            "INSERT OR REPLACE INTO kraken_alerts (
+                 alert_id, kind, severity, is_simulation, region_name, lat, lon,
+                 radius_km, summary, extracted_fragment, detected_at_ms
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            params![
+                a.alert_id,
+                kind_s,
+                sev_s,
+                a.is_simulation as i64,
+                a.region_name,
+                a.lat,
+                a.lon,
+                a.radius_km,
+                a.summary,
+                a.fragment.as_str(),
+                a.detected_at_ms
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn list_kraken_alerts(
+        &self,
+        severity: Option<AlertSeverity>,
+        include_simulations: bool,
+    ) -> rusqlite::Result<Vec<KrakenAlert>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT alert_id, kind, severity, is_simulation, region_name, lat, lon,
+                    radius_km, summary, extracted_fragment, detected_at_ms
+             FROM kraken_alerts ORDER BY detected_at_ms DESC LIMIT 100",
+        )?;
+        let rows: Vec<KrakenAlert> = stmt
+            .query_map([], |r| {
+                let kind: KrakenKind = serde_json::from_str(&r.get::<_, String>(1)?).unwrap_or(KrakenKind::HoneypotTrip);
+                let sev: AlertSeverity = serde_json::from_str(&r.get::<_, String>(2)?).unwrap_or(AlertSeverity::Medium);
+                let f_s: String = r.get(9)?;
+                let b = f_s.as_bytes();
+                let frag = TwoCharFragment::new(b[0] as char, b[1] as char)
+                    .unwrap_or_else(|_| TwoCharFragment::new('0', 'a').expect("valid"));
+                Ok(KrakenAlert {
+                    alert_id: r.get(0)?,
+                    kind,
+                    severity: sev,
+                    is_simulation: r.get::<_, i64>(3)? != 0,
+                    region_name: r.get(4)?,
+                    lat: r.get(5)?,
+                    lon: r.get(6)?,
+                    radius_km: r.get(7)?,
+                    summary: r.get(8)?,
+                    fragment: frag,
+                    detected_at_ms: r.get(10)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(rows
+            .into_iter()
+            .filter(|a| include_simulations || !a.is_simulation)
+            .filter(|a| severity.is_none_or(|s| a.severity == s))
+            .collect())
+    }
+
     pub fn dump_all_table_text_for_audit(&self) -> rusqlite::Result<String> {
         let mut dump = String::new();
         for table in [
@@ -4809,6 +5018,7 @@ impl PublicStore {
             "bio_snapshot_receipts",
             "fish_registry",
             "fish_consumptions",
+            "kraken_alerts",
         ] {
             let sql = format!("SELECT * FROM {table}");
             let mut stmt = self.conn.prepare(&sql)?;
@@ -5077,6 +5287,9 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
                 occurred_at_ms: bio.occurred_at_ms,
             });
         }
+        for alert in &tick_out.kraken_alerts {
+            let _ = store.record_kraken_alert(alert);
+        }
     }
 
     // Purge expired forge sessions
@@ -5091,6 +5304,7 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
         active_waves: tick_out.active_waves,
         bio_events: tick_out.bio_events,
         maritime_events: tick_out.maritime_events,
+        kraken_alerts: tick_out.kraken_alerts,
     };
     let _ = state.stream_tx.send(msg.clone());
     msg
@@ -5108,6 +5322,7 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
                         IngestMessage::Tide(e) => wave.push_tide_event(e),
                         IngestMessage::Bio(b) => wave.push_bio_event(b),
                         IngestMessage::Maritime(m) => wave.push_maritime_event(m),
+                        IngestMessage::Kraken(k) => wave.push_kraken_alert(k),
                     }
                 }
                 _ = interval.tick() => {
@@ -5144,6 +5359,7 @@ git commit -m "feat(server): add SQLite WAL public store, AppState, and 1Hz tick
 - Create: `crates/criptokey-server/src/routes/forge.rs`
 - Create: `crates/criptokey-server/src/routes/keys.rs`
 - Create: `crates/criptokey-server/src/routes/lighthouses.rs`
+- Create: `crates/criptokey-server/src/routes/threats.rs`
 - Create: `crates/criptokey-server/src/routes/ingest.rs`
 - Create: `crates/criptokey-server/src/main.rs`
 - Create: `crates/criptokey-server/tests/api_integration.rs`
@@ -5370,6 +5586,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
                 criptokey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
                 criptokey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
                 criptokey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
+                criptokey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
             }
         }
     }
@@ -5503,6 +5720,45 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     assert_eq!(scan_fc.probe_identity_state, ProbeIdentityState::FacecheckKycVerified);
     assert_eq!(scan_fc.resolved_fish_id.as_deref(), Some(master_fish.as_str()));
 
+    // 5e. Defensive honeypot event + simulated Kraken outage drill + alerts feed
+    let hp_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"sensor_id":"fc-hp-gdl-01","region_name":"MX-West","lat":20.66,"lon":-103.35,"attack_vector":"credential_stuffing","source_asn":"AS64512","payload_digest_hex":"abcd1234","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_resp.status(), StatusCode::ACCEPTED);
+
+    let sim_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/kraken/simulate")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"region_name":"North-Atlantic-Cable","lat":45.0,"lon":-30.0,"radius_km":1200,"severity":"critical","summary":"Simulated BGP outage drill"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sim_resp.status(), StatusCode::ACCEPTED);
+
+    let alerts_real_only = app
+        .clone()
+        .oneshot(Request::get("/v1/threat/alerts?include_simulations=false").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(alerts_real_only.status(), StatusCode::OK);
+    assert_eq!(body_json(alerts_real_only).await.as_array().unwrap().len(), 1);
+
     // 6. Fail-closed 503 when EntropyHealth is Halted
     state.wave.lock().await.set_os_rng_ok(false);
     let _ = run_single_tick(&state, now + 3).await;
@@ -5543,6 +5799,7 @@ pub mod keys;
 pub mod lighthouses;
 pub mod public;
 pub mod stream;
+pub mod threats;
 
 use crate::state::AppState;
 use axum::http::StatusCode;
@@ -5601,6 +5858,9 @@ impl IntoResponse for HttpError {
         lighthouses::list_lighthouses,
         lighthouses::dock_at_lighthouse,
         lighthouses::list_lighthouse_arrivals,
+        threats::ingest_honeypot,
+        threats::simulate_kraken,
+        threats::list_threat_alerts,
         keys::derive_key,
         forge::create_session,
         forge::pick_digit,
@@ -5621,6 +5881,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/v1/lighthouses", get(lighthouses::list_lighthouses))
         .route("/v1/lighthouses/{lighthouse_id}/dock", post(lighthouses::dock_at_lighthouse))
         .route("/v1/lighthouses/{lighthouse_id}/arrivals", get(lighthouses::list_lighthouse_arrivals))
+        .route("/v1/threat/honeypot", post(threats::ingest_honeypot))
+        .route("/v1/threat/kraken/simulate", post(threats::simulate_kraken))
+        .route("/v1/threat/alerts", get(threats::list_threat_alerts))
         .route("/v1/fish/{fish_id}/snapshots", get(public::list_fish_snapshots))
         .route("/v1/fish/{fish_id}/profile", get(public::get_fish_profile))
         .route("/v1/beacon/latest", get(public::beacon_latest))
@@ -6065,6 +6328,153 @@ pub async fn list_lighthouse_arrivals(
         .list_lighthouse_arrivals(&lighthouse_id, 50)
         .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
     Ok(Json(list))
+}
+```
+
+Create `crates/criptokey-server/src/routes/threats.rs`:
+```rust
+use crate::routes::HttpError;
+use crate::state::AppState;
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::Json;
+use criptokey_crypto::compute_kraken_alert_fragment;
+use criptokey_domain::{
+    AlertSeverity, HoneypotEventInput, KrakenAlert, KrakenKind, SimulateKrakenInput,
+    SpatialPointZoom,
+};
+use criptokey_ingestors::IngestMessage;
+use serde::Deserialize;
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+use uuid::Uuid;
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+#[derive(Deserialize)]
+pub struct ThreatAlertsQuery {
+    pub severity: Option<AlertSeverity>,
+    #[serde(default = "default_true")]
+    pub include_simulations: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[utoipa::path(post, path = "/v1/threat/honeypot", request_body = HoneypotEventInput, responses((status = 202, body = KrakenAlert)))]
+pub async fn ingest_honeypot(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(input): Json<HoneypotEventInput>,
+) -> Result<(StatusCode, Json<KrakenAlert>), HttpError> {
+    let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if !state.verify_api_key(api_key) {
+        return Err(HttpError::new(StatusCode::UNAUTHORIZED, "INVALID_SIGNATURE", "invalid or missing x-api-key"));
+    }
+    let _ = SpatialPointZoom::new(input.lat, input.lon, 10.0)
+        .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
+
+    let alert_id = format!("hp-{}", Uuid::new_v4());
+    let detected_at_ms = now_ms();
+    let fragment = compute_kraken_alert_fragment(
+        &alert_id,
+        KrakenKind::HoneypotTrip,
+        &input.region_name,
+        &input.payload_digest_hex,
+        detected_at_ms,
+    );
+    let summary = format!(
+        "Honeypot {} triggered ({}) asn={}",
+        input.sensor_id,
+        input.attack_vector,
+        input.source_asn.as_deref().unwrap_or("unknown")
+    );
+    let alert = KrakenAlert {
+        alert_id,
+        kind: KrakenKind::HoneypotTrip,
+        severity: input.severity,
+        is_simulation: false,
+        region_name: input.region_name,
+        lat: input.lat,
+        lon: input.lon,
+        radius_km: 150.0,
+        summary,
+        fragment,
+        detected_at_ms,
+    };
+    state
+        .store
+        .lock()
+        .await
+        .record_kraken_alert(&alert)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    let _ = state.ingest_tx.try_send(IngestMessage::Kraken(alert.clone()));
+    Ok((StatusCode::ACCEPTED, Json(alert)))
+}
+
+#[utoipa::path(post, path = "/v1/threat/kraken/simulate", request_body = SimulateKrakenInput, responses((status = 202, body = KrakenAlert)))]
+pub async fn simulate_kraken(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Json(input): Json<SimulateKrakenInput>,
+) -> Result<(StatusCode, Json<KrakenAlert>), HttpError> {
+    let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if !state.verify_api_key(api_key) {
+        return Err(HttpError::new(StatusCode::UNAUTHORIZED, "INVALID_SIGNATURE", "invalid or missing x-api-key"));
+    }
+    let _ = SpatialPointZoom::new(input.lat, input.lon, 5.0)
+        .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
+
+    let alert_id = format!("sim-kraken-{}", Uuid::new_v4());
+    let detected_at_ms = now_ms();
+    let fragment = compute_kraken_alert_fragment(
+        &alert_id,
+        KrakenKind::SimulatedKraken,
+        &input.region_name,
+        &input.summary,
+        detected_at_ms,
+    );
+    let alert = KrakenAlert {
+        alert_id,
+        kind: KrakenKind::SimulatedKraken,
+        severity: input.severity,
+        is_simulation: true,
+        region_name: input.region_name,
+        lat: input.lat,
+        lon: input.lon,
+        radius_km: input.radius_km.clamp(10.0, 10_000.0),
+        summary: input.summary,
+        fragment,
+        detected_at_ms,
+    };
+    state
+        .store
+        .lock()
+        .await
+        .record_kraken_alert(&alert)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    let _ = state.ingest_tx.try_send(IngestMessage::Kraken(alert.clone()));
+    Ok((StatusCode::ACCEPTED, Json(alert)))
+}
+
+#[utoipa::path(get, path = "/v1/threat/alerts", responses((status = 200, body = Vec<KrakenAlert>)))]
+pub async fn list_threat_alerts(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<ThreatAlertsQuery>,
+) -> Result<Json<Vec<KrakenAlert>>, HttpError> {
+    let alerts = state
+        .store
+        .lock()
+        .await
+        .list_kraken_alerts(q.severity, q.include_simulations)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    Ok(Json(alerts))
 }
 ```
 
@@ -6611,7 +7021,7 @@ Expected: All unit + end-to-end REST/Ed25519/Merkle/Forge/FaceCheck/Fail-Closed 
 - [ ] **Step 5: Commit Task 8**
 
 ```bash
-git add -- crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/main.rs crates/criptokey-server/src/routes/mod.rs crates/criptokey-server/src/routes/public.rs crates/criptokey-server/src/routes/lighthouses.rs crates/criptokey-server/src/routes/stream.rs crates/criptokey-server/src/routes/forge.rs crates/criptokey-server/src/routes/keys.rs crates/criptokey-server/src/routes/ingest.rs crates/criptokey-server/tests/api_integration.rs
+git add -- crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/main.rs crates/criptokey-server/src/routes/mod.rs crates/criptokey-server/src/routes/public.rs crates/criptokey-server/src/routes/lighthouses.rs crates/criptokey-server/src/routes/threats.rs crates/criptokey-server/src/routes/stream.rs crates/criptokey-server/src/routes/forge.rs crates/criptokey-server/src/routes/keys.rs crates/criptokey-server/src/routes/ingest.rs crates/criptokey-server/tests/api_integration.rs
 git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish snapshots, WS 1Hz stream, and key derivation"
 ```
 
@@ -6729,7 +7139,7 @@ async fn sqlite_never_retains_private_keys_commitments_or_user_coordinates() {
     // Ensure finalized forge session was evicted from memory
     assert!(state.forge_sessions.lock().await.is_empty());
 
-    // Dump all 11 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
+    // Dump all 12 SQLite tables and assert ZERO occurrences of any secret, commitment, or coordinate
     let db_dump = state.store.lock().await.dump_all_table_text_for_audit().unwrap();
     assert!(!db_dump.contains(sentinel_commitment), "client commitment leaked into SQLite");
     assert!(!db_dump.contains("17.1234567"), "private lat leaked into SQLite");

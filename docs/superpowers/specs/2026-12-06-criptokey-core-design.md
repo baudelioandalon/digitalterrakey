@@ -104,7 +104,15 @@ Cada fuente pasa por una etiqueta de dominio explícita ligada a `ARCHITECT:v1`:
    ```
    **Confidencialidad aduanal y comercial:** Para trámites de aduanas (ej. pedimentos VUCEM/SAT, conocimientos de embarque o manifiestos WCO), el faro acepta únicamente referencias opacas y hashes (`payload_digest_hex`, `customs_authority`, capítulo arancelario opcional), sin exigir ni almacenar datos comerciales confidenciales o PII de importadores/exportadores.
 
-5. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
+5. **Honeypots Defensivos y Alertas de Krakens (*Caídas Masivas de Internet y Amenazas*):**
+   Nodos señuelo (honeypots defensivos ofrecidos como servicio junto a FaceCheck), detección de caídas masivas de internet y simulacros controlados (`is_simulation: true`) emiten eventos `KrakenAlert` (`honeypot_trip`, `internet_outage`, `ddos_spike`, `simulated_kraken`):
+   ```text
+   kraken_digest = SHA3-256("CRIPTOKEY:ARCH:v1:KRAKEN_ALERT" || alert_id || kind || region_name || payload_digest_hex || detected_at_ms)
+   kraken_fragment = extract_two_char(kraken_digest) // máximo 2 caracteres
+   ```
+   Los eventos de honeypot y alertas digitales alimentan el pool de entropía sin almacenar PII de víctimas ni credenciales, y se difunden en vivo en `WS /v1/stream` para avisar y ofrecer alertas digitales en el mapa (diferenciando siempre explícitamente con `is_simulation` los simulacros de incidentes reales).
+
+6. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
    Al navegar el mapa web y hacer zoom a cualquier nivel sin conocer la posición sub-píxel exacta del puntero, el módulo WASM en el navegador captura:
    - trayectoria sub-píxel del ratón (`dx`, `dy`),
    - deltas de rueda/gesto de zoom,
@@ -267,10 +275,13 @@ pub struct OpportunitySignal {
 | `GET /v1/fish/{fish_id}/profile` | Pública (pseudonimizada) | Devuelve el perfil vivo del pez (resolviendo al ganador canónico si fue absorbido): su bandera `is_master`, edad (`born_at_ms`), lista de **peces absorbidos adentro** (`consumed_fish` con `win_reason`: `master_precedence` \| `age_precedence`) y **comida de verificaciones** (`diet`) agregada y filtrable por `window=hour\|day\|week\|month` (o rango `from_ms..to_ms`). |
 | `GET /v1/reefs` | Pública | Catálogo de arrecifes de información filtrable por `water_type`, `ecosystem_kind`, `presence_state` y bounding box (listo para Sub-proyecto 3). |
 | `POST /v1/probe/scan` | Pública / Rate-limited | Sondeo desde el juego: recibe la zona `(lat, lon, zoom, radius_m)` y lugares/negocios cercanos detectados, clasifica nichos `physical_only` en `reefs`/`opportunity_signals`, y devuelve cada lugar con su **hash y firma digital `Ed25519` (`SignedPlaceBeacon`)** verificable para mostrar en el juego (sin guardar historial GPS del jugador). |
+| `POST /v1/threat/honeypot` | API Key (`CRIPTOKEY_API_KEYS`) | Ingesta de eventos de **honeypots defensivos** (sensores señuelo de FaceCheck/CRIPTOKEY): extrae fragmento de 2 caracteres, persiste alerta `KrakenAlert` y la difunde en vivo por `WS /v1/stream`. |
+| `POST /v1/threat/kraken/simulate` | API Key (`CRIPTOKEY_API_KEYS`) | Lanza un simulacro controlado de caída masiva de internet / ataque de Kraken en el mapa (`is_simulation: true`) para demos y pruebas de alertas digitales. |
+| `GET /v1/threat/alerts` | Pública | Consulta las alertas digitales activas de honeypots y caídas de internet filtrables por `severity` e `include_simulations`. |
 
 ### 6.2 Esquema SQLite (Modo WAL — Solo Datos Públicos)
 
-SQLite almacena exclusivamente estado público y de configuración en 11 tablas:
+SQLite almacena exclusivamente estado público y de configuración en 12 tablas:
 1. `architect_versions (version PRIMARY KEY, spec_sha256, published_at_ms, notes)`
 2. `buoys (buoy_id PRIMARY KEY, name, source_kind, lat, lon, last_telemetry_json, last_root_hex, updated_at_ms)`
 3. `geographic_accounts (account_id PRIMARY KEY, name, lat, lon, api_key_hash, enabled, created_at_ms)`
@@ -282,6 +293,7 @@ SQLite almacena exclusivamente estado público y de configuración en 11 tablas:
 9. `bio_snapshot_receipts (receipt_id PRIMARY KEY, fish_id, event_kind, identity_tier, extracted_fragment, tick_unix_sec, pulse_hash, occurred_at_ms)` *(solo `fish_id` HMAC pseudonimizado + atestación booleana/nivel — cero PII, cero datos de INE ni biometría)*
 10. `fish_registry (fish_id PRIMARY KEY, is_master, identity_tier, born_at_ms, merged_into_fish_id, updated_at_ms)` *(linaje pseudonimizado de enrolamientos y precedencia Master/edad)*
 11. `fish_consumptions (consumption_id PRIMARY KEY, winner_fish_id, consumed_fish_id, win_reason, tick_unix_sec, pulse_hash, consumed_at_ms)` *(registro de peces absorbidos "adentro" de cada pez ganador)*
+12. `kraken_alerts (alert_id PRIMARY KEY, kind, severity, is_simulation, region_name, lat, lon, radius_km, summary, extracted_fragment, detected_at_ms)` *(alertas digitales de honeypots defensivos y caídas/simulacros de internet)*
 
 Las llaves de acceso de clientes API (`/v1/keys/derive`) se validan mediante hashes `SHA-256` cargados por configuración (`CRIPTOKEY_API_KEYS`, con bandera explícita `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE=false` para evitar exponer derivación sin control en producción).
 

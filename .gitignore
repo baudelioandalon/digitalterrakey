@@ -5,6 +5,9 @@
 *.db-shm
 .env
 .superpowers/
+.DS_Store
+graphify-out/
+docs/graphify-out/
 video/node_modules/
 video/out/
 video/public/audio/

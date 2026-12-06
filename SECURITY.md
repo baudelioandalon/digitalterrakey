@@ -25,6 +25,7 @@ We will acknowledge receipt promptly, coordinate remediation privately, and cred
 
 ## Operational Security Rules
 
-- Never commit real `CRIPTOKEY_BEACON_SEED_HEX`, `CRIPTOKEY_API_KEYS`, or `CRIPTOKEY_FACECHECK_SECRETS` values.
+- Never commit real `CRIPTOKEY_BEACON_SEED_HEX`, `CRIPTOKEY_API_KEYS`, `CRIPTOKEY_ADMIN_KEY`, or `CRIPTOKEY_FACECHECK_SECRETS` values.
 - Keep `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE=false` in production deployments.
 - Ensure `EntropyHealth::Halted` always fails closed (`HTTP 503`) on key derivation and forge finalization.
+- Official project domain: [https://digitalterrakey.com](https://digitalterrakey.com) · Repository: [https://github.com/baudelioandalon/criptokey](https://github.com/baudelioandalon/criptokey).

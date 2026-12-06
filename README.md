@@ -1,6 +1,8 @@
 # CRIPTOKEY Core (`ARCHITECT:v1.0.0`)
 
-**CRIPTOKEY** is a cyber-physical cryptographic entropy engine, live geospatial internet-mapping platform, defensive telemetry hub, and real-time Data-as-a-Service (`DaaS`) backend written in **Rust** with **WebAssembly (`wasm32-unknown-unknown`)** core crates.
+**Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Repository:** [https://github.com/baudelioandalon/criptokey](https://github.com/baudelioandalon/criptokey) · **License:** [Apache-2.0](LICENSE)
+
+**CRIPTOKEY** (*DigitalTerraKey*) is a cyber-physical cryptographic entropy engine, live geospatial internet-mapping platform, defensive telemetry hub, and real-time Data-as-a-Service (`DaaS`) backend written in **Rust** with **WebAssembly (`wasm32-unknown-unknown`)** core crates.
 
 Every `1 Hz` tick, CRIPTOKEY fuses uncontrollable real-world physical telemetry (oceanographic buoys, coastal tide gauges, meteorological & seismic anchors, maritime AIS ports) with live digital signals (global news/media tides, latency currents, defensive honeypots, and zero-PII HMAC-pseudonymized FaceCheck heartbeats) into a signed `Ed25519` public beacon (`PublicPulse`) backed by `BLAKE3` Merkle inclusion proofs.
 

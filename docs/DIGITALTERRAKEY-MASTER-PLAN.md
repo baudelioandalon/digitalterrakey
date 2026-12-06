@@ -15,15 +15,16 @@ flowchart TB
     subgraph PHYS["Capa Física y Real (Superficie)"]
         BUOYS["Boyas Físicas (NOAA NDBC/CO-OPS, Open-Meteo, USGS)"]
         LIGHTHOUSES["Faros y Barcos (UN/LOCODE, Digitraffic AIS, Aduanas)"]
-        FACECHECK["FaceCheck (Peces: Nacimientos, Latidos, Absorciones Master>Edad, KYC/INE sin PII)"]
-        PLAYERS["Jugadores en Juego (Sondeo de Negocios con/sin FaceCheck)"]
+        FACECHECK["FaceCheck (Peces: DigitalPulseStream, Absorciones Master>Edad, KYC/INE sin PII)"]
+        PLAYERS["Jugadores Sondeadores (Negocios con/sin FaceCheck · Firma Ed25519)"]
     end
 
     subgraph NET["Capa Digital Viva (Internet y Seguridad)"]
-        TIDE["Marea Digital (GDELT, Wikimedia SSE, RSS, Cuentas Geográficas)"]
-        PING["Sondas Ping / Corrientes (Latencia rtt_ms -> Marea/Corriente: Microsoft, Disney, etc.)"]
-        HONEYPOT["Honeypots Defensivos + Simulador de Krakens (Caídas Masivas / Alertas)"]
-        PROBE["Sonda Submarina (Arrecifes: Agua Salada/Dulce/Estuarios + Nichos physical_only)"]
+        TIDE["Marea Digital + Webhooks/GET/POST Verificados (Marcas, Apps, Webs, DBs)"]
+        SYMBIONTS["Especies y Simbiontes en Arrecifes (Uber/DiDi/Coca-Cola autocontenidos)"]
+        PING["Sondas Ping / Corrientes (Latencia rtt_ms -> Marea/Corriente)"]
+        HONEYPOT["Honeypots Defensivos + Simulador de Krakens (is_simulation)"]
+        PROBE["Sonda Submarina 3D (Agua Salada/Dulce/Estuarios + Nichos physical_only)"]
     end
 
     subgraph CORE["DigitalTerraKey Core — Rust Web + WASM (ARCHITECT:v1.0.0)"]
@@ -32,11 +33,11 @@ flowchart TB
         API["digitalterrakey-server: REST OpenAPI 3.1, WS 1 Hz, SQLite WAL (14 tablas públicas, 0 secretos)"]
     end
 
-    subgraph OUT["Productos y Experiencias"]
-        SURFACE["Sub-proyecto 2: La Superficie (Mapa Mundial en Vivo + Forja 1 dígito/seg, Figma primero)"]
-        DEPTHS["Sub-proyecto 3: Las Profundidades (Submarino 3D Visión Matrix + Arrecifes + Radar Nichos)"]
-        DAAS["Data-as-a-Service (API Keys Comerciales, Mapa de Calor Anonimizado, Top 5 Plazas, Alertas)"]
-        COIN["Sub-proyecto 4: Criptomoneda DigitalTerraKey (Consenso, Ledger y Wallets sobre Pulsos Firmados)"]
+    subgraph OUT["Productos, Mundos y Economía Real ($DTK)"]
+        SURFACE["Sub-proyecto 2: La Superficie (Mapa Mundial 1 Hz + Forja 1 dígito/seg, Figma primero)"]
+        DEPTHS["Sub-proyecto 3: Las Profundidades Matrix 3D (1ra Persona Ave/Humano/Pez + Ubicación Lat/Lon Compartible)"]
+        DAAS["Economía Real & DaaS (Mercaditos Digitales en $DTK, Encuestas Probabilísticas 0-PII, Streams Marcas, Top 5)"]
+        COIN["Sub-proyecto 4: Criptomoneda DigitalTerraKey ($DTK — Moneda Nativa de Cambio, Consenso, Ledger y Wallets)"]
     end
 
     BUOYS --> CORE
@@ -44,6 +45,7 @@ flowchart TB
     FACECHECK --> CORE
     PLAYERS --> CORE
     TIDE --> CORE
+    SYMBIONTS --> CORE
     PING --> CORE
     HONEYPOT --> CORE
     PROBE --> CORE
@@ -52,6 +54,7 @@ flowchart TB
     CORE --> DEPTHS
     CORE --> DAAS
     CORE --> COIN
+    DAAS <--> COIN
 ```
 
 ---
@@ -65,11 +68,11 @@ flowchart TB
 | **Los Faros y Barcos** | Puertos reales `UN/LOCODE` + API marítima abierta (Digitraffic AIS) + atraques marítimos/aduanales sin PII | Entropía del comercio marítimo global + ondas expansivas desde puertos + hub de eventos marítimos/aduanales |
 | **La Marea Digital** | Flujo en vivo de noticias/fotos/videos (GDELT, Wikimedia SSE, RSS, cuentas geográficas) con extracción de máx. 2 caracteres (`0–9` + `a–f`) | Irreproducibilidad inversa ($>96.8\%$ de truncamiento) + actualización cada `1 Hz` en onda expansiva |
 | **Zoom = Nivel de Seguridad** | `Quadkey` `u64` hasta `z=30` (precisión milimétrica "cara a cara") + micro-cursor impredecible en WASM | `T1_ORBIT` (128-bit) → `T2_COASTAL` (256-bit) → `T3_REEF` (384-bit + `Argon2id`) → `T4_FACE_TO_FACE` (512-bit Master Key) |
-| **Los Peces (FaceCheck)** | Usuarios pseudonimizados vía HMAC (`fish_id`, cero PII/INE/biometría): nacimientos (`birth`), latidos (`heartbeat`), absorciones (`consume`: Master siempre gana > edad más antigua) | Entropía humana real + historial por fecha y filtro `kyc_id_verified` (INE) + perfil con peces absorbidos y comida de verificaciones (`hora`/`día`/`semana`/`mes`) |
-| **Jugadores Sondeadores** | Navegación en juego con o sin FaceCheck (`anonymous_digital` vs `facecheck_biometric` / `facecheck_kyc_verified`) | Sondeo de negocios cercanos con **hash + firma `Ed25519`** en juego + detección automática de nichos `physical_only` |
-| **Arrecifes y Nichos** | Sitios, índices y bases de datos mapeados por ecosistema marino (*agua salada*, *agua dulce*, *estuarios*) y `PresenceState` | Visualización 3D Matrix de internet + **Radar B2B de locales físicos sin web/app** |
+| **Los Peces (`DigitalPulseStream` / FaceCheck)** | Usuarios pseudonimizados vía HMAC (`fish_id`, cero PII/INE/biometría): nacimientos (`birth`), latidos (`heartbeat`), absorciones (`consume`: Master siempre gana > edad más antigua) y atenuación verificable del pulso al fallecer | Entropía humana real + historial por fecha y filtro `kyc_id_verified` (INE) + continuidad patrimonial criptográfica sin exponer PII |
+| **Jugadores Sondeadores** | Navegación en juego con o sin FaceCheck (`anonymous_digital` vs `facecheck_biometric` / `facecheck_kyc_verified`) | Sondeo de negocios cercanos con **hash + firma `Ed25519`** + detección automática de nichos `physical_only` e incentivos en `$DTK` |
+| **Marcas, Simbiontes y Arrecifes** | API de registro para marcas; apps, webs y DBs comunicándose vía **webhooks y GET/POST verificados** que auto-generan enlaces; especies complementarias/simbiontes (`Uber/DiDi/Coca-Cola`) y taxonomía marina (*agua salada*, *agua dulce*, *estuarios*) | Visualización 3D Matrix autocontenida del internet vivo + stream digital de marcas + **Radar B2B de locales físicos sin web/app** |
 | **Honeypots y Krakens** | Sensores señuelo defensivos (servicio con FaceCheck) + caídas masivas de internet + simulador marcado `is_simulation: true` | Alertas digitales en vivo (`KrakenAlert`) + entropía defensiva (`KRAKEN_ALERT`) |
-| **Sondas Ping, Calor y DaaS** | Sondas HTTP responsables (`rtt_ms` → altura de marea / corriente submarina) + mapa de calor anonimizado por `Quadkey` + ranking Top 5 plazas | Plataforma generadora de datos con **API Keys comerciales por alcance (`scopes`)** |
+| **Economía Real, Encuestas y `$DTK`** | Mercaditos digitales en tiempo real, ubicación compartible `(lat, lon)` (*como pasar el celular sin pasarlo*), encuestas probabilísticas (`Bernoulli`, `Binomial`, `Poisson`, `Exponencial`, `Normal`, `Uniforme`), mapa de calor `Quadkey` y Top 5 plazas | **Circuito económico real incrustado con `$DTK` como moneda de cambio nativa** en compras, anuncios locales, streams de marcas, sorteos `Ed25519` y **API Keys DaaS por `scopes`** |
 
 ---
 
@@ -102,16 +105,18 @@ Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el
 
 ---
 
-### Fase 3 — Sub-proyecto 3: Las Profundidades y el Juego Sondeador (`ARCHITECT:v3.0.0`) *(Figma primero)*
-- **Diseño y aprobación en Figma:** interfaz de inmersión submarina, HUD del juego sondeador y panel comercial de nichos.
-- **Sonda Topológica del Internet Real:** crawler distribuido y respetuoso que mapea sitios, enlaces, APIs y bases de datos clasificándolos por tamaño, profundidad, ubicación y tipo de agua (*agua salada*, *agua dulce*, *estuarios*), cruzándolos contra mapas físicos para alimentar automáticamente el **Radar de Nichos `physical_only`**.
-- **Explorador Submarino 3D (WebGL / Three.js — Visión Matrix):** descenso bajo la superficie del mapa mundial para navegar atravesando arrecifes materializados en cascadas de caracteres verdes, corrientes marinas de latencia y cardúmenes bioluminiscentes.
+### Fase 3 — Sub-proyecto 3: Las Profundidades, Primera Persona y Economía Viva (`ARCHITECT:v3.0.0`) *(Figma primero)*
+- **Diseño y aprobación en Figma:** interfaz de inmersión submarina, HUD en primera persona, mercaditos digitales y panel comercial de nichos.
+- **Sonda Topológica, Webhooks Verificados y Simbiontes:** crawler distribuido + API abierta para marcas, aplicaciones, webs y bases de datos comunicándose mediante **webhooks y GET/POST verificados** que auto-generan enlaces, agrupando especies complementarias y simbiontes (`Uber`, `DiDi`, `Coca-Cola`) por ecosistema marino (*agua salada*, *agua dulce*, *estuarios*) y alimentando automáticamente el **Radar de Nichos `physical_only`**.
+- **Explorador 3D en Primera Persona (WebGL / Three.js — Visión Matrix):** fusión de cables submarinos/IXPs con galaxias de tráfico web, navegando en primera persona como **Pez** (guiado por la marea entre URLs/videos/imágenes/reels), **Humano** (en tierra firme entre locales y mercaditos) o **Ave** (aspectos aéreos), más **ubicación virtual compartible `(lat, lon)`** para ver exactamente los mismos anuncios digitales de un lugar (*"como pasarle tu celular sin pasárselo"*).
+- **Mercaditos Digitales en Tiempo Real y Encuestas Probabilísticas:** publicación de mercados vivos (reemplazando estados efímeros de WhatsApp) para compraventa en línea real, acompañados de generación de encuestas vivas y analítica estadística (`Bernoulli`, `Binomial`, `Poisson`, `Exponencial`, `Normal`, `Uniforme` verificable) sobre datos reales sin PII.
 - **Modo Juego Sondeador:** jugadores con o sin FaceCheck explorando lugares/negocios reales cercanos y visualizando en vivo su hash firma digital `Ed25519`.
 
 ---
 
-### Fase 4 — Sub-proyecto 4: Criptomoneda DigitalTerraKey (`ARCHITECT:v4.0.0`)
-- **Especificación económica, legal y de consenso:** definición de arquitectura (L1 propia basada en `Ed25519` + `PublicPulse` como faro de épocas, o L2/token verificado mediante pruebas Merkle on-chain), modelo de emisión/tokenomics, protección anti-Sybil apoyada en atestaciones `kyc_id_verified` sin PII, auditoría criptográfica externa y wallets construidas directamente sobre `digitalterrakey-crypto` (`BIP-39` / `SLIP-0010` / `BIP-32`).
+### Fase 4 — Sub-proyecto 4: Criptomoneda DigitalTerraKey (`$DTK`) y Economía Real Incrustada (`ARCHITECT:v4.0.0`)
+- **Moneda nativa de cambio del ecosistema (`$DTK`):** toda la economía real incrustada en DigitalTerraKey (compras y ventas en **Mercaditos Digitales**, anuncios geolocalizados por `(lat, lon)`, suscripción al stream de marcas registradas, consultas comerciales `DaaS`, recompensas a Jugadores Sondeadores, sorteos verificables `Ed25519` y atestaciones aduanales/marítimas) cotiza, liquida y circula directamente sobre **`$DTK`** (con equivalencia referencial local opcional, nunca dependiente de fiat).
+- **Especificación económica, legal y de consenso:** arquitectura basada en `Ed25519` + `PublicPulse` como faro de épocas y pruebas Merkle `BLAKE3` on-chain, tokenomics ligados al tráfico real, protección anti-Sybil apoyada en atestaciones `kyc_id_verified` sin PII, continuidad/herencia conectada al **`DigitalPulseStream`**, auditoría criptográfica externa y wallets construidas directamente sobre `digitalterrakey-crypto` (`BIP-39` / `SLIP-0010` / `BIP-32`).
 
 ---
 

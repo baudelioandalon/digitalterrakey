@@ -601,10 +601,10 @@ export const Scene05ProductsDepths: React.FC = () => {
               const salesTick = Math.floor(frame / 22);
 
               const stalls = [
-                { icon: '🌮', name: 'ANTOJITOS DEL PUERTO', price: '$85 MXN', tag: 'COMIDA EN VIVO', x: 82, y: 454, c: COLORS.layerCommerce },
-                { icon: '👟', name: 'SNEAKERS LOCALES', price: '$1,250 MXN', tag: 'ENVÍO HOY', x: 472, y: 454, c: COLORS.layerPhysical },
-                { icon: '🎨', name: 'ARTESANÍAS COSTA', price: '$390 MXN', tag: 'HECHO A MANO', x: 82, y: 694, c: COLORS.layerBio },
-                { icon: '☕', name: 'CAFÉ DE ALTURA', price: '$210 MXN', tag: 'TOSTADO HOY', x: 472, y: 694, c: COLORS.layerMatrix },
+                { icon: '🌮', name: 'ANTOJITOS DEL PUERTO', price: '12.5 $DTK', tag: 'COMIDA EN VIVO', x: 82, y: 454, c: COLORS.layerCommerce },
+                { icon: '👟', name: 'SNEAKERS LOCALES', price: '185 $DTK', tag: 'ENVÍO HOY', x: 472, y: 454, c: COLORS.layerPhysical },
+                { icon: '🎨', name: 'ARTESANÍAS COSTA', price: '58 $DTK', tag: 'HECHO A MANO', x: 82, y: 694, c: COLORS.layerBio },
+                { icon: '☕', name: 'CAFÉ DE ALTURA', price: '31 $DTK', tag: 'TOSTADO HOY', x: 472, y: 694, c: COLORS.layerMatrix },
               ];
 
               return (
@@ -678,7 +678,7 @@ export const Scene05ProductsDepths: React.FC = () => {
                       Cualquiera descubre mercados vivos y compra en línea real
                     </text>
                     <text x={cx} y={1008} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={700} fill={COLORS.layerCommerce}>
-                      ANCLADO AL MAPA · COMPARTIBLE POR (LAT, LON) · SIN INTERMEDIARIOS
+                      LIQUIDACIÓN NATIVA EN $DTK · COMPARTIBLE POR (LAT, LON)
                     </text>
                   </g>
                 </>

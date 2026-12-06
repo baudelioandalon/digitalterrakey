@@ -4,6 +4,7 @@
 *.db-wal
 *.db-shm
 .env
+.env.hostinger
 .superpowers/
 .DS_Store
 graphify-out/
@@ -12,4 +13,3 @@ video/node_modules/
 video/out/
 video/public/audio/
 video/.remotion/
-.firebase/

@@ -1,4 +1,4 @@
-use crate::routes::{now_ms, now_ns, ApiDoc, HttpError};
+use crate::routes::{now_ms, now_ns, try_send_ingest, ApiDoc, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -12,7 +12,7 @@ use criptokey_domain::{
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use utoipa::{OpenApi, ToSchema};
+use utoipa::{IntoParams, OpenApi, ToSchema};
 
 #[derive(Serialize, ToSchema)]
 pub struct WellKnownResponse {
@@ -31,21 +31,24 @@ pub struct HealthResponse {
     pub last_tick_unix_sec: i64,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ReefQuery {
     pub water_type: Option<WaterType>,
     pub ecosystem_kind: Option<EcosystemKind>,
     pub presence_state: Option<PresenceState>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct FishSnapshotQuery {
     pub from_ms: Option<i64>,
     pub to_ms: Option<i64>,
     pub identity_tier: Option<IdentityTier>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct FishProfileQuery {
     pub window: Option<FishDietWindow>,
     pub from_ms: Option<i64>,
@@ -95,6 +98,7 @@ pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownRes
     })
 }
 
+#[utoipa::path(get, path = "/v1/openapi.json", responses((status = 200, description = "OpenAPI 3.1 JSON specification", content_type = "application/json")))]
 pub async fn openapi_json() -> Json<utoipa::openapi::OpenApi> {
     Json(ApiDoc::openapi())
 }
@@ -149,7 +153,12 @@ pub async fn beacon_latest(
     Ok(Json(pulse))
 }
 
-#[utoipa::path(get, path = "/v1/beacon/{tick}", responses((status = 200, body = PublicPulse)))]
+#[utoipa::path(
+    get,
+    path = "/v1/beacon/{tick}",
+    params(("tick" = i64, Path, description = "Unix timestamp in seconds for the beacon tick")),
+    responses((status = 200, body = PublicPulse))
+)]
 pub async fn beacon_by_tick(
     State(state): State<Arc<AppState>>,
     Path(tick): Path<i64>,
@@ -166,7 +175,15 @@ pub async fn beacon_by_tick(
     Ok(Json(pulse))
 }
 
-#[utoipa::path(get, path = "/v1/beacon/{tick}/proof/{buoy_id}", responses((status = 200, body = MerkleInclusionProof)))]
+#[utoipa::path(
+    get,
+    path = "/v1/beacon/{tick}/proof/{buoy_id}",
+    params(
+        ("tick" = i64, Path, description = "Unix timestamp in seconds for the beacon tick"),
+        ("buoy_id" = String, Path, description = "Buoy identifier")
+    ),
+    responses((status = 200, body = MerkleInclusionProof))
+)]
 pub async fn beacon_proof(
     State(state): State<Arc<AppState>>,
     Path((tick, buoy_id)): Path<(i64, String)>,
@@ -191,7 +208,7 @@ pub async fn beacon_proof(
     Ok(Json(proof))
 }
 
-#[utoipa::path(get, path = "/v1/reefs", responses((status = 200, body = Vec<ReefEcosystem>)))]
+#[utoipa::path(get, path = "/v1/reefs", params(ReefQuery), responses((status = 200, body = Vec<ReefEcosystem>)))]
 pub async fn list_reefs(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ReefQuery>,
@@ -205,7 +222,15 @@ pub async fn list_reefs(
     Ok(Json(reefs))
 }
 
-#[utoipa::path(get, path = "/v1/fish/{fish_id}/snapshots", responses((status = 200, body = Vec<BioSnapshotReceipt>)))]
+#[utoipa::path(
+    get,
+    path = "/v1/fish/{fish_id}/snapshots",
+    params(
+        ("fish_id" = String, Path, description = "Pseudonymized 64-char lowercase hex fish_id"),
+        FishSnapshotQuery
+    ),
+    responses((status = 200, body = Vec<BioSnapshotReceipt>))
+)]
 pub async fn list_fish_snapshots(
     State(state): State<Arc<AppState>>,
     Path(fish_id): Path<String>,
@@ -293,16 +318,17 @@ pub async fn probe_scan(
             tick,
             &pulse_hash,
         );
-        let _ = state
-            .ingest_tx
-            .try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+        try_send_ingest(
+            &state.ingest_tx,
+            criptokey_ingestors::IngestMessage::Tide(TideEvent {
                 source_kind: TideSourceKind::PlayerProbe,
                 source_id: r.reef_id.clone(),
                 lat: Some(r.lat),
                 lon: Some(r.lon),
                 fetched_at_ns: ts_ns,
                 fragment: frag.clone(),
-            }));
+            }),
+        )?;
         out.push(SignedPlaceBeacon {
             place_id: r.reef_id,
             name: r.name,
@@ -327,7 +353,15 @@ pub async fn probe_scan(
     }))
 }
 
-#[utoipa::path(get, path = "/v1/fish/{fish_id}/profile", responses((status = 200, body = FishProfile)))]
+#[utoipa::path(
+    get,
+    path = "/v1/fish/{fish_id}/profile",
+    params(
+        ("fish_id" = String, Path, description = "Pseudonymized 64-char lowercase hex fish_id"),
+        FishProfileQuery
+    ),
+    responses((status = 200, body = FishProfile))
+)]
 pub async fn get_fish_profile(
     State(state): State<Arc<AppState>>,
     Path(fish_id): Path<String>,

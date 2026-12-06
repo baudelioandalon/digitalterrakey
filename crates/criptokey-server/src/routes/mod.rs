@@ -13,8 +13,10 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use criptokey_domain::{ApiErrorBody, ARCHITECT_VERSION};
+use criptokey_ingestors::IngestMessage;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tokio::sync::mpsc::{error::TrySendError, Permit, Sender};
 use tower_http::cors::CorsLayer;
 use utoipa::OpenApi;
 use uuid::Uuid;
@@ -115,12 +117,41 @@ pub(crate) fn parse_commitment_hex(hex_opt: Option<&str>) -> Result<Option<[u8; 
     }
 }
 
+pub(crate) fn try_send_ingest(
+    tx: &Sender<IngestMessage>,
+    msg: IngestMessage,
+) -> Result<(), HttpError> {
+    match tx.try_send(msg) {
+        Ok(()) | Err(TrySendError::Closed(_)) => Ok(()),
+        Err(TrySendError::Full(_)) => Err(HttpError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "INGEST_QUEUE_FULL",
+            "ingest queue is full; retry later",
+        )),
+    }
+}
+
+pub(crate) fn reserve_ingest_permit(
+    tx: &Sender<IngestMessage>,
+) -> Result<Option<Permit<'_, IngestMessage>>, HttpError> {
+    match tx.try_reserve() {
+        Ok(permit) => Ok(Some(permit)),
+        Err(TrySendError::Closed(())) => Ok(None),
+        Err(TrySendError::Full(())) => Err(HttpError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "INGEST_QUEUE_FULL",
+            "ingest queue is full; retry later",
+        )),
+    }
+}
+
 #[derive(OpenApi)]
 #[openapi(
     info(title = "CRIPTOKEY Core API", version = "1.0.0"),
     paths(
         public::well_known,
         public::architect_versions,
+        public::openapi_json,
         public::health,
         public::buoys,
         public::beacon_latest,
@@ -141,6 +172,7 @@ pub(crate) fn parse_commitment_hex(hex_opt: Option<&str>) -> Result<Option<[u8; 
         insights::get_top_places,
         insights::issue_data_api_key,
         keys::derive_key,
+        stream::ws_stream,
         forge::create_session,
         forge::pick_digit,
         forge::finalize_session,

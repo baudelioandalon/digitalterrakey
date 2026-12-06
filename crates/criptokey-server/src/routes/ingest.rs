@@ -1,4 +1,4 @@
-use crate::routes::{now_ns, now_sec, HttpError};
+use crate::routes::{now_ns, now_sec, reserve_ingest_permit, try_send_ingest, HttpError};
 use crate::state::{sha256_hex, AppState};
 use axum::body::Bytes;
 use axum::extract::State;
@@ -53,14 +53,17 @@ pub async fn ingest_account_event(
     let ts = now_ns();
     let combined = format!("{}|{}", input.media_url_or_title, input.payload_digest_hex);
     let fragment = compute_tide_event_fragment(&account.0, combined.as_bytes(), ts);
-    let _ = state.ingest_tx.try_send(IngestMessage::Tide(TideEvent {
-        source_kind: TideSourceKind::GeographicAccount,
-        source_id: account.0,
-        lat: Some(account.1),
-        lon: Some(account.2),
-        fetched_at_ns: ts,
-        fragment: fragment.clone(),
-    }));
+    try_send_ingest(
+        &state.ingest_tx,
+        IngestMessage::Tide(TideEvent {
+            source_kind: TideSourceKind::GeographicAccount,
+            source_id: account.0,
+            lat: Some(account.1),
+            lon: Some(account.2),
+            fetched_at_ns: ts,
+            fragment: fragment.clone(),
+        }),
+    )?;
 
     Ok((
         StatusCode::ACCEPTED,
@@ -115,6 +118,8 @@ pub async fn ingest_facecheck_pulse(
             )
         })?;
 
+    let permit = reserve_ingest_permit(&state.ingest_tx)?;
+
     let bio = state
         .facecheck
         .lock()
@@ -139,7 +144,9 @@ pub async fn ingest_facecheck_pulse(
         })?;
 
     let frag = bio.fragment.clone();
-    let _ = state.ingest_tx.try_send(IngestMessage::Bio(bio));
+    if let Some(permit) = permit {
+        permit.send(IngestMessage::Bio(bio));
+    }
     Ok((
         StatusCode::ACCEPTED,
         Json(IngestAck {

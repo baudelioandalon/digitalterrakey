@@ -43,6 +43,67 @@ pub struct FinalizeForgeInput {
     pub format: KeyFormat,
     #[serde(default)]
     pub derivation_path: Option<String>,
+    #[serde(default)]
+    pub require_healthy: bool,
+}
+
+fn extract_forge_token(headers: &HeaderMap) -> Result<&str, HttpError> {
+    headers
+        .get("x-forge-token")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| {
+            HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_SIGNATURE",
+                "missing x-forge-token",
+            )
+        })
+}
+
+fn verify_active_session<'a>(
+    sessions: &'a mut std::collections::HashMap<String, ForgeSession>,
+    id: &str,
+    token: &str,
+    missing_as_unauthorized: bool,
+) -> Result<&'a mut ForgeSession, HttpError> {
+    let valid = match sessions.get(id) {
+        Some(sess) => bool::from(sess.session_token.as_bytes().ct_eq(token.as_bytes())),
+        None => {
+            return Err(if missing_as_unauthorized {
+                HttpError::new(
+                    StatusCode::UNAUTHORIZED,
+                    "INVALID_SIGNATURE",
+                    "invalid session or token",
+                )
+            } else {
+                HttpError::new(
+                    StatusCode::NOT_FOUND,
+                    "SESSION_NOT_FOUND",
+                    "forge session not found",
+                )
+            });
+        }
+    };
+    if !valid {
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "INVALID_SIGNATURE",
+            if missing_as_unauthorized {
+                "invalid session or token"
+            } else {
+                "invalid forge token"
+            },
+        ));
+    }
+    if sessions[id].expires_at_sec < now_sec() {
+        sessions.remove(id);
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "SESSION_EXPIRED",
+            "forge session expired",
+        ));
+    }
+    Ok(sessions.get_mut(id).expect("verified session exists"))
 }
 
 #[utoipa::path(post, path = "/v1/forge/session", responses((status = 201, body = CreateForgeSessionResponse)))]
@@ -77,23 +138,26 @@ pub async fn create_session(
     )
 }
 
-#[utoipa::path(post, path = "/v1/forge/{id}/pick", request_body = ForgePickInput, responses((status = 200, body = ForgePickResponse)))]
+#[utoipa::path(
+    post,
+    path = "/v1/forge/{id}/pick",
+    params(("id" = String, Path, description = "Forge session ID")),
+    request_body = ForgePickInput,
+    responses((status = 200, body = ForgePickResponse))
+)]
 pub async fn pick_digit(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
     headers: HeaderMap,
     Json(input): Json<ForgePickInput>,
 ) -> Result<Json<ForgePickResponse>, HttpError> {
-    let token = headers
-        .get("x-forge-token")
-        .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| {
-            HttpError::new(
-                StatusCode::UNAUTHORIZED,
-                "INVALID_SIGNATURE",
-                "missing x-forge-token",
-            )
-        })?;
+    let token = extract_forge_token(&headers)?;
+
+    // Authenticate session and verify expiry before touching wave state or input lookups
+    {
+        let mut sessions = state.forge_sessions.lock().await;
+        let _ = verify_active_session(&mut sessions, &id, token, false)?;
+    }
 
     let point = if let (Some(lat), Some(lon), Some(zoom)) = (input.lat, input.lon, input.zoom) {
         Some(SpatialPointZoom::new(lat, lon, zoom).map_err(|e| {
@@ -109,6 +173,14 @@ pub async fn pick_digit(
 
     let commitment = parse_commitment_hex(input.client_commitment_hex.as_deref())?;
 
+    if input.buoy_id.is_none() && point.is_none() {
+        return Err(HttpError::new(
+            StatusCode::BAD_REQUEST,
+            "INVALID_COORDINATES",
+            "provide either (lat, lon, zoom) or buoy_id",
+        ));
+    }
+
     let captured = {
         let wave = state.wave.lock().await;
         if let Some(ref buoy_id) = input.buoy_id {
@@ -120,37 +192,12 @@ pub async fn pick_digit(
             let digest: [u8; 32] = Sha3_256::digest(wf).into();
             extract_two_char_from_digest(&digest)
         } else {
-            return Err(HttpError::new(
-                StatusCode::BAD_REQUEST,
-                "INVALID_COORDINATES",
-                "provide either (lat, lon, zoom) or buoy_id",
-            ));
+            unreachable!("checked buoy_id or point is present")
         }
     };
 
     let mut sessions = state.forge_sessions.lock().await;
-    let sess = sessions.get_mut(&id).ok_or_else(|| {
-        HttpError::new(
-            StatusCode::NOT_FOUND,
-            "SESSION_NOT_FOUND",
-            "forge session not found",
-        )
-    })?;
-    if !bool::from(sess.session_token.as_bytes().ct_eq(token.as_bytes())) {
-        return Err(HttpError::new(
-            StatusCode::UNAUTHORIZED,
-            "INVALID_SIGNATURE",
-            "invalid forge token",
-        ));
-    }
-    if sess.expires_at_sec < now_sec() {
-        sessions.remove(&id);
-        return Err(HttpError::new(
-            StatusCode::UNAUTHORIZED,
-            "SESSION_EXPIRED",
-            "forge session expired",
-        ));
-    }
+    let sess = verify_active_session(&mut sessions, &id, token, false)?;
 
     sess.picks.push(captured.clone());
     if let Some(pt) = point {
@@ -171,64 +218,46 @@ pub async fn pick_digit(
     }))
 }
 
-#[utoipa::path(post, path = "/v1/forge/{id}/finalize", request_body = FinalizeForgeInput, responses((status = 200, body = DerivedKeyEnvelope)))]
+#[utoipa::path(
+    post,
+    path = "/v1/forge/{id}/finalize",
+    params(("id" = String, Path, description = "Forge session ID")),
+    request_body = FinalizeForgeInput,
+    responses((status = 200, body = DerivedKeyEnvelope))
+)]
 pub async fn finalize_session(
     State(state): State<Arc<AppState>>,
     Path(id): Path<String>,
     headers: HeaderMap,
     Json(input): Json<FinalizeForgeInput>,
 ) -> Result<Json<DerivedKeyEnvelope>, HttpError> {
-    let token = headers
-        .get("x-forge-token")
-        .and_then(|v| v.to_str().ok())
-        .ok_or_else(|| {
-            HttpError::new(
-                StatusCode::UNAUTHORIZED,
-                "INVALID_SIGNATURE",
-                "missing x-forge-token",
-            )
-        })?;
+    let token = extract_forge_token(&headers)?;
 
-    let sess = {
+    let point = {
         let mut sessions = state.forge_sessions.lock().await;
-        let valid = sessions
-            .get(&id)
-            .map(|s| bool::from(s.session_token.as_bytes().ct_eq(token.as_bytes())))
-            .unwrap_or(false);
-        if !valid {
-            return Err(HttpError::new(
-                StatusCode::UNAUTHORIZED,
-                "INVALID_SIGNATURE",
-                "invalid session or token",
-            ));
-        }
-        sessions.remove(&id).expect("verified session exists")
+        let sess = verify_active_session(&mut sessions, &id, token, true)?;
+        sess.last_point
+            .unwrap_or_else(|| SpatialPointZoom::new(0.0, 0.0, 10.0).expect("valid default"))
     };
-
-    if sess.expires_at_sec < now_sec() {
-        return Err(HttpError::new(
-            StatusCode::UNAUTHORIZED,
-            "SESSION_EXPIRED",
-            "forge session expired",
-        ));
-    }
-
-    let point = sess
-        .last_point
-        .unwrap_or_else(|| SpatialPointZoom::new(0.0, 0.0, 10.0).expect("valid default"));
 
     let (health, quadkey, wave_vec) = {
         let wave = state.wave.lock().await;
         let h = wave.current_health();
-        if h == EntropyHealth::Halted {
+        if h == EntropyHealth::Halted || (input.require_healthy && h != EntropyHealth::Healthy) {
             return Err(HttpError::new(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "ENTROPY_HALTED",
-                "entropy source health halted",
+                "entropy source health insufficient for private key derivation",
             ));
         }
         let (qk, wf) = wave.sample_field(point);
         (h, qk, wf)
+    };
+
+    let sess = {
+        let mut sessions = state.forge_sessions.lock().await;
+        let _ = verify_active_session(&mut sessions, &id, token, true)?;
+        sessions.remove(&id).expect("verified session exists")
     };
 
     let client_entropy = if sess.client_commitments.is_empty() {

@@ -1,5 +1,5 @@
 use crate::routes::ingest::IngestAck;
-use crate::routes::{now_ms, require_admin_api_key, HttpError};
+use crate::routes::{now_ms, require_admin_api_key, try_send_ingest, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -23,7 +23,13 @@ pub async fn list_lighthouses(
     Ok(Json(list))
 }
 
-#[utoipa::path(post, path = "/v1/lighthouses/{lighthouse_id}/dock", request_body = VesselDockPayload, responses((status = 202, body = IngestAck)))]
+#[utoipa::path(
+    post,
+    path = "/v1/lighthouses/{lighthouse_id}/dock",
+    params(("lighthouse_id" = String, Path, description = "Lighthouse identifier")),
+    request_body = VesselDockPayload,
+    responses((status = 202, body = IngestAck))
+)]
 pub async fn dock_at_lighthouse(
     State(state): State<Arc<AppState>>,
     Path(lighthouse_id): Path<String>,
@@ -70,7 +76,7 @@ pub async fn dock_at_lighthouse(
         docked_at_ms,
     };
 
-    let _ = state.ingest_tx.try_send(IngestMessage::Maritime(event));
+    try_send_ingest(&state.ingest_tx, IngestMessage::Maritime(event))?;
     Ok((
         StatusCode::ACCEPTED,
         Json(IngestAck {
@@ -80,7 +86,12 @@ pub async fn dock_at_lighthouse(
     ))
 }
 
-#[utoipa::path(get, path = "/v1/lighthouses/{lighthouse_id}/arrivals", responses((status = 200, body = Vec<LighthouseDropEvent>)))]
+#[utoipa::path(
+    get,
+    path = "/v1/lighthouses/{lighthouse_id}/arrivals",
+    params(("lighthouse_id" = String, Path, description = "Lighthouse identifier")),
+    responses((status = 200, body = Vec<LighthouseDropEvent>))
+)]
 pub async fn list_lighthouse_arrivals(
     State(state): State<Arc<AppState>>,
     Path(lighthouse_id): Path<String>,

@@ -1,4 +1,4 @@
-use crate::routes::{now_ms, require_admin_api_key, HttpError};
+use crate::routes::{now_ms, require_admin_api_key, reserve_ingest_permit, HttpError};
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -11,9 +11,11 @@ use criptokey_domain::{
 use criptokey_ingestors::IngestMessage;
 use serde::Deserialize;
 use std::sync::Arc;
+use utoipa::IntoParams;
 use uuid::Uuid;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ThreatAlertsQuery {
     pub severity: Option<AlertSeverity>,
     #[serde(default = "default_true")]
@@ -28,13 +30,16 @@ async fn persist_and_publish_alert(
     state: &Arc<AppState>,
     alert: KrakenAlert,
 ) -> Result<(StatusCode, Json<KrakenAlert>), HttpError> {
+    let permit = reserve_ingest_permit(&state.ingest_tx)?;
     state
         .store
         .lock()
         .await
         .record_kraken_alert(&alert)
         .map_err(HttpError::db)?;
-    let _ = state.ingest_tx.try_send(IngestMessage::Kraken(alert.clone()));
+    if let Some(permit) = permit {
+        permit.send(IngestMessage::Kraken(alert.clone()));
+    }
     Ok((StatusCode::ACCEPTED, Json(alert)))
 }
 
@@ -114,7 +119,7 @@ pub async fn simulate_kraken(
     persist_and_publish_alert(&state, alert).await
 }
 
-#[utoipa::path(get, path = "/v1/threat/alerts", responses((status = 200, body = Vec<KrakenAlert>)))]
+#[utoipa::path(get, path = "/v1/threat/alerts", params(ThreatAlertsQuery), responses((status = 200, body = Vec<KrakenAlert>)))]
 pub async fn list_threat_alerts(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ThreatAlertsQuery>,

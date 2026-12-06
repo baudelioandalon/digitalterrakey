@@ -492,6 +492,7 @@ async fn openapi_spec_exposes_all_documented_paths() {
     let expected_paths = [
         ("/.well-known/criptokey.json", "get"),
         ("/v1/architect/versions", "get"),
+        ("/v1/openapi.json", "get"),
         ("/v1/health", "get"),
         ("/v1/buoys", "get"),
         ("/v1/beacon/latest", "get"),
@@ -499,6 +500,7 @@ async fn openapi_spec_exposes_all_documented_paths() {
         ("/v1/beacon/{tick}/proof/{buoy_id}", "get"),
         ("/v1/reefs", "get"),
         ("/v1/probe/scan", "post"),
+        ("/v1/stream", "get"),
         ("/v1/fish/{fish_id}/snapshots", "get"),
         ("/v1/fish/{fish_id}/profile", "get"),
         ("/v1/lighthouses", "get"),
@@ -524,6 +526,88 @@ async fn openapi_spec_exposes_all_documented_paths() {
             "missing OpenAPI operation {method} {path}"
         );
     }
+
+    type ExpectedParam = (&'static str, &'static str);
+    type ParamCheck = (&'static str, &'static str, &'static [ExpectedParam]);
+    let param_checks: &[ParamCheck] = &[
+        ("/v1/beacon/{tick}", "get", &[("tick", "path")]),
+        (
+            "/v1/beacon/{tick}/proof/{buoy_id}",
+            "get",
+            &[("tick", "path"), ("buoy_id", "path")],
+        ),
+        (
+            "/v1/lighthouses/{lighthouse_id}/dock",
+            "post",
+            &[("lighthouse_id", "path")],
+        ),
+        (
+            "/v1/lighthouses/{lighthouse_id}/arrivals",
+            "get",
+            &[("lighthouse_id", "path")],
+        ),
+        ("/v1/forge/{id}/pick", "post", &[("id", "path")]),
+        ("/v1/forge/{id}/finalize", "post", &[("id", "path")]),
+        (
+            "/v1/reefs",
+            "get",
+            &[
+                ("water_type", "query"),
+                ("ecosystem_kind", "query"),
+                ("presence_state", "query"),
+            ],
+        ),
+        (
+            "/v1/fish/{fish_id}/snapshots",
+            "get",
+            &[
+                ("fish_id", "path"),
+                ("from_ms", "query"),
+                ("to_ms", "query"),
+                ("identity_tier", "query"),
+            ],
+        ),
+        (
+            "/v1/fish/{fish_id}/profile",
+            "get",
+            &[
+                ("fish_id", "path"),
+                ("window", "query"),
+                ("from_ms", "query"),
+                ("to_ms", "query"),
+            ],
+        ),
+        (
+            "/v1/threat/alerts",
+            "get",
+            &[("severity", "query"), ("include_simulations", "query")],
+        ),
+        ("/v1/insights/heatmap", "get", &[("zoom", "query")]),
+        (
+            "/v1/insights/top-places",
+            "get",
+            &[
+                ("lat", "query"),
+                ("lon", "query"),
+                ("radius_km", "query"),
+                ("limit", "query"),
+            ],
+        ),
+    ];
+    for (path, method, expected_params) in param_checks {
+        let params = doc["paths"][*path][*method]["parameters"]
+            .as_array()
+            .unwrap_or_else(|| panic!("missing parameters on {method} {path}"));
+        for (name, location) in *expected_params {
+            assert!(
+                params.iter().any(|p| {
+                    p["name"] == *name && p["in"] == *location && p["schema"].is_object()
+                }),
+                "missing OpenAPI parameter {name} ({location}) on {method} {path}"
+            );
+        }
+    }
+
     assert!(!doc["components"]["schemas"]
         .as_object()
         .unwrap()
@@ -1021,4 +1105,328 @@ async fn secondary_endpoints_and_error_handling_paths() {
         .await
         .unwrap();
     assert_eq!(pii_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[tokio::test]
+async fn forge_and_derive_enforce_require_healthy_halted_and_auth_before_wave() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let _ = run_single_tick(&state, 1_700_000_030).await;
+    let app = build_router(state.clone());
+
+    // 1. Fresh engine starts in Degraded -> require_healthy=true on /v1/keys/derive returns 503 ENTROPY_HALTED
+    let derive_degraded = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"format":"raw_seed","require_healthy":true}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(derive_degraded.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        body_json(derive_degraded).await["error_code"],
+        "ENTROPY_HALTED"
+    );
+
+    // 2. Unauthenticated pick_digit must return 401 without leaking 404 BUOY_NOT_FOUND
+    let sess = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess.status(), StatusCode::CREATED);
+    let sess_json = body_json(sess).await;
+    let sid = sess_json["session_id"].as_str().unwrap();
+    let token = sess_json["session_token"].as_str().unwrap();
+
+    let missing_tok_unknown_buoy = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"buoy_id":"NDBC-DOES-NOT-EXIST"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing_tok_unknown_buoy.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body_json(missing_tok_unknown_buoy).await["error_code"],
+        "INVALID_SIGNATURE"
+    );
+
+    let bad_tok_unknown_buoy = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", "wrong-token")
+                .body(Body::from(r#"{"buoy_id":"NDBC-DOES-NOT-EXIST"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_tok_unknown_buoy.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body_json(bad_tok_unknown_buoy).await["error_code"],
+        "INVALID_SIGNATURE"
+    );
+
+    // 3. Valid pick, then /v1/forge/{id}/finalize with require_healthy=true on Degraded -> 503 ENTROPY_HALTED
+    let pick_ok = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"lat":20.6597,"lon":-103.3496,"zoom":15.5}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pick_ok.status(), StatusCode::OK);
+
+    let fin_req_healthy = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/finalize"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"format":"raw_seed","require_healthy":true}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fin_req_healthy.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        body_json(fin_req_healthy).await["error_code"],
+        "ENTROPY_HALTED"
+    );
+
+    // Session was preserved on 503 so finalizing with require_healthy=false still succeeds while Degraded
+    let fin_degraded_ok = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/finalize"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"format":"raw_seed"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fin_degraded_ok.status(), StatusCode::OK);
+
+    // 4. Transition to Halted -> /v1/forge/{id}/finalize fails closed with 503 ENTROPY_HALTED even with require_healthy=false
+    let sess2 = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess2.status(), StatusCode::CREATED);
+    let sess2_json = body_json(sess2).await;
+    let sid2 = sess2_json["session_id"].as_str().unwrap();
+    let tok2 = sess2_json["session_token"].as_str().unwrap();
+
+    let pick2 = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid2}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", tok2)
+                .body(Body::from(r#"{"buoy_id":"NDBC-46026"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pick2.status(), StatusCode::OK);
+
+    state.wave.lock().await.set_os_rng_ok(false);
+    let _ = run_single_tick(&state, 1_700_000_031).await;
+
+    let fin_halted = app
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid2}/finalize"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", tok2)
+                .body(Body::from(r#"{"format":"raw_seed"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fin_halted.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(body_json(fin_halted).await["error_code"], "ENTROPY_HALTED");
+}
+
+#[tokio::test]
+async fn full_ingest_queue_returns_503_without_burning_facecheck_anti_replay() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    state
+        .store
+        .lock()
+        .await
+        .upsert_geographic_account(
+            "acct-full-q",
+            "Queue Full Test",
+            20.66,
+            -103.35,
+            &sha256_hex("acct-full-secret"),
+        )
+        .unwrap();
+    let app = build_router(state.clone());
+
+    // Fill bounded ingest channel (capacity 4096) without running ticker
+    while state
+        .ingest_tx
+        .try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+            source_kind: TideSourceKind::Gdelt,
+            source_id: "fill".into(),
+            lat: None,
+            lon: None,
+            fetched_at_ns: 1,
+            fragment: TwoCharFragment::new('0', 'a').unwrap(),
+        }))
+        .is_ok()
+    {}
+
+    // FaceCheck must fail with 503 INGEST_QUEUE_FULL before recording event_hash in seen_hashes
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let fc_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"birth","identity_tier":"kyc_id_verified","event_hash":"fc-queue-full-1","occurred_at_ms":{}}}"#,
+        "e".repeat(64),
+        now * 1000
+    );
+    let sig = sign_facecheck("test-fc-secret", now, &fc_body);
+
+    let fc_full = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now.to_string())
+                .header("x-facecheck-signature", sig.clone())
+                .body(Body::from(fc_body.clone()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fc_full.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(body_json(fc_full).await["error_code"], "INGEST_QUEUE_FULL");
+
+    // Other ingest producers must also return 503 INGEST_QUEUE_FULL instead of silently dropping
+    let dock_full = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/lighthouses/LH-MXZLO/dock")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"vessel_ref":"MMSI-FULL","drop_kind":"vessel_arrival","payload_digest_hex":"abcd"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(dock_full.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        body_json(dock_full).await["error_code"],
+        "INGEST_QUEUE_FULL"
+    );
+
+    let acct_full = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/accounts/events")
+                .header("content-type", "application/json")
+                .header("x-account-key", "acct-full-secret")
+                .body(Body::from(
+                    r#"{"media_url_or_title":"cam-full","payload_digest_hex":"deadbeef"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(acct_full.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        body_json(acct_full).await["error_code"],
+        "INGEST_QUEUE_FULL"
+    );
+
+    let hp_full = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"sensor_id":"hp-full","region_name":"MX-West","lat":20.66,"lon":-103.35,"attack_vector":"scan","payload_digest_hex":"abcd","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_full.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(body_json(hp_full).await["error_code"], "INGEST_QUEUE_FULL");
+    assert!(state
+        .store
+        .lock()
+        .await
+        .list_kraken_alerts(None, true)
+        .unwrap()
+        .is_empty());
+
+    let probe_full = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":22.0,"radius_m":500,"discovered_places":[{"place_id":"poi-q-1","name":"Queue Full Cafe","lat":20.6598,"lon":-103.3495,"has_website":false,"has_app":false}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_full.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(
+        body_json(probe_full).await["error_code"],
+        "INGEST_QUEUE_FULL"
+    );
+
+    // Free one slot in the queue and retry the same FaceCheck payload — must succeed with 202 (not 409)
+    {
+        let mut rx_guard = state.ingest_rx.lock().await;
+        let rx = rx_guard.as_mut().expect("ingest_rx alive");
+        assert!(rx.try_recv().is_ok());
+    }
+    let fc_retry = app
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now.to_string())
+                .header("x-facecheck-signature", sig)
+                .body(Body::from(fc_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fc_retry.status(), StatusCode::ACCEPTED);
 }

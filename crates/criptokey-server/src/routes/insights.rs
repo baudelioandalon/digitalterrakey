@@ -10,10 +10,11 @@ use rand_core::{OsRng, RngCore};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::Arc;
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct TopPlacesQuery {
     pub lat: f64,
     pub lon: f64,
@@ -30,7 +31,8 @@ fn default_limit() -> usize {
     5
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct HeatmapQuery {
     #[serde(default = "default_zoom")]
     pub zoom: f64,
@@ -75,7 +77,7 @@ pub async fn list_ping_currents(
     Ok(Json(list))
 }
 
-#[utoipa::path(get, path = "/v1/insights/heatmap", responses((status = 200, body = Vec<HeatmapCell>)))]
+#[utoipa::path(get, path = "/v1/insights/heatmap", params(HeatmapQuery), responses((status = 200, body = Vec<HeatmapCell>)))]
 pub async fn get_heatmap(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -116,7 +118,7 @@ pub async fn get_heatmap(
     Ok(Json(cells))
 }
 
-#[utoipa::path(get, path = "/v1/insights/top-places", responses((status = 200, body = Vec<TopPlaceInsight>)))]
+#[utoipa::path(get, path = "/v1/insights/top-places", params(TopPlacesQuery), responses((status = 200, body = Vec<TopPlaceInsight>)))]
 pub async fn get_top_places(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

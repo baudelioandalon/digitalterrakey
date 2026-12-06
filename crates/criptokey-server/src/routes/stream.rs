@@ -2,9 +2,18 @@ use crate::state::AppState;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::State;
 use axum::response::IntoResponse;
+use criptokey_domain::StreamTickMessage;
 use std::sync::Arc;
 
-pub async fn ws_stream(ws: WebSocketUpgrade, State(state): State<Arc<AppState>>) -> impl IntoResponse {
+#[utoipa::path(
+    get,
+    path = "/v1/stream",
+    responses((status = 101, description = "WebSocket upgrade streaming 1Hz StreamTickMessage JSON frames", body = StreamTickMessage))
+)]
+pub async fn ws_stream(
+    ws: WebSocketUpgrade,
+    State(state): State<Arc<AppState>>,
+) -> impl IntoResponse {
     ws.on_upgrade(move |socket| handle_socket(socket, state))
 }
 

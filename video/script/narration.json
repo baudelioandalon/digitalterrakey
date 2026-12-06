@@ -204,16 +204,16 @@
         },
         {
           "id": "s5_depths_ecosystem",
-          "text": "Al descender a Las Profundidades Matrix en tres dimensiones, internet es un océano biológico: agua salada para la web pública, agua dulce para redes curadas, estuarios de APIs y fosas abisales.",
-          "footerLabel": "LAS PROFUNDIDADES 3D · BIOLOGÍA DE INTERNET",
-          "footerValue": "Agua Salada · Agua Dulce · Estuarios · Arrecifes · Fosas Abisales",
+          "text": "Las Profundidades fusionan los cables submarinos y nodos reales del planeta con galaxias vivas de sitios web por tráfico y enlaces: agua salada, agua dulce, estuarios y fosas abisales en visión Matrix tres D.",
+          "footerLabel": "INFRAESTRUCTURA GLOBAL × MAPA DE INTERNET",
+          "footerValue": "Cables submarinos + IXPs + Galaxias de sitios web · Matrix 3D",
           "sfx": "sonar_deep"
         },
         {
           "id": "s5_fish_serendipity",
-          "text": "Aquí navegas como un pez guiado por la marea entre URLs de todo internet, abriendo videos, imágenes, reels o enlaces que ni buscabas, mientras todo sigue reflejando al mundo físico en el digital.",
-          "footerLabel": "NAVEGAR COMO PEZ POR LA MAREA",
-          "footerValue": "Serendipia entre URLs (videos, fotos, reels) · Espejo Físico↔Digital",
+          "text": "Y lo vives en primera persona: eres un pez nadando entre URLs, videos, imágenes y reels guiado por la marea; un humano caminando en tierra firme; y un ave volando los aspectos aéreos, reflejando el mundo físico en el digital.",
+          "footerLabel": "PRIMERA PERSONA · TRIPLE AVATAR BIOLÓGICO",
+          "footerValue": "🐟 Pez (Internet) · 🚶 Humano (Tierra) · 🦅 Ave (Aire) · POV Vivo",
           "sfx": "bloom_cards"
         },
         {

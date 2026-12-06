@@ -172,7 +172,7 @@ export const Scene05ProductsDepths: React.FC = () => {
           </svg>
         )}
 
-        {/* 5B: Las Profundidades 3D Vision Matrix — Biological Marine Internet Ecosystems */}
+        {/* 5B: Las Profundidades 3D Matrix — Submarine Fiber Infrastructure (map.kmcd.dev) x Web Traffic Galaxies (internet-map.net) */}
         {currentId === 's5_depths_ecosystem' && (
           <svg
             width={STAGE_W}
@@ -185,86 +185,48 @@ export const Scene05ProductsDepths: React.FC = () => {
               const cx = STAGE_W / 2;
               const rng = seededRand(5050);
 
-              // Deterministic Matrix Rain columns forming 3D submarine perspective
-              const rainCols = Array.from({ length: 22 }, (_, i) => ({
-                x: 56 + i * 39,
-                speed: 4 + (i % 5) * 1.8,
+              const rainCols = Array.from({ length: 20 }, (_, i) => ({
+                x: 64 + i * 42,
+                speed: 4 + (i % 5) * 1.6,
                 offset: rng() * 900,
-                len: 6 + (i % 4),
+                len: 5 + (i % 3),
               }));
 
+              // Organic website galaxy bubbles (internet-map.net style) clustered by links & traffic
+              const webClusters = [
+                { x: 244, y: 288, r: 58, lbl: 'WEB GLOBAL', c: COLORS.layerMatrix },
+                { x: 162, y: 230, r: 24, lbl: '', c: COLORS.layerMatrix },
+                { x: 316, y: 222, r: 28, lbl: '', c: COLORS.layerPhysical },
+                { x: 202, y: 364, r: 22, lbl: '', c: COLORS.layerBioTeal },
+                { x: 646, y: 298, r: 52, lbl: 'REDES · VIDEO', c: COLORS.layerPhysical },
+                { x: 570, y: 242, r: 24, lbl: '', c: COLORS.layerCommerce },
+                { x: 724, y: 256, r: 26, lbl: '', c: COLORS.layerPhysical },
+                { x: 694, y: 368, r: 20, lbl: '', c: COLORS.layerMatrix },
+                { x: 454, y: 422, r: 46, lbl: 'IXP · API HUB', c: COLORS.layerCommerce },
+                { x: 382, y: 458, r: 19, lbl: '', c: COLORS.layerBio },
+                { x: 530, y: 462, r: 22, lbl: '', c: COLORS.layerBioTeal },
+                { x: 252, y: 486, r: 32, lbl: 'LOCAL', c: COLORS.layerBio },
+                { x: 668, y: 486, r: 34, lbl: 'DATOS', c: COLORS.layerBioTeal },
+              ];
+
               const ecosystems = [
-                {
-                  title: 'AGUA SALADA · ARRECIFES',
-                  desc: 'Internet público abierto e indexado (sitios + enlaces)',
-                  color: COLORS.layerMatrix,
-                  y: 170,
-                  depthLbl: '-40 m',
-                },
-                {
-                  title: 'AGUA DULCE · LAGUNAS',
-                  desc: 'Redes curadas, institucionales y académicas',
-                  color: COLORS.layerPhysical,
-                  y: 380,
-                  depthLbl: '-180 m',
-                },
-                {
-                  title: 'ESTUARIOS · PUENTES API',
-                  desc: 'Zonas mixtas conectando redes privadas con la web',
-                  color: COLORS.layerBioTeal,
-                  y: 590,
-                  depthLbl: '-450 m',
-                },
-                {
-                  title: 'FOSAS ABISALES · BASES PROFUNDAS',
-                  desc: 'Grandes bases de datos y archivos masivos de internet',
-                  color: COLORS.layerBio,
-                  y: 800,
-                  depthLbl: '-3,800 m',
-                },
+                { title: 'AGUA SALADA', desc: 'Web abierta e indexada', color: COLORS.layerMatrix, x: 68, y: 636 },
+                { title: 'AGUA DULCE', desc: 'Redes curadas y ciencia', color: COLORS.layerPhysical, x: 472, y: 636 },
+                { title: 'ESTUARIOS', desc: 'Puentes API y tráfico', color: COLORS.layerBioTeal, x: 68, y: 816 },
+                { title: 'FOSAS ABISALES', desc: 'Bases de datos profundas', color: COLORS.layerBio, x: 472, y: 816 },
               ];
 
               return (
                 <>
-                  {/* 3D Perspective Tunnel Grids */}
-                  <g opacity={0.42}>
-                    {[0, 1, 2, 3, 4].map((k) => {
-                      const s = 0.25 + ((k * 0.2 + ((frame * 0.015) % 0.2)));
-                      const w = STAGE_W * s;
-                      const h = STAGE_H * s * 0.85;
-                      return (
-                        <rect
-                          key={k}
-                          x={(STAGE_W - w) / 2}
-                          y={(STAGE_H - h) / 2}
-                          width={w}
-                          height={h}
-                          rx={18}
-                          fill="none"
-                          stroke={COLORS.layerMatrix}
-                          strokeWidth={1.6}
-                        />
-                      );
-                    })}
-                  </g>
-
                   {/* Cascading Matrix Rain Backdrop */}
                   {rainCols.map((col, idx) => (
-                    <g key={idx} opacity={0.28}>
+                    <g key={idx} opacity={0.22}>
                       {Array.from({ length: col.len }, (_, k) => {
                         const gy =
-                          ((col.offset + frame * col.speed - k * 34) % 1060 + 1060) % 1060 + 30;
+                          ((col.offset + frame * col.speed - k * 34) % 1040 + 1040) % 1040 + 30;
                         const ch = MATRIX_GLYPHS[(idx * 7 + k * 3 + Math.floor(frame / 4)) % MATRIX_GLYPHS.length];
                         return (
-                          <text
-                            key={k}
-                            x={col.x}
-                            y={gy}
-                            fontFamily={FONTS.mono}
-                            fontSize={22}
-                            fontWeight={700}
-                            fill={k === 0 ? '#E8FFF6' : COLORS.layerMatrix}
-                          >
+                          <text key={k} x={col.x} y={gy} fontFamily={FONTS.mono} fontSize={20} fontWeight={700} fill={COLORS.layerMatrix}>
                             {ch}
                           </text>
                         );
@@ -272,42 +234,70 @@ export const Scene05ProductsDepths: React.FC = () => {
                     </g>
                   ))}
 
-                  <text x={cx} y={84} textAnchor="middle" fontFamily={FONTS.mono} fontSize={23} fontWeight={900} letterSpacing={2.2} fill={COLORS.layerMatrix}>
-                    SUBMARINO 3D · VISIÓN MATRIX (ARCHITECT:v3.0.0)
+                  <text x={cx} y={76} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} letterSpacing={2} fill={COLORS.layerMatrix}>
+                    CABLES SUBMARINOS × GALAXIAS DE INTERNET
                   </text>
-                  <text x={cx} y={122} textAnchor="middle" fontFamily={FONTS.body} fontSize={22} fill={COLORS.textSecondary}>
-                    Internet mapeado como ecosistemas biológicos marinos reales
+                  <text x={cx} y={114} textAnchor="middle" fontFamily={FONTS.body} fontSize={21} fill={COLORS.textSecondary}>
+                    Infraestructura física global + nodos web vivos por tráfico y enlaces
                   </text>
 
-                  {/* 4 Marine Depth Ecosystem Strata */}
-                  {ecosystems.map((eco, i) => {
-                    const enter = easeOutCubic(clamp01((p - i * 0.16) / 0.22));
+                  {/* Unified Submarine Fiber + Internet Galaxy Canvas */}
+                  <rect x={68} y={142} width={776} height={456} rx={26} fill="rgba(2, 16, 28, 0.90)" stroke={COLORS.layerMatrix} strokeWidth={2.8} />
+
+                  {/* Glowing Submarine Fiber Optic Arcs connecting IXPs & Galaxies */}
+                  {[
+                    'M 118 470 Q 320 260 454 422',
+                    'M 454 422 Q 590 250 792 464',
+                    'M 244 288 Q 454 184 646 298',
+                    'M 252 486 Q 454 554 668 486',
+                    'M 244 288 L 454 422 L 646 298',
+                  ].map((d, i) => (
+                    <g key={i}>
+                      <path d={d} fill="none" stroke={i < 2 ? COLORS.layerPhysical : COLORS.layerCommerce} strokeWidth={3} opacity={0.55} />
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                        strokeDasharray="14 48"
+                        strokeDashoffset={-frame * (3 + i)}
+                        opacity={0.75}
+                      />
+                    </g>
+                  ))}
+
+                  {/* Organic Traffic-Sized Website Galaxies */}
+                  {webClusters.map((node, i) => {
+                    const pulse = 1 + Math.sin(frame * 0.08 + i) * 0.06;
                     return (
-                      <g
-                        key={eco.title}
-                        opacity={enter}
-                        transform={`translate(0, ${(1 - enter) * 28})`}
-                      >
-                        <rect
-                          x={76}
-                          y={eco.y}
-                          width={760}
-                          height={166}
-                          rx={24}
-                          fill="rgba(2, 16, 26, 0.90)"
-                          stroke={eco.color}
-                          strokeWidth={3}
-                        />
-                        <rect x={76} y={eco.y} width={14} height={166} rx={7} fill={eco.color} />
-                        <text x={118} y={eco.y + 58} fontFamily={FONTS.mono} fontSize={24} fontWeight={900} fill={eco.color}>
+                      <g key={i} transform={`translate(${node.x}, ${node.y}) scale(${pulse})`}>
+                        <circle cx={0} cy={0} r={node.r + 10} fill={`${node.c}12`} />
+                        <circle cx={0} cy={0} r={node.r} fill={`${node.c}28`} stroke={node.c} strokeWidth={node.lbl ? 3 : 1.8} />
+                        {node.lbl && (
+                          <text x={0} y={6} textAnchor="middle" fontFamily={FONTS.mono} fontSize={14} fontWeight={900} fill="#FFF">
+                            {node.lbl}
+                          </text>
+                        )}
+                      </g>
+                    );
+                  })}
+
+                  <text x={cx} y={576} textAnchor="middle" fontFamily={FONTS.mono} fontSize={17} fontWeight={700} fill={COLORS.layerCommerce}>
+                    FIBRA SUBMARINA + RUTAS BGP + CONSTELACIONES DE SITIOS WEB
+                  </text>
+
+                  {/* 2x2 Marine Biology Strata Cards */}
+                  {ecosystems.map((eco, i) => {
+                    const enter = easeOutCubic(clamp01((p - 0.18 - i * 0.12) / 0.2));
+                    return (
+                      <g key={eco.title} opacity={enter} transform={`translate(0, ${(1 - enter) * 20})`}>
+                        <rect x={eco.x} y={eco.y} width={372} height={154} rx={22} fill="rgba(3, 18, 30, 0.94)" stroke={eco.color} strokeWidth={2.6} />
+                        <rect x={eco.x} y={eco.y} width={10} height={154} rx={5} fill={eco.color} />
+                        <text x={eco.x + 28} y={eco.y + 60} fontFamily={FONTS.mono} fontSize={23} fontWeight={900} fill={eco.color}>
                           {eco.title}
                         </text>
-                        <text x={118} y={eco.y + 104} fontFamily={FONTS.body} fontSize={22} fill={COLORS.textPrimary}>
+                        <text x={eco.x + 28} y={eco.y + 106} fontFamily={FONTS.body} fontSize={21} fill={COLORS.textPrimary}>
                           {eco.desc}
-                        </text>
-                        <rect x={684} y={eco.y + 24} width={124} height={42} rx={21} fill={`${eco.color}22`} stroke={eco.color} strokeWidth={1.8} />
-                        <text x={746} y={eco.y + 52} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} fill={eco.color}>
-                          {eco.depthLbl}
                         </text>
                       </g>
                     );
@@ -318,7 +308,7 @@ export const Scene05ProductsDepths: React.FC = () => {
           </svg>
         )}
 
-        {/* 5C: STAR EXPERIENTIAL ANIMATION — Swim Like a Fish Guided by the Tide Across URLs */}
+        {/* 5C: STAR EXPERIENTIAL ANIMATION — FIRST-PERSON POV TRIPLE AVATAR (Bird in Air · Human on Land · Fish in Internet Ocean) */}
         {currentId === 's5_fish_serendipity' && (
           <svg
             width={STAGE_W}
@@ -329,131 +319,150 @@ export const Scene05ProductsDepths: React.FC = () => {
             {(() => {
               const p = bFish.progress;
               const cx = STAGE_W / 2;
-              const fishX = 160 + easeInOutCubic(p) * 580;
-              const fishY = 580 + Math.sin(p * Math.PI * 3.5) * 65;
+              // Highlight progresses across the 3 biological first-person realms matching narration:
+              // 0.00-0.46: Fish in Internet Ocean, 0.46-0.70: Human on Land, 0.70-1.00: Bird in Air (all 3 stay alive!)
+              const fishFocus = p < 0.50;
+              const humanFocus = p >= 0.45 && p < 0.72;
+              const birdFocus = p >= 0.68;
 
-              const mediaCards = [
-                {
-                  kind: '▶ VIDEO',
-                  url: 'https://reef.ocean/doc-4k',
-                  color: COLORS.layerPhysical,
-                  x: 214,
-                  y: 344,
-                  at: 0.14,
-                },
-                {
-                  kind: '🖼 IMAGEN',
-                  url: 'https://coast.art/mural-live',
-                  color: COLORS.layerBioTeal,
-                  x: 682,
-                  y: 376,
-                  at: 0.34,
-                },
-                {
-                  kind: '⚡ REEL',
-                  url: 'https://tide.live/reel-99',
-                  color: COLORS.layerCommerce,
-                  x: 234,
-                  y: 800,
-                  at: 0.54,
-                },
-                {
-                  kind: '🔗 ENLACE',
-                  url: 'https://atlas.bio/estuario',
-                  color: COLORS.layerBio,
-                  x: 676,
-                  y: 818,
-                  at: 0.72,
-                },
-              ];
+              const swimX = 160 + ((frame * 3.2) % 560);
+              const birdX = 180 + ((frame * 4.0) % 540);
+              const walkPulse = Math.sin(frame * 0.25) * 6;
 
               return (
                 <>
-                  {/* Upper Mirror Horizon: Physical World Reflected into Digital Ocean */}
-                  <rect x={64} y={64} width={784} height={154} rx={22} fill="rgba(0, 229, 255, 0.10)" stroke={COLORS.layerPhysical} strokeWidth={2.5} />
-                  <text x={cx} y={108} textAnchor="middle" fontFamily={FONTS.mono} fontSize={19} fontWeight={800} fill={COLORS.layerPhysical}>
-                    MUNDO FÍSICO EN SUPERFICIE (CIUDADES · COSTAS · NEGOCIOS)
-                  </text>
-                  {/* City + Coastline Silhouette */}
-                  <path
-                    d="M 110 198 L 110 162 L 154 162 L 154 140 L 194 140 L 194 198 L 240 198 L 240 150 L 294 150 L 294 198 L 360 198 L 390 132 L 420 198 L 520 198 L 548 152 L 600 152 L 600 198 L 650 198 L 680 136 L 736 136 L 736 198 L 800 198"
-                    fill="rgba(0, 229, 255, 0.25)"
-                    stroke={COLORS.layerPhysical}
-                    strokeWidth={2.2}
-                  />
-                  {/* Mirror Divider Line */}
-                  <line x1={54} y1={236} x2={STAGE_W - 54} y2={236} stroke={COLORS.layerMatrix} strokeWidth={3.5} strokeDasharray="10 6" />
-                  <text x={cx} y={268} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} fill={COLORS.layerMatrix}>
-                    ⇅ ESPEJO VIVO: MUNDO FÍSICO REFLEJADO EN LO DIGITAL ⇅
+                  {/* First-Person POV Header Pill */}
+                  <rect x={64} y={56} width={784} height={66} rx={33} fill="rgba(0, 255, 157, 0.12)" stroke={COLORS.layerMatrix} strokeWidth={2.5} />
+                  <text x={cx} y={96} textAnchor="middle" fontFamily={FONTS.mono} fontSize={19} fontWeight={900} letterSpacing={1.5} fill={COLORS.layerMatrix}>
+                    ◉ PRIMERA PERSONA · 3 PLANOS BIOLÓGICOS DEL PLANETA
                   </text>
 
-                  {/* Flowing Matrix Tide Ribbons Carrying URLs */}
-                  {[0, 1, 2].map((r) => {
-                    const yBase = 520 + r * 62;
-                    const pts: string[] = [];
-                    for (let x = 54; x <= STAGE_W - 54; x += 24) {
-                      const y = yBase + Math.sin(x * 0.012 - frame * 0.09 + r * 1.4) * 32;
-                      pts.push(`${x},${y.toFixed(1)}`);
-                    }
-                    return (
-                      <polyline
-                        key={r}
-                        points={pts.join(' ')}
+                  {/* REALM 1 (TOP): AIR / SKY — 🦅 BIRD POV */}
+                  <g opacity={birdFocus ? 1 : 0.72}>
+                    <rect
+                      x={64}
+                      y={144}
+                      width={784}
+                      height={224}
+                      rx={24}
+                      fill={birdFocus ? 'rgba(0, 229, 255, 0.16)' : 'rgba(4, 20, 36, 0.90)'}
+                      stroke={COLORS.layerPhysical}
+                      strokeWidth={birdFocus ? 4 : 2.2}
+                    />
+                    {/* Horizon flight HUD arcs */}
+                    <line x1={120} y1={284} x2={792} y2={284} stroke={`${COLORS.layerPhysical}44`} strokeWidth={2} strokeDasharray="10 8" />
+                    {/* Stylized Gliding Bird Silhouette + Aerial Routes */}
+                    <path d="M 110 258 Q 456 218 802 260" fill="none" stroke={`${COLORS.layerPhysical}66`} strokeWidth={2.2} strokeDasharray="6 8" />
+                    <g transform={`translate(${birdX}, ${248 + Math.sin(frame * 0.14) * 9})`}>
+                      <path
+                        d={`M -44 ${-6 + Math.sin(frame * 0.24) * 12} Q -18 -24 0 -4 Q 18 -24 44 ${-6 + Math.sin(frame * 0.24) * 12}`}
                         fill="none"
-                        stroke={r === 1 ? COLORS.layerMatrix : COLORS.layerBioTeal}
-                        strokeWidth={3}
-                        opacity={0.48}
+                        stroke={COLORS.layerPhysical}
+                        strokeWidth={5}
+                        strokeLinecap="round"
                       />
-                    );
-                  })}
-
-                  {/* Bioluminescent Explorer Fish Guided by the Tide */}
-                  <g transform={`translate(${fishX}, ${fishY})`}>
-                    {/* Glowing wake */}
-                    <circle cx={-30} cy={0} r={62} fill="rgba(0, 255, 157, 0.14)" />
-                    <path
-                      d={`M -48 0 L -86 ${-26 + Math.sin(frame * 0.3) * 10} L -74 0 L -86 ${26 + Math.sin(frame * 0.3) * 10} Z`}
-                      fill={COLORS.layerMatrix}
-                    />
-                    <path
-                      d="M -50 0 C -32 -34, 28 -36, 64 0 C 28 36, -32 34, -50 0 Z"
-                      fill="rgba(0, 255, 157, 0.30)"
-                      stroke={COLORS.layerMatrix}
-                      strokeWidth={4}
-                    />
-                    <circle cx={38} cy={-6} r={6} fill="#FFF" />
-                    <text x={0} y={64} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={900} fill={COLORS.layerMatrix}>
-                      TÚ NAVEGANDO LA MAREA
+                    </g>
+                    <text x={94} y={190} fontFamily={FONTS.mono} fontSize={21} fontWeight={900} fill={COLORS.layerPhysical}>
+                      🦅 MODO AVE · ASPECTOS AÉREOS
+                    </text>
+                    <text x={94} y={334} fontFamily={FONTS.body} fontSize={21} fill={COLORS.textPrimary}>
+                      Vuelas sobre rutas aéreas, atmósfera, clima y ondas globales a 1 Hz
+                    </text>
+                    <text x={818} y={190} textAnchor="end" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} fill={COLORS.textSecondary}>
+                      ALT +8,400 m
                     </text>
                   </g>
 
-                  {/* 4 Serendipitous Media Cards Blooming Open as Fish Swims Past */}
-                  {mediaCards.map((card) => {
-                    const pop = easeOutBack(clamp01((p - card.at) / 0.18));
-                    return (
-                      <g
-                        key={card.kind}
-                        opacity={clamp01(pop)}
-                        transform={`translate(${card.x}, ${card.y}) scale(${0.65 + clamp01(pop) * 0.35})`}
-                      >
-                        <rect x={-168} y={-62} width={336} height={124} rx={20} fill="rgba(4, 20, 36, 0.95)" stroke={card.color} strokeWidth={3} />
-                        <text x={-144} y={-20} fontFamily={FONTS.mono} fontSize={22} fontWeight={900} fill={card.color}>
-                          {card.kind}
-                        </text>
-                        <text x={-144} y={14} fontFamily={FONTS.mono} fontSize={17} fill={COLORS.textPrimary}>
-                          {card.url}
-                        </text>
-                        <text x={-144} y={44} fontFamily={FONTS.body} fontSize={17} fill={COLORS.textSecondary}>
-                          Abierto por serendipia de la marea
-                        </text>
-                      </g>
-                    );
-                  })}
+                  {/* REALM 2 (MIDDLE): LAND / STREETS — 🚶 HUMAN POV */}
+                  <g opacity={humanFocus ? 1 : 0.72}>
+                    <rect
+                      x={64}
+                      y={394}
+                      width={784}
+                      height={224}
+                      rx={24}
+                      fill={humanFocus ? 'rgba(255, 184, 0, 0.16)' : 'rgba(4, 20, 36, 0.90)'}
+                      stroke={COLORS.layerCommerce}
+                      strokeWidth={humanFocus ? 4 : 2.2}
+                    />
+                    {/* First-person street perspective converging lines */}
+                    <line x1={cx} y1={454} x2={150} y2={606} stroke={`${COLORS.layerCommerce}44`} strokeWidth={2.5} />
+                    <line x1={cx} y1={454} x2={762} y2={606} stroke={`${COLORS.layerCommerce}44`} strokeWidth={2.5} />
+                    {/* Walking Human POV Indicator */}
+                    <g transform={`translate(${cx}, ${522 + walkPulse})`}>
+                      <circle cx={0} cy={-26} r={12} fill={COLORS.layerCommerce} />
+                      <line x1={0} y1={-12} x2={0} y2={16} stroke={COLORS.layerCommerce} strokeWidth={5} strokeLinecap="round" />
+                      <line x1={0} y1={16} x2={-12} y2={34} stroke={COLORS.layerCommerce} strokeWidth={4.5} strokeLinecap="round" />
+                      <line x1={0} y1={16} x2={12} y2={34} stroke={COLORS.layerCommerce} strokeWidth={4.5} strokeLinecap="round" />
+                    </g>
+                    <text x={94} y={440} fontFamily={FONTS.mono} fontSize={21} fontWeight={900} fill={COLORS.layerCommerce}>
+                      🚶 MODO HUMANO · TIERRA FIRME
+                    </text>
+                    <text x={94} y={586} fontFamily={FONTS.body} fontSize={21} fill={COLORS.textPrimary}>
+                      Caminas por calles reales descubriendo locales, anuncios y mercaditos
+                    </text>
+                    <text x={818} y={440} textAnchor="end" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} fill={COLORS.textSecondary}>
+                      CALLE · 0 m
+                    </text>
+                  </g>
 
-                  <rect x={64} y={946} width={784} height={82} rx={20} fill="rgba(0, 255, 157, 0.12)" stroke={COLORS.layerMatrix} strokeWidth={2.2} />
-                  <text x={cx} y={995} textAnchor="middle" fontFamily={FONTS.display} fontSize={21} fontWeight={800} fill={COLORS.textPrimary}>
-                    Descubrimiento orgánico guiado por la marea de todo internet
-                  </text>
+                  {/* REALM 3 (BOTTOM HERO): OCEAN / INTERNET — 🐟 FISH POV NAVIGATING URLs */}
+                  <g opacity={fishFocus ? 1 : 0.88}>
+                    <rect
+                      x={64}
+                      y={644}
+                      width={784}
+                      height={386}
+                      rx={26}
+                      fill={fishFocus ? 'rgba(0, 255, 157, 0.14)' : 'rgba(3, 18, 30, 0.94)'}
+                      stroke={COLORS.layerMatrix}
+                      strokeWidth={fishFocus ? 4 : 2.5}
+                    />
+                    <text x={94} y={692} fontFamily={FONTS.mono} fontSize={21} fontWeight={900} fill={COLORS.layerMatrix}>
+                      🐟 MODO PEZ · NAVEGANDO INTERNET
+                    </text>
+                    <text x={818} y={692} textAnchor="end" fontFamily={FONTS.mono} fontSize={18} fontWeight={800} fill={COLORS.layerBioTeal}>
+                      -120 m · MAREA
+                    </text>
+
+                    {/* Flowing Matrix URL Tide Wave */}
+                    <path
+                      d={`M 84 824 Q 280 ${786 + Math.sin(frame * 0.1) * 18} 456 824 T 828 824`}
+                      fill="none"
+                      stroke={COLORS.layerMatrix}
+                      strokeWidth={3.5}
+                      opacity={0.65}
+                    />
+
+                    {/* Swimming Bioluminescent Fish */}
+                    <g transform={`translate(${swimX}, ${824 + Math.sin(frame * 0.16) * 14})`}>
+                      <path d={`M -34 0 L -60 ${-18 + Math.sin(frame * 0.3) * 7} L -50 0 L -60 ${18 + Math.sin(frame * 0.3) * 7} Z`} fill={COLORS.layerMatrix} />
+                      <path d="M -36 0 C -22 -24, 20 -26, 46 0 C 20 26, -22 24, -36 0 Z" fill="rgba(0,255,157,0.32)" stroke={COLORS.layerMatrix} strokeWidth={3.5} />
+                      <circle cx={26} cy={-4} r={4.5} fill="#FFF" />
+                    </g>
+
+                    {/* 4 Serendipity Discovery Pills Opened by the Tide */}
+                    {[
+                      { k: '▶ VIDEO', x: 92, c: COLORS.layerPhysical },
+                      { k: '🖼 IMAGEN', x: 280, c: COLORS.layerBioTeal },
+                      { k: '⚡ REEL', x: 468, c: COLORS.layerCommerce },
+                      { k: '🔗 ENLACE', x: 656, c: COLORS.layerBio },
+                    ].map((pill, idx) => {
+                      const pop = easeOutBack(clamp01((p - idx * 0.08) / 0.18));
+                      return (
+                        <g key={pill.k} opacity={clamp01(pop)}>
+                          <rect x={pill.x} y={886} width={166} height={64} rx={16} fill="rgba(4, 20, 36, 0.96)" stroke={pill.c} strokeWidth={2.4} />
+                          <text x={pill.x + 83} y={926} textAnchor="middle" fontFamily={FONTS.mono} fontSize={19} fontWeight={900} fill={pill.c}>
+                            {pill.k}
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    <text x={cx} y={998} textAnchor="middle" fontFamily={FONTS.body} fontSize={21} fontWeight={700} fill={COLORS.textPrimary}>
+                      Te dejas guiar por la marea abriendo URLs · Espejo físico ↔ digital
+                    </text>
+                  </g>
                 </>
               );
             })()}

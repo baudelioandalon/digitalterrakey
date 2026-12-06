@@ -163,7 +163,7 @@ members = [
 [workspace.package]
 version = "1.0.0"
 edition = "2021"
-license = "Proprietary"
+license = "Apache-2.0"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
@@ -7511,10 +7511,16 @@ git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish
 
 ---
 
-### Task 9: Zero-Retention Security Audit, WebSocket Live Stream Test & Full Workspace + WASM Verification Gate
+### Task 9: Zero-Retention Security Audit, Open-Source GitHub Governance Files & Full Workspace + WASM Verification Gate
 
 **Files:**
 - Create: `crates/criptokey-server/tests/zero_retention_audit.rs`
+- Create: `LICENSE` (Apache-2.0)
+- Create: `README.md`
+- Create: `CONTRIBUTING.md`
+- Create: `SECURITY.md`
+- Create: `.github/CODEOWNERS`
+- Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
 - Consumes: `criptokey_server::{build_router, state::{AppConfig, AppState}, ticker::run_single_tick}`, `criptokey_domain::*`
@@ -7634,7 +7640,35 @@ async fn sqlite_never_retains_private_keys_commitments_or_user_coordinates() {
 }
 ```
 
-- [ ] **Step 2: Run full workspace verification gate (tests, clippy, WASM cross-compile, release build)**
+- [ ] **Step 2: Create Open-Source GitHub repository & sole-owner governance files (`LICENSE`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`)**
+
+Create `LICENSE` (full standard Apache License 2.0 text), `README.md` (project overview, `ARCHITECT:v1.0.0` architecture, quickstart `cargo run -p criptokey-server`, OpenAPI/WS endpoints, WASM build instructions, zero-retention privacy guarantees), `CONTRIBUTING.md` (PR workflow noting sole-maintainer merge approval via CODEOWNERS), `SECURITY.md` (responsible cryptographic disclosure), `.github/CODEOWNERS` (`* @<github-owner>` — resolved from the authenticated GitHub owner handle at publish time), and `.github/workflows/ci.yml`:
+```yaml
+name: CRIPTOKEY CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - run: cargo test --workspace --release
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-crypto
+      - run: cargo check --target wasm32-unknown-unknown -p criptokey-wave
+```
+
+- [ ] **Step 3: Run full workspace verification gate (tests, clippy, WASM cross-compile, release build)**
 
 Run:
 ```bash
@@ -7650,9 +7684,9 @@ Expected:
 - `cargo clippy` passes with zero warnings.
 - All 3 pure crates compile cleanly to `wasm32-unknown-unknown`.
 
-- [ ] **Step 3: Commit Task 9**
+- [ ] **Step 4: Commit Task 9**
 
 ```bash
-git add -- crates/criptokey-server/tests/zero_retention_audit.rs
-git commit -m "test(security): add zero-retention SQLite audit and full workspace verification gate"
+git add -- crates/criptokey-server/tests/zero_retention_audit.rs LICENSE README.md CONTRIBUTING.md SECURITY.md .github/CODEOWNERS .github/workflows/ci.yml
+git commit -m "chore(oss): add zero-retention audit, Apache-2.0 open-source docs, CODEOWNERS, and CI"
 ```

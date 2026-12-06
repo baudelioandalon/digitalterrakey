@@ -1,0 +1,138 @@
+# CRIPTOKEY — Plan Maestro Unificado del Ecosistema Ciberfísico
+
+- **Versión base del Arquitecto:** `ARCHITECT:v1.0.0`
+- **Naturaleza del sistema:** Sistema web ciberfísico de entropía criptográfica, mapeo geoespacial del internet real, telemetría defensiva y datos en tiempo real (*Data-as-a-Service*).
+- **Documentos ejecutables de Fase 1:**
+  - Especificación técnica detallada: `docs/superpowers/specs/2026-12-06-criptokey-core-design.md`
+  - Plan de implementación tarea por tarea (Rust + WASM): `docs/superpowers/plans/2026-12-06-criptokey-core.md`
+
+---
+
+## 1. Arquitectura Unificada del Ecosistema
+
+```mermaid
+flowchart TB
+    subgraph PHYS["Capa Física y Real (Superficie)"]
+        BUOYS["Boyas Físicas (NOAA NDBC/CO-OPS, Open-Meteo, USGS)"]
+        LIGHTHOUSES["Faros y Barcos (UN/LOCODE, Digitraffic AIS, Aduanas)"]
+        FACECHECK["FaceCheck (Peces: Nacimientos, Latidos, Absorciones Master>Edad, KYC/INE sin PII)"]
+        PLAYERS["Jugadores en Juego (Sondeo de Negocios con/sin FaceCheck)"]
+    end
+
+    subgraph NET["Capa Digital Viva (Internet y Seguridad)"]
+        TIDE["Marea Digital (GDELT, Wikimedia SSE, RSS, Cuentas Geográficas)"]
+        PING["Sondas Ping / Corrientes (Latencia rtt_ms -> Marea/Corriente: Microsoft, Disney, etc.)"]
+        HONEYPOT["Honeypots Defensivos + Simulador de Krakens (Caídas Masivas / Alertas)"]
+        PROBE["Sonda Submarina (Arrecifes: Agua Salada/Dulce/Estuarios + Nichos physical_only)"]
+    end
+
+    subgraph CORE["CRIPTOKEY Core — Rust Web + WASM (ARCHITECT:v1.0.0)"]
+        CRYPTO["criptokey-crypto: 2-char Hash, BLAKE3/SHA3, Argon2id, HKDF, Ed25519, BIP-39/32/SLIP-0010, ZeroizeOnDrop"]
+        WAVE["criptokey-wave: Onda Expansiva 1 Hz, Quadkey z=0..30 Cara a Cara, Salud de Entropía Fail-Closed"]
+        API["criptokey-server: REST OpenAPI 3.1, WS 1 Hz, SQLite WAL (14 tablas públicas, 0 secretos)"]
+    end
+
+    subgraph OUT["Productos y Experiencias"]
+        SURFACE["Sub-proyecto 2: La Superficie (Mapa Mundial en Vivo + Forja 1 dígito/seg, Figma primero)"]
+        DEPTHS["Sub-proyecto 3: Las Profundidades (Submarino 3D Visión Matrix + Arrecifes + Radar Nichos)"]
+        DAAS["Data-as-a-Service (API Keys Comerciales, Mapa de Calor Anonimizado, Top 5 Plazas, Alertas)"]
+        COIN["Sub-proyecto 4: Criptomoneda CRIPTOKEY (Consenso, Ledger y Wallets sobre Pulsos Firmados)"]
+    end
+
+    BUOYS --> CORE
+    LIGHTHOUSES --> CORE
+    FACECHECK --> CORE
+    PLAYERS --> CORE
+    TIDE --> CORE
+    PING --> CORE
+    HONEYPOT --> CORE
+    PROBE --> CORE
+
+    CORE --> SURFACE
+    CORE --> DEPTHS
+    CORE --> DAAS
+    CORE --> COIN
+```
+
+---
+
+## 2. Ontología Unificada del Sistema Ciberfísico
+
+| Elemento del Sistema | Realidad Técnica | Aporte Criptográfico / Valor Comercial |
+|---|---|---|
+| **Versiones del Arquitecto** | Versionado inmutable (`ARCHITECT:v1.0.0` → `v4.0.0`) con huella `spec_sha256` incrustada en binario y WASM | Trazabilidad histórica equivalente a la Master Key en cada pulso, contrato y llave |
+| **Las Boyas** | Estaciones reales oceanográficas, mareógrafos, meteorológicas y sísmicas (NOAA, Open-Meteo, USGS) | Raíces físicas incontrolables ancladas en coordenadas reales del mapa |
+| **Los Faros y Barcos** | Puertos reales `UN/LOCODE` + API marítima abierta (Digitraffic AIS) + atraques marítimos/aduanales sin PII | Entropía del comercio marítimo global + ondas expansivas desde puertos + hub de eventos marítimos/aduanales |
+| **La Marea Digital** | Flujo en vivo de noticias/fotos/videos (GDELT, Wikimedia SSE, RSS, cuentas geográficas) con extracción de máx. 2 caracteres (`0–9` + `a–f`) | Irreproducibilidad inversa ($>96.8\%$ de truncamiento) + actualización cada `1 Hz` en onda expansiva |
+| **Zoom = Nivel de Seguridad** | `Quadkey` `u64` hasta `z=30` (precisión milimétrica "cara a cara") + micro-cursor impredecible en WASM | `T1_ORBIT` (128-bit) → `T2_COASTAL` (256-bit) → `T3_REEF` (384-bit + `Argon2id`) → `T4_FACE_TO_FACE` (512-bit Master Key) |
+| **Los Peces (FaceCheck)** | Usuarios pseudonimizados vía HMAC (`fish_id`, cero PII/INE/biometría): nacimientos (`birth`), latidos (`heartbeat`), absorciones (`consume`: Master siempre gana > edad más antigua) | Entropía humana real + historial por fecha y filtro `kyc_id_verified` (INE) + perfil con peces absorbidos y comida de verificaciones (`hora`/`día`/`semana`/`mes`) |
+| **Jugadores Sondeadores** | Navegación en juego con o sin FaceCheck (`anonymous_digital` vs `facecheck_biometric` / `facecheck_kyc_verified`) | Sondeo de negocios cercanos con **hash + firma `Ed25519`** en juego + detección automática de nichos `physical_only` |
+| **Arrecifes y Nichos** | Sitios, índices y bases de datos mapeados por ecosistema marino (*agua salada*, *agua dulce*, *estuarios*) y `PresenceState` | Visualización 3D Matrix de internet + **Radar B2B de locales físicos sin web/app** |
+| **Honeypots y Krakens** | Sensores señuelo defensivos (servicio con FaceCheck) + caídas masivas de internet + simulador marcado `is_simulation: true` | Alertas digitales en vivo (`KrakenAlert`) + entropía defensiva (`KRAKEN_ALERT`) |
+| **Sondas Ping, Calor y DaaS** | Sondas HTTP responsables (`rtt_ms` → altura de marea / corriente submarina) + mapa de calor anonimizado por `Quadkey` + ranking Top 5 plazas | Plataforma generadora de datos con **API Keys comerciales por alcance (`scopes`)** |
+
+---
+
+## 3. Plan Maestro Unificado por Fases (4 Sub-proyectos, 1 Sola Hoja de Ruta)
+
+### Fase 1 — Sub-proyecto 1: CRIPTOKEY Core (`ARCHITECT:v1.0.0`) *(Listo para implementar ahora)*
+Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el **flujo de 6 pasos** (respaldado por las 9 tareas detalladas en `docs/superpowers/plans/2026-12-06-criptokey-core.md`):
+
+1. **Paso 1 — Base, Toolchain Rust/WASM, Manifiesto `ARCHITECT:v1.0.0` y `criptokey-domain`** *(Tarea 1)*
+   - Entorno Rust estable + target `wasm32-unknown-unknown`, manifiesto inmutable `docs/architect/v1.0.0.md` y todos los tipos puros (Boyas, Faros/Aduanas, Marea, Peces/Absorciones/Dieta/KYC, Jugadores Sondeadores, Arrecifes/Nichos, Krakens/Honeypots, Ping/Corrientes, Mapa de Calor y `SecurityTier` `T1..T4`).
+2. **Paso 2 — Núcleo Criptográfico Integrado (`criptokey-crypto`, Nativo + WASM)** *(Tareas 2 y 3)*
+   - Extracción determinista de 2 caracteres, separación de dominios `ARCHITECT:v1`, árbol Merkle `BLAKE3` + pruebas de inclusión on-chain, firma `Ed25519` de pulsos y lugares sondeados, KDF escalado por zoom (`128 → 512 bits` + `Argon2id`), wallets (`BIP-39`, `SLIP-0010` `Ed25519`, `BIP-32` `secp256k1`, `X25519`, `AES-256`), `ZeroizeOnDrop` y suite estadística de **10,000 llaves**.
+3. **Paso 3 — Motor Espacial y Onda Expansiva a 1 Hz (`criptokey-wave`, Nativo + WASM)** *(Tarea 4)*
+   - `Quadkey` (`u64`, `z=0..=30`), propagación geodésica Haversine desde boyas y faros, buffer móvil de `60 s`, salud de entropía (`healthy`/`degraded`/`halted`) y prueba de avalancha en micro-desplazamientos.
+4. **Paso 4 — Conectores Ciberfísicos Reales (`criptokey-ingestors`)** *(Tareas 5 y 6)*
+   - *Circuit breakers*, timeouts y backoff para Boyas (NOAA NDBC/CO-OPS, Open-Meteo, USGS), Marea (GDELT, Wikimedia SSE, RSS), Faros marítimos (**Digitraffic Marine AIS** + 6 puertos `UN/LOCODE`), Sondas HTTP Ping/Corrientes (Microsoft, Disney, Cloudflare, Wikimedia) y verificador HMAC-SHA256 anti-replay cero-PII de **FaceCheck**.
+5. **Paso 5 — Servidor Web, SQLite WAL (14 Tablas Públicas), OpenAPI 3.1 y Stream a 1 Hz (`criptokey-server`)** *(Tareas 7 y 8)*
+   - Orquestador real `1 Hz` + todas las rutas web: descubrimiento (`/.well-known/criptokey.json`, `/v1/architect/versions`, `/v1/openapi.json`), faro verificable y pruebas Merkle (`/v1/beacon/*`), Boyas (`/v1/buoys`), Faros y atraque aduanal (`/v1/lighthouses/*`), Peces por fecha/INE y perfil con absorciones/dieta (`/v1/fish/{fish_id}/snapshots`, `/v1/fish/{fish_id}/profile`), Sondeo de negocios en juego (`/v1/probe/scan`), Forja interactiva (`/v1/forge/*`), Derivación de llaves *fail-closed* `503` (`/v1/keys/derive`), Honeypots y simulador Kraken (`/v1/threat/*`), Corrientes/Mapa de calor/Top plazas/API Keys comerciales (`/v1/ping/currents`, `/v1/insights/*`, `/v1/data/api-keys`), Arrecifes (`/v1/reefs`) y `WS /v1/stream`.
+6. **Paso 6 — Auditoría de Cero Retención, Verificación Completa y Cierre** *(Tarea 9 + Revisión Final)*
+   - Prueba automatizada con valores centinela demostrando **0 filtraciones** de secretos, compromisos, API keys en claro o coordenadas privadas en las 14 tablas SQLite; `cargo test --workspace --release`, `cargo clippy -- -D warnings` y compilación cruzada a `wasm32-unknown-unknown`.
+
+---
+
+### Fase 2 — Sub-proyecto 2: La Superficie (`ARCHITECT:v2.0.0`) *(Figma primero)*
+- **Diseño y aprobación en Figma:** tokens visuales Matrix-oceánicos, paleta, tipografía y flujos responsivos antes de escribir código frontend.
+- **Aplicación Web del Mapa Mundial en Vivo:**
+  - Mapa interactivo con Boyas, Faros portuarios con arribos de barcos, ondas expansivas a `1 Hz`, mapa de calor anonimizado, alertas Kraken y cardúmenes de peces FaceCheck (clic en un pez para ver peces absorbidos y comida por hora/día/semana/mes).
+  - **Forja Interactiva en WASM (Modo Sigilo Local):** elegir 1 dígito por segundo o hacer zoom libre hasta `z=30` ("cara a cara") capturando la micro-posición impredecible del cursor localmente en el navegador sin enviar jamás coordenadas ni llaves al servidor.
+  - Consola de API, emisión de API Keys comerciales y verificador de firmas `Ed25519` / pruebas Merkle.
+
+---
+
+### Fase 3 — Sub-proyecto 3: Las Profundidades y el Juego Sondeador (`ARCHITECT:v3.0.0`) *(Figma primero)*
+- **Diseño y aprobación en Figma:** interfaz de inmersión submarina, HUD del juego sondeador y panel comercial de nichos.
+- **Sonda Topológica del Internet Real:** crawler distribuido y respetuoso que mapea sitios, enlaces, APIs y bases de datos clasificándolos por tamaño, profundidad, ubicación y tipo de agua (*agua salada*, *agua dulce*, *estuarios*), cruzándolos contra mapas físicos para alimentar automáticamente el **Radar de Nichos `physical_only`**.
+- **Explorador Submarino 3D (WebGL / Three.js — Visión Matrix):** descenso bajo la superficie del mapa mundial para navegar atravesando arrecifes materializados en cascadas de caracteres verdes, corrientes marinas de latencia y cardúmenes bioluminiscentes.
+- **Modo Juego Sondeador:** jugadores con o sin FaceCheck explorando lugares/negocios reales cercanos y visualizando en vivo su hash firma digital `Ed25519`.
+
+---
+
+### Fase 4 — Sub-proyecto 4: Criptomoneda CRIPTOKEY (`ARCHITECT:v4.0.0`)
+- **Especificación económica, legal y de consenso:** definición de arquitectura (L1 propia basada en `Ed25519` + `PublicPulse` como faro de épocas, o L2/token verificado mediante pruebas Merkle on-chain), modelo de emisión/tokenomics, protección anti-Sybil apoyada en atestaciones `kyc_id_verified` sin PII, auditoría criptográfica externa y wallets construidas directamente sobre `criptokey-crypto` (`BIP-39` / `SLIP-0010` / `BIP-32`).
+
+---
+
+## 4. Principios Inmutables Transversales (Fases 1 a 4)
+
+1. **Privacidad y cumplimiento (LFPDPPP / GDPR):** Cero PII, cero vectores biométricos, cero imágenes/claves de INE y cero datos aduanales confidenciales en CRIPTOKEY.
+2. **Cero retención de secretos:** Ninguna llave privada, semilla o coordenada privada del usuario se persiste en disco ni en logs.
+3. **Figma primero para toda UI:** Las Fases 2 y 3 requieren aprobación visual y de tokens en Figma antes de implementar interfaces.
+4. **Simulaciones etiquetadas:** Todo simulacro de caída masiva / Kraken lleva `is_simulation: true` explícito.
+5. **Verificación antes de completar:** Cada fase exige pruebas automatizadas, auditoría de contratos/OpenAPI y revisión de código antes de integrarse a `main`.
+
+---
+
+## 5. Gobernanza Open Source en GitHub (Control Exclusivo del Propietario)
+
+CRIPTOKEY se publicará como **proyecto de código abierto en GitHub** bajo licencia **Apache-2.0** (estándar en infraestructura criptográfica Rust con concesión explícita de patentes y protección de marca), garantizando que **únicamente el propietario (Baudelio) autoriza cambios en `main`**:
+
+- **Archivos base del repositorio público:** `LICENSE` (Apache-2.0), `README.md`, `CONTRIBUTING.md`, `SECURITY.md` (divulgación responsable criptográfica), `.github/CODEOWNERS` (`* @<owner-github>`) y `.github/workflows/ci.yml` (CI automático en cada Pull Request: `cargo test --workspace`, `cargo clippy -- -D warnings` y `cargo check --target wasm32-unknown-unknown`).
+- **Protección de rama `main` en GitHub:**
+  - Prohibición de `push` directo o *force push* a `main` por terceros.
+  - Todo cambio externo entra vía Pull Request con CI verde obligatorio.
+  - Aprobación obligatoria de **CODEOWNERS** (solo tu usuario de GitHub puede autorizar el merge).
+  - Ninguna clave privada, secreto de FaceCheck ni credencial real se sube jamás al repositorio (`.env` ignorado + auditoría de cero secretos).
+

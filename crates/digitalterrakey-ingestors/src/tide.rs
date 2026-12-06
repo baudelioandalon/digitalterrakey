@@ -1,6 +1,6 @@
 use crate::{fetch_coops_tide, fetch_ndbc_buoy, fetch_open_meteo, fetch_usgs_seismic, CircuitBreaker, IngestMessage};
-use criptokey_crypto::compute_tide_event_fragment;
-use criptokey_domain::{TideEvent, TideSourceKind};
+use digitalterrakey_crypto::compute_tide_event_fragment;
+use digitalterrakey_domain::{TideEvent, TideSourceKind};
 use serde_json::Value;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Sender;
@@ -90,7 +90,7 @@ pub fn parse_rss_items(source_id: &str, xml: &str) -> Vec<TideEvent> {
 pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
-        .user_agent("CRIPTOKEY-Core/1.0.0")
+        .user_agent("DigitalTerraKey-Core/1.0.0")
         .build()
         .expect("http client");
 

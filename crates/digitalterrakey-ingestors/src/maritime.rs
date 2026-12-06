@@ -1,5 +1,5 @@
-use criptokey_crypto::compute_maritime_drop_fragment;
-use criptokey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, PingCurrent, TwoCharFragment};
+use digitalterrakey_crypto::compute_maritime_drop_fragment;
+use digitalterrakey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, PingCurrent, TwoCharFragment};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -54,7 +54,7 @@ pub async fn probe_http_ping_current(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
-    let fragment = criptokey_crypto::compute_ping_current_fragment(
+    let fragment = digitalterrakey_crypto::compute_ping_current_fragment(
         target_id,
         org_group,
         rtt_ms,

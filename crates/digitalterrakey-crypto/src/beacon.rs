@@ -1,5 +1,5 @@
 use crate::{architect_v1_spec_sha256, CryptoError};
-use criptokey_domain::{
+use digitalterrakey_domain::{
     EntropyHealth, PublicPulse, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
@@ -94,14 +94,14 @@ impl BeaconSigner {
         place_id: &str,
         name: &str,
         quadkey: u64,
-        presence_state: criptokey_domain::PresenceState,
+        presence_state: digitalterrakey_domain::PresenceState,
         tick_unix_sec: i64,
         pulse_hash: &[u8; 32],
-    ) -> ([u8; 32], criptokey_domain::TwoCharFragment, String) {
+    ) -> ([u8; 32], digitalterrakey_domain::TwoCharFragment, String) {
         let state_tag: &[u8] = match presence_state {
-            criptokey_domain::PresenceState::PhysicalAndDigital => b"physical_and_digital",
-            criptokey_domain::PresenceState::DigitalOnly => b"digital_only",
-            criptokey_domain::PresenceState::PhysicalOnly => b"physical_only",
+            digitalterrakey_domain::PresenceState::PhysicalAndDigital => b"physical_and_digital",
+            digitalterrakey_domain::PresenceState::DigitalOnly => b"digital_only",
+            digitalterrakey_domain::PresenceState::PhysicalOnly => b"physical_only",
         };
         let mut h = Sha3_256::new();
         h.update(format!("{ARCHITECT_DOMAIN_PREFIX}:PLACE_PROBE").as_bytes());

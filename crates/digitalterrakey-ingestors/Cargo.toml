@@ -1,5 +1,5 @@
 [package]
-name = "criptokey-ingestors"
+name = "digitalterrakey-ingestors"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,8 +7,8 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain", default-features = false }
-criptokey-crypto = { path = "../criptokey-crypto" }
+digitalterrakey-domain = { path = "../digitalterrakey-domain", default-features = false }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
 tokio.workspace = true
 reqwest.workspace = true
 serde.workspace = true

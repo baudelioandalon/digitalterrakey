@@ -2,7 +2,7 @@ use crate::state::AppState;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::State;
 use axum::response::IntoResponse;
-use criptokey_domain::StreamTickMessage;
+use digitalterrakey_domain::StreamTickMessage;
 use std::sync::Arc;
 
 #[utoipa::path(

@@ -1,8 +1,8 @@
 use crate::{encode_quadkey, haversine_km};
-use criptokey_crypto::{
+use digitalterrakey_crypto::{
     compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest,
 };
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, KrakenAlert,
     LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
     ARCHITECT_DOMAIN_PREFIX,

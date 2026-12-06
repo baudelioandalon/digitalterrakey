@@ -5,7 +5,7 @@ use argon2::{Algorithm, Argon2, Params, Version};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use bip39::{Language, Mnemonic};
-use criptokey_domain::{
+use digitalterrakey_domain::{
     DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, TwoCharFragment,
     ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION,
 };

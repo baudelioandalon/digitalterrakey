@@ -1,10 +1,10 @@
-# Contributing to CRIPTOKEY
+# Contributing to DigitalTerraKey
 
-Thank you for your interest in contributing to **CRIPTOKEY**.
+Thank you for your interest in contributing to **DigitalTerraKey**.
 
 ## Governance & Merge Approval
 
-CRIPTOKEY is maintained under a sole-owner governance model enforced via [`.github/CODEOWNERS`](.github/CODEOWNERS):
+DigitalTerraKey is maintained under a sole-owner governance model enforced via [`.github/CODEOWNERS`](.github/CODEOWNERS):
 
 - Direct pushes and force pushes to `main` are disabled.
 - All external and internal changes must be submitted via a **Pull Request** targeting `main`.
@@ -13,16 +13,16 @@ CRIPTOKEY is maintained under a sole-owner governance model enforced via [`.gith
 ## Development Workflow
 
 1. Fork the repository and create a focused topic branch from `main`.
-2. Ensure all changes preserve CRIPTOKEY's zero-retention, fail-closed entropy, and zero-PII (`LFPDPPP` / `GDPR`) invariants.
-3. Keep `criptokey-domain` (`--no-default-features`), `criptokey-crypto`, and `criptokey-wave` cleanly compilable to `wasm32-unknown-unknown`.
+2. Ensure all changes preserve DigitalTerraKey's zero-retention, fail-closed entropy, and zero-PII (`LFPDPPP` / `GDPR`) invariants.
+3. Keep `digitalterrakey-domain` (`--no-default-features`), `digitalterrakey-crypto`, and `digitalterrakey-wave` cleanly compilable to `wasm32-unknown-unknown`.
 4. Run the full verification gate locally before opening your Pull Request:
 
 ```bash
 cargo test --workspace --release
 cargo clippy --workspace --all-targets -- -D warnings
-cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
-cargo check --target wasm32-unknown-unknown -p criptokey-crypto
-cargo check --target wasm32-unknown-unknown -p criptokey-wave
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
 ```
 
 ## Pull Request Guidelines

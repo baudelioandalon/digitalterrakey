@@ -1,5 +1,5 @@
 [package]
-name = "criptokey-server"
+name = "digitalterrakey-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,10 +7,10 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain" }
-criptokey-crypto = { path = "../criptokey-crypto" }
-criptokey-wave = { path = "../criptokey-wave" }
-criptokey-ingestors = { path = "../criptokey-ingestors" }
+digitalterrakey-domain = { path = "../digitalterrakey-domain" }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
+digitalterrakey-wave = { path = "../digitalterrakey-wave" }
+digitalterrakey-ingestors = { path = "../digitalterrakey-ingestors" }
 tokio.workspace = true
 axum.workspace = true
 tower-http.workspace = true

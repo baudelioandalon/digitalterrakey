@@ -1,9 +1,9 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use criptokey_domain::{DerivedKeyEnvelope, IssuedApiKeyResponse, SecurityTier};
-use criptokey_server::build_router;
-use criptokey_server::state::{sha256_hex, AppConfig, AppState};
-use criptokey_server::ticker::run_single_tick;
+use digitalterrakey_domain::{DerivedKeyEnvelope, IssuedApiKeyResponse, SecurityTier};
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{sha256_hex, AppConfig, AppState};
+use digitalterrakey_server::ticker::run_single_tick;
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -133,7 +133,7 @@ async fn sqlite_never_retains_private_keys_commitments_api_keys_or_user_coordina
         .await
         .unwrap();
     let issued: IssuedApiKeyResponse = serde_json::from_slice(&key_bytes).unwrap();
-    assert!(issued.api_key_once.starts_with("ck_live_"));
+    assert!(issued.api_key_once.starts_with("dtk_live_"));
 
     // Dump all 14 SQLite tables and assert non-empty dump + ZERO occurrences of any secret, raw API key, commitment, or coordinate
     let db_dump = state

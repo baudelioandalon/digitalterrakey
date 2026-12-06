@@ -31,7 +31,7 @@ pub enum CryptoError {
 #[cfg(test)]
 mod part1_tests {
     use super::*;
-    use criptokey_domain::*;
+    use digitalterrakey_domain::*;
 
     #[test]
     fn extract_two_char_handles_normal_and_both_fallbacks() {

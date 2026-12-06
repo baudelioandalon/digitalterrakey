@@ -1,4 +1,4 @@
-name: CRIPTOKEY CI
+name: DigitalTerraKey CI
 
 on:
   push:
@@ -17,6 +17,6 @@ jobs:
           components: clippy
       - run: cargo test --workspace --release
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-crypto
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-wave
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave

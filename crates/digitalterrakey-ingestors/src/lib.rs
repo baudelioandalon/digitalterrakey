@@ -10,7 +10,7 @@ pub use facecheck::*;
 pub use maritime::*;
 pub use tide::*;
 
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, KrakenAlert,
     LighthouseDropEvent, PingCurrent, TideEvent,
 };
@@ -180,7 +180,7 @@ mod part2_tests {
 
         let bio = verifier.verify_and_extract("fc-prod-1", now, &sig, body, now).unwrap();
         assert_eq!(bio.fragment.as_str().len(), 2);
-        assert_eq!(bio.identity_tier, criptokey_domain::IdentityTier::KycIdVerified);
+        assert_eq!(bio.identity_tier, digitalterrakey_domain::IdentityTier::KycIdVerified);
 
         // Replay same event_hash -> ReplayDetected
         assert_eq!(

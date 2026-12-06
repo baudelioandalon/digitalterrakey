@@ -1,4 +1,4 @@
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BuoyTickState, MerkleInclusionProof, MerkleProofStep, ARCHITECT_DOMAIN_PREFIX,
 };
 

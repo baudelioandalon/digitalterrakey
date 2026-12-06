@@ -1,5 +1,5 @@
 [package]
-name = "criptokey-crypto"
+name = "digitalterrakey-crypto"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ homepage.workspace = true
 repository.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain", default-features = false }
+digitalterrakey-domain = { path = "../digitalterrakey-domain", default-features = false }
 blake3.workspace = true
 sha3.workspace = true
 sha2.workspace = true

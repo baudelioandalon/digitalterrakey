@@ -1,22 +1,22 @@
-# CRIPTOKEY Core Implementation Plan
+# DigitalTerraKey Core Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build **CRIPTOKEY Core (`ARCHITECT:v1.0.0`)** — a Rust cyber-physical web backend (`axum` + `tokio` + SQLite WAL + OpenAPI 3.1 + 1 Hz WebSocket) and WASM-compilable cryptographic/spatial engine combining real physical buoy/weather stations (*Las Boyas*), coastal/port drop-off gateways for maritime AIS & customs feeds (*Los Faros y Barcos*), live internet news/media streams (*La Marea Digital*, max 2 chars/hash), and pseudonymized FaceCheck bio-pulses (*Los Peces*) to issue verifiable signed public pulses and zoom-scaled private cryptographic keys.
+**Goal:** Build **DigitalTerraKey Core (`ARCHITECT:v1.0.0`)** — a Rust cyber-physical web backend (`axum` + `tokio` + SQLite WAL + OpenAPI 3.1 + 1 Hz WebSocket) and WASM-compilable cryptographic/spatial engine combining real physical buoy/weather stations (*Las Boyas*), coastal/port drop-off gateways for maritime AIS & customs feeds (*Los Faros y Barcos*), live internet news/media streams (*La Marea Digital*, max 2 chars/hash), and pseudonymized FaceCheck bio-pulses (*Los Peces*) to issue verifiable signed public pulses and zoom-scaled private cryptographic keys.
 
-**Architecture:** A 5-crate Cargo workspace with strict separation between pure, I/O-free logic compilable to both native and `wasm32-unknown-unknown` (`criptokey-domain`, `criptokey-crypto`, `criptokey-wave`) and async I/O runtime layers (`criptokey-ingestors`, `criptokey-server`). Every protocol artifact binds `ARCHITECT:v1.0.0` and `spec_sha256`; secret material uses `ZeroizeOnDrop` with strict zero retention in SQLite and logs.
+**Architecture:** A 5-crate Cargo workspace with strict separation between pure, I/O-free logic compilable to both native and `wasm32-unknown-unknown` (`digitalterrakey-domain`, `digitalterrakey-crypto`, `digitalterrakey-wave`) and async I/O runtime layers (`digitalterrakey-ingestors`, `digitalterrakey-server`). Every protocol artifact binds `ARCHITECT:v1.0.0` and `spec_sha256`; secret material uses `ZeroizeOnDrop` with strict zero retention in SQLite and logs.
 
 **Tech Stack:** Rust (edition 2021, stable toolchain + `wasm32-unknown-unknown` target), `blake3`, `sha3`, `sha2`, `hmac`, `hkdf`, `argon2`, `ed25519-dalek`, `x25519-dalek`, `k256`, `bip39`, `zeroize`, `subtle`, `tokio`, `axum 0.8`, `utoipa 5`, `reqwest 0.12`, `rusqlite 0.32` (bundled), `wiremock 0.6`.
 
-**Spec:** `/Users/baudelio/Documents/ChatGPT/CRIPTOKEY/docs/superpowers/specs/2026-12-06-criptokey-core-design.md`
+**Spec:** `/Users/baudelio/Documents/ChatGPT/DigitalTerraKey/docs/superpowers/specs/2026-12-06-digitalterrakey-core-design.md`
 
 ## Global Constraints
 
-- **Architect Version:** `ARCHITECT:v1.0.0` with canonical manifest at `docs/architect/v1.0.0.md` embedded via `include_bytes!` in `criptokey-domain`.
-- **Domain Separation Prefix:** Every hash/KDF domain starts with `CRIPTOKEY:ARCH:v1:<DOMAIN>`.
+- **Architect Version:** `ARCHITECT:v1.0.0` with canonical manifest at `docs/architect/v1.0.0.md` embedded via `include_bytes!` in `digitalterrakey-domain`.
+- **Domain Separation Prefix:** Every hash/KDF domain starts with `DIGITALTERRAKEY:ARCH:v1:<DOMAIN>`.
 - **Two-Character Extraction Rule:** First decimal digit (`'0'..='9'`) + first hex letter (`'a'..='f'`) of lowercase `SHA3-256` hex digest, with deterministic fallbacks `digest[0] % 10` and `b"abcdef"[digest[1] % 6]`. Never use raw fragments directly as key bits.
 - **Zoom-to-Security Tiers:** `z ∈ [0.0, 6.999]` → `T1_ORBIT` (16 B / 128-bit); `z ∈ [7.0, 13.999]` → `T2_COASTAL` (32 B / 256-bit); `z ∈ [14.0, 19.999]` → `T3_REEF` (48 B / 384-bit + Argon2id `16 MiB, t=2, p=1`); `z ∈ [20.0, 30.0]` → `T4_FACE_TO_FACE` (64 B / 512-bit + Argon2id `64 MiB, t=3, p=1`).
-- **WASM Compatibility Gate:** `criptokey-domain`, `criptokey-crypto`, and `criptokey-wave` MUST compile cleanly with `cargo check --target wasm32-unknown-unknown`.
+- **WASM Compatibility Gate:** `digitalterrakey-domain`, `digitalterrakey-crypto`, and `digitalterrakey-wave` MUST compile cleanly with `cargo check --target wasm32-unknown-unknown`.
 - **Zero Retention:** SQLite stores ONLY 14 public/pseudonymized tables (`architect_versions`, `buoys`, `geographic_accounts`, `public_pulses`, `reefs`, `opportunity_signals`, `lighthouses`, `vessel_arrivals`, `bio_snapshot_receipts`, `fish_registry`, `fish_consumptions`, `kraken_alerts`, `ping_currents`, `api_keys`). Private seeds, derived keys, `ClientEntropy`, forge picks, confidential customs PII, real FaceCheck user IDs/biometrics, raw issued API keys, and user coordinates MUST NEVER touch SQLite or logs; secret buffers MUST implement `ZeroizeOnDrop`.
 - **FaceCheck Privacy:** `FaceCheckPulse` uses `#[serde(deny_unknown_fields)]`, validates `fish_id` is 64 lowercase hex chars (pre-HMACed by FaceCheck), enforces `HMAC-SHA256` (`401`) and ±60 s anti-replay window (`409`).
 - **Fail-Closed Entropy:** When `EntropyHealth == Halted`, `/v1/keys/derive` and `/v1/forge/{id}/finalize` MUST return `503 Service Unavailable` (`ENTROPY_HALTED`).
@@ -27,15 +27,15 @@
 ## File Structure
 
 ```text
-CRIPTOKEY/
+DigitalTerraKey/
 ├── .gitignore
 ├── Cargo.toml                                        # Cargo workspace manifest & shared dependency versions
 ├── docs/
-│   ├── superpowers/specs/2026-12-06-criptokey-core-design.md
-│   ├── superpowers/plans/2026-12-06-criptokey-core.md
+│   ├── superpowers/specs/2026-12-06-digitalterrakey-core-design.md
+│   ├── superpowers/plans/2026-12-06-digitalterrakey-core.md
 │   └── architect/v1.0.0.md                           # Immutable canonical Architect Version v1.0.0 manifest
 └── crates/
-    ├── criptokey-domain/
+    ├── digitalterrakey-domain/
     │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs                                # Re-exports & ARCHITECT_VERSION constant
@@ -48,7 +48,7 @@ CRIPTOKEY/
     │       ├── beacon.rs                             # PublicPulse, MerkleProofStep, MerkleInclusionProof, StreamTickMessage
     │       ├── reef.rs                               # WaterType, EcosystemKind, PresenceState, ReefEcosystem, OpportunitySignal
     │       └── error.rs                              # DomainError, ApiErrorBody
-    ├── criptokey-crypto/
+    ├── digitalterrakey-crypto/
     │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs                                # Re-exports & error type CryptoError
@@ -58,13 +58,13 @@ CRIPTOKEY/
     │       ├── hd.rs                                 # BIP-32 (secp256k1) and SLIP-0010 (Ed25519) HD derivation
     │       ├── kdf.rs                                # SecretBytes (ZeroizeOnDrop), compute_client_entropy, derive_key_material (T1..T4)
     │       └── tests/statistical.rs                  # 10,000-sample statistical randomness & avalanche test suite
-    ├── criptokey-wave/
+    ├── digitalterrakey-wave/
     │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs                                # Re-exports
     │       ├── geo.rs                                # encode_quadkey (z=0..=30 -> u64), haversine_km
     │       └── engine.rs                             # WaveEngine (1 Hz tick, expanding WaveFronts, 60s ring buffer, EntropyHealth, sample_field)
-    ├── criptokey-ingestors/
+    ├── digitalterrakey-ingestors/
     │   ├── Cargo.toml
     │   └── src/
     │       ├── lib.rs                                # IngestMessage enum, seed_default_buoys, start_ingestors
@@ -73,7 +73,7 @@ CRIPTOKEY/
     │       ├── tide.rs                               # GDELT, Wikimedia EventStreams SSE, RSS/Atom parsers & async workers
     │       ├── maritime.rs                           # Default UN/LOCODE Lighthouses & Digitraffic Marine AIS open connector
     │       └── facecheck.rs                          # FaceCheckVerifier (HMAC-SHA256, ±60s anti-replay, strict 64-hex fish_id)
-    └── criptokey-server/
+    └── digitalterrakey-server/
         ├── Cargo.toml
         └── src/
             ├── lib.rs                                # build_router(state), AppConfig
@@ -83,7 +83,7 @@ CRIPTOKEY/
             ├── ticker.rs                             # 1 Hz tick orchestrator (ingestors -> WaveEngine -> sign -> SQLite -> broadcast)
             ├── routes/
             │   ├── mod.rs                            # Router assembly & OpenAPI 3.1 doc (`ApiDoc`)
-            │   ├── public.rs                         # /.well-known/criptokey.json, /v1/architect/versions, /v1/health, /v1/buoys, /v1/beacon/*, /v1/reefs
+            │   ├── public.rs                         # /.well-known/digitalterrakey.json, /v1/architect/versions, /v1/health, /v1/buoys, /v1/beacon/*, /v1/reefs
             │   ├── stream.rs                         # WS /v1/stream (1 Hz broadcast)
             │   ├── forge.rs                          # POST /v1/forge/session, /v1/forge/{id}/pick, /v1/forge/{id}/finalize
             │   ├── keys.rs                           # POST /v1/keys/derive (API key auth, fail-closed 503)
@@ -98,32 +98,32 @@ CRIPTOKEY/
 
 ---
 
-### Task 1: Toolchain Verification, Workspace Scaffold, Architect v1.0.0 Manifest & `criptokey-domain`
+### Task 1: Toolchain Verification, Workspace Scaffold, Architect v1.0.0 Manifest & `digitalterrakey-domain`
 
 **Files:**
 - Create: `.gitignore`
 - Create: `Cargo.toml`
 - Create: `docs/architect/v1.0.0.md`
-- Create: `crates/criptokey-domain/Cargo.toml`
-- Create: `crates/criptokey-domain/src/lib.rs`
-- Create: `crates/criptokey-domain/src/architect.rs`
-- Create: `crates/criptokey-domain/src/entropy.rs`
-- Create: `crates/criptokey-domain/src/spatial.rs`
-- Create: `crates/criptokey-domain/src/tide.rs`
-- Create: `crates/criptokey-domain/src/maritime.rs`
-- Create: `crates/criptokey-domain/src/threat.rs`
-- Create: `crates/criptokey-domain/src/beacon.rs`
-- Create: `crates/criptokey-domain/src/reef.rs`
-- Create: `crates/criptokey-domain/src/error.rs`
+- Create: `crates/digitalterrakey-domain/Cargo.toml`
+- Create: `crates/digitalterrakey-domain/src/lib.rs`
+- Create: `crates/digitalterrakey-domain/src/architect.rs`
+- Create: `crates/digitalterrakey-domain/src/entropy.rs`
+- Create: `crates/digitalterrakey-domain/src/spatial.rs`
+- Create: `crates/digitalterrakey-domain/src/tide.rs`
+- Create: `crates/digitalterrakey-domain/src/maritime.rs`
+- Create: `crates/digitalterrakey-domain/src/threat.rs`
+- Create: `crates/digitalterrakey-domain/src/beacon.rs`
+- Create: `crates/digitalterrakey-domain/src/reef.rs`
+- Create: `crates/digitalterrakey-domain/src/error.rs`
 
 **Interfaces:**
-- Consumes: `docs/superpowers/specs/2026-12-06-criptokey-core-design.md`
+- Consumes: `docs/superpowers/specs/2026-12-06-digitalterrakey-core-design.md`
 - Produces:
-  - `criptokey_domain::ARCHITECT_VERSION: &str` (`"ARCHITECT:v1.0.0"`)
-  - `criptokey_domain::ARCHITECT_V1_MANIFEST_BYTES: &[u8]`
-  - `criptokey_domain::SecurityTier::from_zoom(zoom: f64) -> Result<SecurityTier, DomainError>` with `.output_len_bytes() -> usize`, `.tier_id() -> &'static str`, `.min_tide_fragments() -> usize`
-  - `criptokey_domain::SpatialPointZoom::new(lat: f64, lon: f64, zoom: f64) -> Result<Self, DomainError>`
-  - `criptokey_domain::TwoCharFragment::new(digit: char, alpha: char) -> Result<Self, DomainError>` with `.as_str() -> &str`, `.canonical_index() -> u8`
+  - `digitalterrakey_domain::ARCHITECT_VERSION: &str` (`"ARCHITECT:v1.0.0"`)
+  - `digitalterrakey_domain::ARCHITECT_V1_MANIFEST_BYTES: &[u8]`
+  - `digitalterrakey_domain::SecurityTier::from_zoom(zoom: f64) -> Result<SecurityTier, DomainError>` with `.output_len_bytes() -> usize`, `.tier_id() -> &'static str`, `.min_tide_fragments() -> usize`
+  - `digitalterrakey_domain::SpatialPointZoom::new(lat: f64, lon: f64, zoom: f64) -> Result<Self, DomainError>`
+  - `digitalterrakey_domain::TwoCharFragment::new(digit: char, alpha: char) -> Result<Self, DomainError>` with `.as_str() -> &str`, `.canonical_index() -> u8`
   - All shared DTOs: `ArchitectVersionManifest`, `BuoyOrigin`, `BuoySourceKind`, `BuoyTelemetry`, `BuoyTickState`, `TideEvent`, `TideSourceKind`, `FaceCheckPulse`, `FaceCheckEventKind`, `CoarseRegion`, `GeographicAccountEvent`, `Lighthouse`, `MaritimeDropKind`, `VesselDockPayload`, `LighthouseDropEvent`, `WaveFront`, `PublicPulse`, `MerkleProofStep`, `MerkleInclusionProof`, `StreamTickMessage`, `KeyFormat`, `DerivedKeyEnvelope`, `EntropyHealth`, `WaterType`, `EcosystemKind`, `PresenceState`, `ReefEcosystem`, `OpportunitySignal`, `DomainError`, `ApiErrorBody`.
 
 - [ ] **Step 1: Ensure Rust stable toolchain and `wasm32-unknown-unknown` target are installed**
@@ -157,7 +157,7 @@ Create `Cargo.toml`:
 [workspace]
 resolver = "2"
 members = [
-    "crates/criptokey-domain",
+    "crates/digitalterrakey-domain",
 ]
 
 [workspace.package]
@@ -199,11 +199,11 @@ wiremock = "0.6"
 
 Create `docs/architect/v1.0.0.md`:
 ```markdown
-# CRIPTOKEY Architect Manifest — ARCHITECT:v1.0.0
+# DigitalTerraKey Architect Manifest — ARCHITECT:v1.0.0
 
 - Version: ARCHITECT:v1.0.0
 - Protocol Binary Version: 1
-- Domain Prefix: CRIPTOKEY:ARCH:v1
+- Domain Prefix: DIGITALTERRAKEY:ARCH:v1
 - Fragment Rule: first ASCII decimal digit ('0'..'9') + first ASCII hex letter ('a'..'f') of SHA3-256 hex digest
 - Fallback Digit: digest[0] % 10
 - Fallback Alpha: b"abcdef"[digest[1] % 6]
@@ -220,12 +220,12 @@ Create `docs/architect/v1.0.0.md`:
 - Privacy Policy: Zero retention of private keys, seeds, client cursor entropy, or PII; FaceCheck fish_id pre-HMACed 64-char hex only.
 ```
 
-- [ ] **Step 3: Create `crates/criptokey-domain/Cargo.toml` and write failing unit tests first**
+- [ ] **Step 3: Create `crates/digitalterrakey-domain/Cargo.toml` and write failing unit tests first**
 
-Create `crates/criptokey-domain/Cargo.toml`:
+Create `crates/digitalterrakey-domain/Cargo.toml`:
 ```toml
 [package]
-name = "criptokey-domain"
+name = "digitalterrakey-domain"
 version.workspace = true
 edition.workspace = true
 
@@ -240,7 +240,7 @@ default = ["openapi"]
 openapi = ["dep:utoipa"]
 ```
 
-Create `crates/criptokey-domain/src/lib.rs` with failing unit tests at the bottom (modules initially stubbed/unimplemented):
+Create `crates/digitalterrakey-domain/src/lib.rs` with failing unit tests at the bottom (modules initially stubbed/unimplemented):
 ```rust
 pub mod architect;
 pub mod beacon;
@@ -365,14 +365,14 @@ mod tests {
 }
 ```
 
-- [ ] **Step 4: Run `cargo test -p criptokey-domain` to confirm it fails before modules exist**
+- [ ] **Step 4: Run `cargo test -p digitalterrakey-domain` to confirm it fails before modules exist**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-domain`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-domain`
 Expected: FAIL with missing module files (`architect.rs`, `entropy.rs`, etc.).
 
-- [ ] **Step 5: Implement all 7 modules in `crates/criptokey-domain/src/`**
+- [ ] **Step 5: Implement all 7 modules in `crates/digitalterrakey-domain/src/`**
 
-Create `crates/criptokey-domain/src/error.rs`:
+Create `crates/digitalterrakey-domain/src/error.rs`:
 ```rust
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -401,12 +401,12 @@ pub struct ApiErrorBody {
 }
 ```
 
-Create `crates/criptokey-domain/src/architect.rs`:
+Create `crates/digitalterrakey-domain/src/architect.rs`:
 ```rust
 use serde::{Deserialize, Serialize};
 
 pub const ARCHITECT_VERSION: &str = "ARCHITECT:v1.0.0";
-pub const ARCHITECT_DOMAIN_PREFIX: &str = "CRIPTOKEY:ARCH:v1";
+pub const ARCHITECT_DOMAIN_PREFIX: &str = "DIGITALTERRAKEY:ARCH:v1";
 pub const PROTOCOL_BINARY_VERSION: u16 = 1;
 pub const ARCHITECT_V1_MANIFEST_BYTES: &[u8] = include_bytes!("../../../docs/architect/v1.0.0.md");
 
@@ -420,7 +420,7 @@ pub struct ArchitectVersionManifest {
 }
 ```
 
-Create `crates/criptokey-domain/src/entropy.rs`:
+Create `crates/digitalterrakey-domain/src/entropy.rs`:
 ```rust
 use crate::DomainError;
 use serde::{Deserialize, Serialize};
@@ -542,7 +542,7 @@ pub struct DerivedKeyEnvelope {
 }
 ```
 
-Create `crates/criptokey-domain/src/spatial.rs`:
+Create `crates/digitalterrakey-domain/src/spatial.rs`:
 ```rust
 use crate::{DomainError, SecurityTier, TwoCharFragment};
 use serde::{Deserialize, Serialize};
@@ -635,7 +635,7 @@ pub struct WaveFront {
 }
 ```
 
-Create `crates/criptokey-domain/src/tide.rs`:
+Create `crates/digitalterrakey-domain/src/tide.rs`:
 ```rust
 use crate::{DomainError, TwoCharFragment};
 use serde::{Deserialize, Serialize};
@@ -861,7 +861,7 @@ pub struct GeographicAccountEvent {
 }
 ```
 
-Create `crates/criptokey-domain/src/maritime.rs`:
+Create `crates/digitalterrakey-domain/src/maritime.rs`:
 ```rust
 use crate::TwoCharFragment;
 use serde::{Deserialize, Serialize};
@@ -921,7 +921,7 @@ pub struct LighthouseDropEvent {
 }
 ```
 
-Create `crates/criptokey-domain/src/threat.rs`:
+Create `crates/digitalterrakey-domain/src/threat.rs`:
 ```rust
 use crate::TwoCharFragment;
 use serde::{Deserialize, Serialize};
@@ -1044,7 +1044,7 @@ pub struct IssuedApiKeyResponse {
 }
 ```
 
-Create `crates/criptokey-domain/src/beacon.rs`:
+Create `crates/digitalterrakey-domain/src/beacon.rs`:
 ```rust
 use crate::{
     BioPulseTickEvent, BuoyTickState, EntropyHealth, KrakenAlert, LighthouseDropEvent, WaveFront,
@@ -1098,7 +1098,7 @@ pub struct StreamTickMessage {
 }
 ```
 
-Create `crates/criptokey-domain/src/reef.rs`:
+Create `crates/digitalterrakey-domain/src/reef.rs`:
 ```rust
 use serde::{Deserialize, Serialize};
 
@@ -1211,66 +1211,66 @@ pub struct SignedPlaceBeacon {
 Run:
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo test -p criptokey-domain
-cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
+cargo test -p digitalterrakey-domain
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
 ```
 Expected: All 5 unit tests PASS and `wasm32-unknown-unknown` check succeeds with zero errors.
 
 - [ ] **Step 7: Commit Task 1**
 
 ```bash
-git add -- .gitignore Cargo.toml docs/architect/v1.0.0.md crates/criptokey-domain/Cargo.toml crates/criptokey-domain/src/lib.rs crates/criptokey-domain/src/architect.rs crates/criptokey-domain/src/entropy.rs crates/criptokey-domain/src/spatial.rs crates/criptokey-domain/src/tide.rs crates/criptokey-domain/src/maritime.rs crates/criptokey-domain/src/threat.rs crates/criptokey-domain/src/beacon.rs crates/criptokey-domain/src/reef.rs crates/criptokey-domain/src/error.rs
+git add -- .gitignore Cargo.toml docs/architect/v1.0.0.md crates/digitalterrakey-domain/Cargo.toml crates/digitalterrakey-domain/src/lib.rs crates/digitalterrakey-domain/src/architect.rs crates/digitalterrakey-domain/src/entropy.rs crates/digitalterrakey-domain/src/spatial.rs crates/digitalterrakey-domain/src/tide.rs crates/digitalterrakey-domain/src/maritime.rs crates/digitalterrakey-domain/src/threat.rs crates/digitalterrakey-domain/src/beacon.rs crates/digitalterrakey-domain/src/reef.rs crates/digitalterrakey-domain/src/error.rs
 git commit -m "feat(domain): initialize Rust workspace, ARCHITECT:v1.0.0 manifest, and domain types"
 ```
 
 ---
 
-### Task 2: `criptokey-crypto` Part 1 — 2-Char Fragment Extraction, Domain Hashing, Merkle Proofs & Signed Canonical `PublicPulse`
+### Task 2: `digitalterrakey-crypto` Part 1 — 2-Char Fragment Extraction, Domain Hashing, Merkle Proofs & Signed Canonical `PublicPulse`
 
 **Files:**
-- Modify: `Cargo.toml` (add `"crates/criptokey-crypto"` to `workspace.members`)
-- Create: `crates/criptokey-crypto/Cargo.toml`
-- Create: `crates/criptokey-crypto/src/lib.rs`
-- Create: `crates/criptokey-crypto/src/fragment.rs`
-- Create: `crates/criptokey-crypto/src/merkle.rs`
-- Create: `crates/criptokey-crypto/src/beacon.rs`
+- Modify: `Cargo.toml` (add `"crates/digitalterrakey-crypto"` to `workspace.members`)
+- Create: `crates/digitalterrakey-crypto/Cargo.toml`
+- Create: `crates/digitalterrakey-crypto/src/lib.rs`
+- Create: `crates/digitalterrakey-crypto/src/fragment.rs`
+- Create: `crates/digitalterrakey-crypto/src/merkle.rs`
+- Create: `crates/digitalterrakey-crypto/src/beacon.rs`
 
 **Interfaces:**
-- Consumes: `criptokey_domain::{ARCHITECT_DOMAIN_PREFIX, ARCHITECT_V1_MANIFEST_BYTES, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION, BuoyTickState, EntropyHealth, FaceCheckEventKind, MerkleInclusionProof, MerkleProofStep, PublicPulse, TwoCharFragment}`
+- Consumes: `digitalterrakey_domain::{ARCHITECT_DOMAIN_PREFIX, ARCHITECT_V1_MANIFEST_BYTES, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION, BuoyTickState, EntropyHealth, FaceCheckEventKind, MerkleInclusionProof, MerkleProofStep, PublicPulse, TwoCharFragment}`
 - Produces:
-  - `criptokey_crypto::CryptoError`
-  - `criptokey_crypto::compute_spec_sha256(bytes: &[u8]) -> [u8; 32]` and `architect_v1_spec_sha256_hex() -> String`
-  - `criptokey_crypto::extract_two_char_from_digest(digest: &[u8; 32]) -> TwoCharFragment`
-  - `criptokey_crypto::compute_buoy_root(buoy_id: &str, observed_at_ms: i64, raw_telemetry: &[u8]) -> [u8; 32]`
-  - `criptokey_crypto::compute_tide_event_fragment(source_id: &str, event_bytes: &[u8], fetched_at_ns: u64) -> TwoCharFragment`
-  - `criptokey_crypto::compute_bio_heartbeat_fragment(fish_id: &str, kind: FaceCheckEventKind, identity_tier: IdentityTier, event_hash: &str, occurred_at_ms: i64) -> TwoCharFragment`
-  - `criptokey_crypto::compute_maritime_drop_fragment(lighthouse_id: &str, port_unlocode: &str, drop_kind: MaritimeDropKind, vessel_ref: &str, payload_digest_hex: &str, docked_at_ms: i64) -> TwoCharFragment`
-  - `criptokey_crypto::compute_tide_batch_hash(tide_fragments: &[TwoCharFragment], bio_fragments: &[TwoCharFragment], maritime_fragments: &[TwoCharFragment]) -> [u8; 32]`
-  - `criptokey_crypto::BuoyMerkleTree::from_buoy_states(states: &[BuoyTickState]) -> Self` with `.root() -> [u8; 32]`, `.proof_for_buoy(tick_unix_sec: i64, buoy_id: &str) -> Option<MerkleInclusionProof>`
-  - `criptokey_crypto::verify_merkle_proof(proof: &MerkleInclusionProof) -> bool`
-  - `criptokey_crypto::canonical_pulse_bytes(architect_version: &str, spec_sha256: &[u8; 32], tick_unix_sec: i64, prev_pulse_hash: &[u8; 32], buoys_merkle_root: &[u8; 32], tide_batch_hash: &[u8; 32]) -> Vec<u8>`
-  - `criptokey_crypto::BeaconSigner::from_seed(seed: [u8; 32]) -> Self` with `.public_key_hex() -> String`, `.sign_pulse(...) -> PublicPulse`
-  - `criptokey_crypto::verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<(), CryptoError>`
+  - `digitalterrakey_crypto::CryptoError`
+  - `digitalterrakey_crypto::compute_spec_sha256(bytes: &[u8]) -> [u8; 32]` and `architect_v1_spec_sha256_hex() -> String`
+  - `digitalterrakey_crypto::extract_two_char_from_digest(digest: &[u8; 32]) -> TwoCharFragment`
+  - `digitalterrakey_crypto::compute_buoy_root(buoy_id: &str, observed_at_ms: i64, raw_telemetry: &[u8]) -> [u8; 32]`
+  - `digitalterrakey_crypto::compute_tide_event_fragment(source_id: &str, event_bytes: &[u8], fetched_at_ns: u64) -> TwoCharFragment`
+  - `digitalterrakey_crypto::compute_bio_heartbeat_fragment(fish_id: &str, kind: FaceCheckEventKind, identity_tier: IdentityTier, event_hash: &str, occurred_at_ms: i64) -> TwoCharFragment`
+  - `digitalterrakey_crypto::compute_maritime_drop_fragment(lighthouse_id: &str, port_unlocode: &str, drop_kind: MaritimeDropKind, vessel_ref: &str, payload_digest_hex: &str, docked_at_ms: i64) -> TwoCharFragment`
+  - `digitalterrakey_crypto::compute_tide_batch_hash(tide_fragments: &[TwoCharFragment], bio_fragments: &[TwoCharFragment], maritime_fragments: &[TwoCharFragment]) -> [u8; 32]`
+  - `digitalterrakey_crypto::BuoyMerkleTree::from_buoy_states(states: &[BuoyTickState]) -> Self` with `.root() -> [u8; 32]`, `.proof_for_buoy(tick_unix_sec: i64, buoy_id: &str) -> Option<MerkleInclusionProof>`
+  - `digitalterrakey_crypto::verify_merkle_proof(proof: &MerkleInclusionProof) -> bool`
+  - `digitalterrakey_crypto::canonical_pulse_bytes(architect_version: &str, spec_sha256: &[u8; 32], tick_unix_sec: i64, prev_pulse_hash: &[u8; 32], buoys_merkle_root: &[u8; 32], tide_batch_hash: &[u8; 32]) -> Vec<u8>`
+  - `digitalterrakey_crypto::BeaconSigner::from_seed(seed: [u8; 32]) -> Self` with `.public_key_hex() -> String`, `.sign_pulse(...) -> PublicPulse`
+  - `digitalterrakey_crypto::verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<(), CryptoError>`
 
-- [ ] **Step 1: Add `crates/criptokey-crypto` to root `Cargo.toml` and create `crates/criptokey-crypto/Cargo.toml`**
+- [ ] **Step 1: Add `crates/digitalterrakey-crypto` to root `Cargo.toml` and create `crates/digitalterrakey-crypto/Cargo.toml`**
 
 Modify `Cargo.toml` `members`:
 ```toml
 members = [
-    "crates/criptokey-domain",
-    "crates/criptokey-crypto",
+    "crates/digitalterrakey-domain",
+    "crates/digitalterrakey-crypto",
 ]
 ```
 
-Create `crates/criptokey-crypto/Cargo.toml`:
+Create `crates/digitalterrakey-crypto/Cargo.toml`:
 ```toml
 [package]
-name = "criptokey-crypto"
+name = "digitalterrakey-crypto"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain", default-features = false }
+digitalterrakey-domain = { path = "../digitalterrakey-domain", default-features = false }
 blake3.workspace = true
 sha3.workspace = true
 sha2.workspace = true
@@ -1292,9 +1292,9 @@ thiserror.workspace = true
 getrandom.workspace = true
 ```
 
-- [ ] **Step 2: Write failing tests in `crates/criptokey-crypto/src/lib.rs`**
+- [ ] **Step 2: Write failing tests in `crates/digitalterrakey-crypto/src/lib.rs`**
 
-Create `crates/criptokey-crypto/src/lib.rs`:
+Create `crates/digitalterrakey-crypto/src/lib.rs`:
 ```rust
 pub mod beacon;
 pub mod fragment;
@@ -1325,7 +1325,7 @@ pub enum CryptoError {
 #[cfg(test)]
 mod part1_tests {
     use super::*;
-    use criptokey_domain::*;
+    use digitalterrakey_domain::*;
 
     #[test]
     fn extract_two_char_handles_normal_and_both_fallbacks() {
@@ -1421,14 +1421,14 @@ mod part1_tests {
 
 - [ ] **Step 3: Run tests to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-crypto`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-crypto`
 Expected: FAIL with missing `fragment.rs`, `merkle.rs`, `beacon.rs`.
 
 - [ ] **Step 4: Implement `fragment.rs`, `merkle.rs`, and `beacon.rs`**
 
-Create `crates/criptokey-crypto/src/fragment.rs`:
+Create `crates/digitalterrakey-crypto/src/fragment.rs`:
 ```rust
-use criptokey_domain::{
+use digitalterrakey_domain::{
     FaceCheckEventKind, IdentityTier, KrakenKind, MaritimeDropKind, TwoCharFragment,
     ARCHITECT_DOMAIN_PREFIX, ARCHITECT_V1_MANIFEST_BYTES,
 };
@@ -1614,9 +1614,9 @@ pub fn compute_tide_batch_hash(
 }
 ```
 
-Create `crates/criptokey-crypto/src/merkle.rs`:
+Create `crates/digitalterrakey-crypto/src/merkle.rs`:
 ```rust
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BuoyTickState, MerkleInclusionProof, MerkleProofStep, ARCHITECT_DOMAIN_PREFIX,
 };
 
@@ -1732,10 +1732,10 @@ pub fn verify_merkle_proof(proof: &MerkleInclusionProof) -> bool {
 }
 ```
 
-Create `crates/criptokey-crypto/src/beacon.rs`:
+Create `crates/digitalterrakey-crypto/src/beacon.rs`:
 ```rust
 use crate::{architect_v1_spec_sha256, CryptoError};
-use criptokey_domain::{
+use digitalterrakey_domain::{
     EntropyHealth, PublicPulse, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
@@ -1830,14 +1830,14 @@ impl BeaconSigner {
         place_id: &str,
         name: &str,
         quadkey: u64,
-        presence_state: criptokey_domain::PresenceState,
+        presence_state: digitalterrakey_domain::PresenceState,
         tick_unix_sec: i64,
         pulse_hash: &[u8; 32],
-    ) -> ([u8; 32], criptokey_domain::TwoCharFragment, String) {
+    ) -> ([u8; 32], digitalterrakey_domain::TwoCharFragment, String) {
         let state_tag: &[u8] = match presence_state {
-            criptokey_domain::PresenceState::PhysicalAndDigital => b"physical_and_digital",
-            criptokey_domain::PresenceState::DigitalOnly => b"digital_only",
-            criptokey_domain::PresenceState::PhysicalOnly => b"physical_only",
+            digitalterrakey_domain::PresenceState::PhysicalAndDigital => b"physical_and_digital",
+            digitalterrakey_domain::PresenceState::DigitalOnly => b"digital_only",
+            digitalterrakey_domain::PresenceState::PhysicalOnly => b"physical_only",
         };
         let mut h = Sha3_256::new();
         h.update(format!("{ARCHITECT_DOMAIN_PREFIX}:PLACE_PROBE").as_bytes());
@@ -1932,40 +1932,40 @@ pub fn verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<
 Run:
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo test -p criptokey-crypto
-cargo check --target wasm32-unknown-unknown -p criptokey-crypto
+cargo test -p digitalterrakey-crypto
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
 ```
 Expected: All 3 tests PASS and WASM cross-check succeeds cleanly.
 
 - [ ] **Step 6: Commit Task 2**
 
 ```bash
-git add -- Cargo.toml crates/criptokey-crypto/Cargo.toml crates/criptokey-crypto/src/lib.rs crates/criptokey-crypto/src/fragment.rs crates/criptokey-crypto/src/merkle.rs crates/criptokey-crypto/src/beacon.rs
+git add -- Cargo.toml crates/digitalterrakey-crypto/Cargo.toml crates/digitalterrakey-crypto/src/lib.rs crates/digitalterrakey-crypto/src/fragment.rs crates/digitalterrakey-crypto/src/merkle.rs crates/digitalterrakey-crypto/src/beacon.rs
 git commit -m "feat(crypto): add 2-char extraction, buoy Merkle proofs, and signed canonical pulses"
 ```
 
 ---
 
-### Task 3: `criptokey-crypto` Part 2 — Zoom-Scaled KDF (`T1..T4`), `Argon2id`, Wallet Derivation (`BIP-39`, `SLIP-0010`, `BIP-32`), `ClientEntropy` & Statistical Randomness Suite
+### Task 3: `digitalterrakey-crypto` Part 2 — Zoom-Scaled KDF (`T1..T4`), `Argon2id`, Wallet Derivation (`BIP-39`, `SLIP-0010`, `BIP-32`), `ClientEntropy` & Statistical Randomness Suite
 
 **Files:**
-- Modify: `crates/criptokey-crypto/src/lib.rs` (export `hd` and `kdf`)
-- Create: `crates/criptokey-crypto/src/hd.rs`
-- Create: `crates/criptokey-crypto/src/kdf.rs`
-- Create: `crates/criptokey-crypto/tests/statistical.rs`
+- Modify: `crates/digitalterrakey-crypto/src/lib.rs` (export `hd` and `kdf`)
+- Create: `crates/digitalterrakey-crypto/src/hd.rs`
+- Create: `crates/digitalterrakey-crypto/src/kdf.rs`
+- Create: `crates/digitalterrakey-crypto/tests/statistical.rs`
 
 **Interfaces:**
-- Consumes: `criptokey_domain::{DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, TwoCharFragment, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION}`, `criptokey_crypto::{architect_v1_spec_sha256_hex, CryptoError}`
+- Consumes: `digitalterrakey_domain::{DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, TwoCharFragment, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION}`, `digitalterrakey_crypto::{architect_v1_spec_sha256_hex, CryptoError}`
 - Produces:
-  - `criptokey_crypto::SecretBytes` (`ZeroizeOnDrop` wrapper around `Vec<u8>`)
-  - `criptokey_crypto::compute_client_entropy(micro_trace: &[u8], client_rng_32: &[u8; 32]) -> [u8; 32]`
-  - `criptokey_crypto::derive_slip0010_ed25519(seed: &[u8], path: &str) -> Result<([u8; 32], [u8; 32]), CryptoError>` (returns `(private_seed, public_key)`)
-  - `criptokey_crypto::derive_bip32_secp256k1(seed: &[u8], path: &str) -> Result<([u8; 32], [u8; 33]), CryptoError>` (returns `(private_key, compressed_public_key)`)
-  - `criptokey_crypto::KeyDerivationRequest<'a>` and `criptokey_crypto::derive_key_material(req: KeyDerivationRequest<'_>, rng: &mut (impl rand_core::CryptoRng + rand_core::RngCore)) -> Result<DerivedKeyEnvelope, CryptoError>`
+  - `digitalterrakey_crypto::SecretBytes` (`ZeroizeOnDrop` wrapper around `Vec<u8>`)
+  - `digitalterrakey_crypto::compute_client_entropy(micro_trace: &[u8], client_rng_32: &[u8; 32]) -> [u8; 32]`
+  - `digitalterrakey_crypto::derive_slip0010_ed25519(seed: &[u8], path: &str) -> Result<([u8; 32], [u8; 32]), CryptoError>` (returns `(private_seed, public_key)`)
+  - `digitalterrakey_crypto::derive_bip32_secp256k1(seed: &[u8], path: &str) -> Result<([u8; 32], [u8; 33]), CryptoError>` (returns `(private_key, compressed_public_key)`)
+  - `digitalterrakey_crypto::KeyDerivationRequest<'a>` and `digitalterrakey_crypto::derive_key_material(req: KeyDerivationRequest<'_>, rng: &mut (impl rand_core::CryptoRng + rand_core::RngCore)) -> Result<DerivedKeyEnvelope, CryptoError>`
 
-- [ ] **Step 1: Add `pub mod hd; pub mod kdf;` to `crates/criptokey-crypto/src/lib.rs` and create `crates/criptokey-crypto/tests/statistical.rs` as failing tests**
+- [ ] **Step 1: Add `pub mod hd; pub mod kdf;` to `crates/digitalterrakey-crypto/src/lib.rs` and create `crates/digitalterrakey-crypto/tests/statistical.rs` as failing tests**
 
-Modify `crates/criptokey-crypto/src/lib.rs` top lines:
+Modify `crates/digitalterrakey-crypto/src/lib.rs` top lines:
 ```rust
 pub mod beacon;
 pub mod fragment;
@@ -1980,10 +1980,10 @@ pub use kdf::*;
 pub use merkle::*;
 ```
 
-Create `crates/criptokey-crypto/tests/statistical.rs`:
+Create `crates/digitalterrakey-crypto/tests/statistical.rs`:
 ```rust
-use criptokey_crypto::*;
-use criptokey_domain::*;
+use digitalterrakey_crypto::*;
+use digitalterrakey_domain::*;
 use rand_core::OsRng;
 
 #[test]
@@ -2138,12 +2138,12 @@ fn statistical_randomness_ten_thousand_keys_pass_uniformity_and_entropy() {
 
 - [ ] **Step 2: Run test to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-crypto --test statistical`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-crypto --test statistical`
 Expected: FAIL with missing `hd.rs` and `kdf.rs`.
 
-- [ ] **Step 3: Implement `crates/criptokey-crypto/src/hd.rs` and `crates/criptokey-crypto/src/kdf.rs`**
+- [ ] **Step 3: Implement `crates/digitalterrakey-crypto/src/hd.rs` and `crates/digitalterrakey-crypto/src/kdf.rs`**
 
-Create `crates/criptokey-crypto/src/hd.rs`:
+Create `crates/digitalterrakey-crypto/src/hd.rs`:
 ```rust
 use crate::CryptoError;
 use ed25519_dalek::SigningKey;
@@ -2281,7 +2281,7 @@ pub fn derive_bip32_secp256k1(seed: &[u8], path: &str) -> Result<([u8; 32], [u8;
 }
 ```
 
-Create `crates/criptokey-crypto/src/kdf.rs`:
+Create `crates/digitalterrakey-crypto/src/kdf.rs`:
 ```rust
 use crate::{
     architect_v1_spec_sha256_hex, derive_bip32_secp256k1, derive_slip0010_ed25519, CryptoError,
@@ -2290,7 +2290,7 @@ use argon2::{Algorithm, Argon2, Params, Version};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use bip39::{Language, Mnemonic};
-use criptokey_domain::{
+use digitalterrakey_domain::{
     DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, TwoCharFragment,
     ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION,
 };
@@ -2561,36 +2561,36 @@ pub fn derive_key_material(
 Run:
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo test -p criptokey-crypto --release
-cargo check --target wasm32-unknown-unknown -p criptokey-crypto
+cargo test -p digitalterrakey-crypto --release
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
 ```
 Expected: All unit + official SLIP-0010/BIP-32 + 10,000-sample statistical tests PASS, and `wasm32-unknown-unknown` compiles cleanly.
 
 - [ ] **Step 5: Commit Task 3**
 
 ```bash
-git add -- crates/criptokey-crypto/src/lib.rs crates/criptokey-crypto/src/hd.rs crates/criptokey-crypto/src/kdf.rs crates/criptokey-crypto/tests/statistical.rs
+git add -- crates/digitalterrakey-crypto/src/lib.rs crates/digitalterrakey-crypto/src/hd.rs crates/digitalterrakey-crypto/src/kdf.rs crates/digitalterrakey-crypto/tests/statistical.rs
 git commit -m "feat(crypto): add zoom-scaled KDF tiers, Argon2id, BIP-39/BIP-32/SLIP-0010, and statistical tests"
 ```
 
 ---
 
-### Task 4: `criptokey-wave` — `Quadkey` (`z=0..=30`), Expanding `1 Hz` Geodesic Waves, `60 s` Tide Buffer, `EntropyHealth` & `sample_field`
+### Task 4: `digitalterrakey-wave` — `Quadkey` (`z=0..=30`), Expanding `1 Hz` Geodesic Waves, `60 s` Tide Buffer, `EntropyHealth` & `sample_field`
 
 **Files:**
-- Modify: `Cargo.toml` (add `"crates/criptokey-wave"` to `workspace.members`)
-- Create: `crates/criptokey-wave/Cargo.toml`
-- Create: `crates/criptokey-wave/src/lib.rs`
-- Create: `crates/criptokey-wave/src/geo.rs`
-- Create: `crates/criptokey-wave/src/engine.rs`
+- Modify: `Cargo.toml` (add `"crates/digitalterrakey-wave"` to `workspace.members`)
+- Create: `crates/digitalterrakey-wave/Cargo.toml`
+- Create: `crates/digitalterrakey-wave/src/lib.rs`
+- Create: `crates/digitalterrakey-wave/src/geo.rs`
+- Create: `crates/digitalterrakey-wave/src/engine.rs`
 
 **Interfaces:**
-- Consumes: `criptokey_domain::{BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront, ARCHITECT_DOMAIN_PREFIX}`, `criptokey_crypto::{compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest}`
+- Consumes: `digitalterrakey_domain::{BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront, ARCHITECT_DOMAIN_PREFIX}`, `digitalterrakey_crypto::{compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest}`
 - Produces:
-  - `criptokey_wave::encode_quadkey(lat: f64, lon: f64, zoom: f64) -> u64`
-  - `criptokey_wave::haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64`
-  - `criptokey_wave::TickOutput { pub tick_unix_sec: i64, pub buoys: Vec<BuoyTickState>, pub active_waves: Vec<WaveFront>, pub bio_events: Vec<BioPulseTickEvent>, pub maritime_events: Vec<LighthouseDropEvent>, pub tide_batch_hash: [u8; 32], pub tide_count: u32, pub bio_count: u32, pub maritime_count: u32, pub health_status: EntropyHealth }`
-  - `criptokey_wave::WaveEngine::new(buoys: Vec<BuoyOrigin>) -> Self` with:
+  - `digitalterrakey_wave::encode_quadkey(lat: f64, lon: f64, zoom: f64) -> u64`
+  - `digitalterrakey_wave::haversine_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64`
+  - `digitalterrakey_wave::TickOutput { pub tick_unix_sec: i64, pub buoys: Vec<BuoyTickState>, pub active_waves: Vec<WaveFront>, pub bio_events: Vec<BioPulseTickEvent>, pub maritime_events: Vec<LighthouseDropEvent>, pub tide_batch_hash: [u8; 32], pub tide_count: u32, pub bio_count: u32, pub maritime_count: u32, pub health_status: EntropyHealth }`
+  - `digitalterrakey_wave::WaveEngine::new(buoys: Vec<BuoyOrigin>) -> Self` with:
     - `.upsert_buoy_telemetry(&mut self, telemetry: BuoyTelemetry)`
     - `.push_tide_event(&mut self, event: TideEvent)`
     - `.push_bio_event(&mut self, event: BioPulseTickEvent)`
@@ -2602,27 +2602,27 @@ git commit -m "feat(crypto): add zoom-scaled KDF tiers, Argon2id, BIP-39/BIP-32/
     - `.buoy_states(&self) -> Vec<BuoyTickState>`
     - `.buoy_fragment(&self, buoy_id: &str) -> Option<TwoCharFragment>`
 
-- [ ] **Step 1: Add `crates/criptokey-wave` to root `Cargo.toml` and create `crates/criptokey-wave/Cargo.toml`**
+- [ ] **Step 1: Add `crates/digitalterrakey-wave` to root `Cargo.toml` and create `crates/digitalterrakey-wave/Cargo.toml`**
 
 Modify `Cargo.toml` `members`:
 ```toml
 members = [
-    "crates/criptokey-domain",
-    "crates/criptokey-crypto",
-    "crates/criptokey-wave",
+    "crates/digitalterrakey-domain",
+    "crates/digitalterrakey-crypto",
+    "crates/digitalterrakey-wave",
 ]
 ```
 
-Create `crates/criptokey-wave/Cargo.toml`:
+Create `crates/digitalterrakey-wave/Cargo.toml`:
 ```toml
 [package]
-name = "criptokey-wave"
+name = "digitalterrakey-wave"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain", default-features = false }
-criptokey-crypto = { path = "../criptokey-crypto" }
+digitalterrakey-domain = { path = "../digitalterrakey-domain", default-features = false }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
 blake3.workspace = true
 hex.workspace = true
 sha3.workspace = true
@@ -2631,9 +2631,9 @@ sha3.workspace = true
 getrandom.workspace = true
 ```
 
-- [ ] **Step 2: Write failing tests in `crates/criptokey-wave/src/lib.rs`**
+- [ ] **Step 2: Write failing tests in `crates/digitalterrakey-wave/src/lib.rs`**
 
-Create `crates/criptokey-wave/src/lib.rs`:
+Create `crates/digitalterrakey-wave/src/lib.rs`:
 ```rust
 pub mod engine;
 pub mod geo;
@@ -2644,7 +2644,7 @@ pub use geo::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use criptokey_domain::*;
+    use digitalterrakey_domain::*;
 
     fn sample_buoys() -> Vec<BuoyOrigin> {
         vec![
@@ -2716,12 +2716,12 @@ mod tests {
 
 - [ ] **Step 3: Run test to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-wave`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-wave`
 Expected: FAIL with missing `geo.rs` and `engine.rs`.
 
-- [ ] **Step 4: Implement `crates/criptokey-wave/src/geo.rs` and `crates/criptokey-wave/src/engine.rs`**
+- [ ] **Step 4: Implement `crates/digitalterrakey-wave/src/geo.rs` and `crates/digitalterrakey-wave/src/engine.rs`**
 
-Create `crates/criptokey-wave/src/geo.rs`:
+Create `crates/digitalterrakey-wave/src/geo.rs`:
 ```rust
 const EARTH_RADIUS_KM: f64 = 6371.0088;
 
@@ -2762,13 +2762,13 @@ pub fn encode_quadkey(lat: f64, lon: f64, zoom: f64) -> u64 {
 }
 ```
 
-Create `crates/criptokey-wave/src/engine.rs`:
+Create `crates/digitalterrakey-wave/src/engine.rs`:
 ```rust
 use crate::{encode_quadkey, haversine_km};
-use criptokey_crypto::{
+use digitalterrakey_crypto::{
     compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest,
 };
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, KrakenAlert,
     LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
     ARCHITECT_DOMAIN_PREFIX,
@@ -3155,64 +3155,64 @@ impl WaveEngine {
 Run:
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo test -p criptokey-wave
-cargo check --target wasm32-unknown-unknown -p criptokey-wave
+cargo test -p digitalterrakey-wave
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
 ```
 Expected: All tests PASS and `wasm32-unknown-unknown` compiles cleanly.
 
 - [ ] **Step 6: Commit Task 4**
 
 ```bash
-git add -- Cargo.toml crates/criptokey-wave/Cargo.toml crates/criptokey-wave/src/lib.rs crates/criptokey-wave/src/geo.rs crates/criptokey-wave/src/engine.rs
+git add -- Cargo.toml crates/digitalterrakey-wave/Cargo.toml crates/digitalterrakey-wave/src/lib.rs crates/digitalterrakey-wave/src/geo.rs crates/digitalterrakey-wave/src/engine.rs
 git commit -m "feat(wave): add 1Hz expanding geodesic wave engine, z=30 quadkey, and entropy health evaluator"
 ```
 
 ---
 
-### Task 5: `criptokey-ingestors` Part 1 — Circuit Breaker & Physical Buoy Connectors (NOAA NDBC/BuoyCAM, NOAA CO-OPS, Open-Meteo, USGS)
+### Task 5: `digitalterrakey-ingestors` Part 1 — Circuit Breaker & Physical Buoy Connectors (NOAA NDBC/BuoyCAM, NOAA CO-OPS, Open-Meteo, USGS)
 
 **Files:**
-- Modify: `Cargo.toml` (add `"crates/criptokey-ingestors"` to `workspace.members`)
-- Create: `crates/criptokey-ingestors/Cargo.toml`
-- Create: `crates/criptokey-ingestors/src/lib.rs`
-- Create: `crates/criptokey-ingestors/src/circuit.rs`
-- Create: `crates/criptokey-ingestors/src/buoys.rs`
+- Modify: `Cargo.toml` (add `"crates/digitalterrakey-ingestors"` to `workspace.members`)
+- Create: `crates/digitalterrakey-ingestors/Cargo.toml`
+- Create: `crates/digitalterrakey-ingestors/src/lib.rs`
+- Create: `crates/digitalterrakey-ingestors/src/circuit.rs`
+- Create: `crates/digitalterrakey-ingestors/src/buoys.rs`
 
 **Interfaces:**
-- Consumes: `criptokey_domain::{BuoyOrigin, BuoySourceKind, BuoyTelemetry, TideEvent, BioPulseTickEvent}`, `criptokey_crypto::{compute_tide_event_fragment, compute_bio_heartbeat_fragment}`
+- Consumes: `digitalterrakey_domain::{BuoyOrigin, BuoySourceKind, BuoyTelemetry, TideEvent, BioPulseTickEvent}`, `digitalterrakey_crypto::{compute_tide_event_fragment, compute_bio_heartbeat_fragment}`
 - Produces:
-  - `criptokey_ingestors::IngestMessage` (`Buoy(BuoyTelemetry)`, `Tide(TideEvent)`, `Bio(BioPulseTickEvent)`, `Maritime(LighthouseDropEvent)`)
-  - `criptokey_ingestors::ConnectorStatus` (`Healthy`, `Degraded`, `CircuitOpen`)
-  - `criptokey_ingestors::CircuitBreaker::new(max_failures: u32, cooldown_secs: u64)` with `.allow_request(now_sec: u64) -> bool`, `.record_success()`, `.record_failure(now_sec: u64)`, `.status() -> ConnectorStatus`, `.backoff_secs() -> u64`
-  - `criptokey_ingestors::seed_default_buoys() -> Vec<BuoyOrigin>`
-  - `criptokey_ingestors::parse_ndbc_realtime(buoy_id: &str, body: &str, observed_at_ms: i64) -> Option<BuoyTelemetry>`
-  - `criptokey_ingestors::fetch_ndbc_buoy(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
-  - `criptokey_ingestors::fetch_coops_tide(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
-  - `criptokey_ingestors::fetch_open_meteo(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
-  - `criptokey_ingestors::fetch_usgs_seismic(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
+  - `digitalterrakey_ingestors::IngestMessage` (`Buoy(BuoyTelemetry)`, `Tide(TideEvent)`, `Bio(BioPulseTickEvent)`, `Maritime(LighthouseDropEvent)`)
+  - `digitalterrakey_ingestors::ConnectorStatus` (`Healthy`, `Degraded`, `CircuitOpen`)
+  - `digitalterrakey_ingestors::CircuitBreaker::new(max_failures: u32, cooldown_secs: u64)` with `.allow_request(now_sec: u64) -> bool`, `.record_success()`, `.record_failure(now_sec: u64)`, `.status() -> ConnectorStatus`, `.backoff_secs() -> u64`
+  - `digitalterrakey_ingestors::seed_default_buoys() -> Vec<BuoyOrigin>`
+  - `digitalterrakey_ingestors::parse_ndbc_realtime(buoy_id: &str, body: &str, observed_at_ms: i64) -> Option<BuoyTelemetry>`
+  - `digitalterrakey_ingestors::fetch_ndbc_buoy(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
+  - `digitalterrakey_ingestors::fetch_coops_tide(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
+  - `digitalterrakey_ingestors::fetch_open_meteo(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
+  - `digitalterrakey_ingestors::fetch_usgs_seismic(client: &reqwest::Client, url: &str, buoy_id: &str) -> Result<BuoyTelemetry, String>`
 
-- [ ] **Step 1: Add `crates/criptokey-ingestors` to root `Cargo.toml` and create `crates/criptokey-ingestors/Cargo.toml`**
+- [ ] **Step 1: Add `crates/digitalterrakey-ingestors` to root `Cargo.toml` and create `crates/digitalterrakey-ingestors/Cargo.toml`**
 
 Modify `Cargo.toml` `members`:
 ```toml
 members = [
-    "crates/criptokey-domain",
-    "crates/criptokey-crypto",
-    "crates/criptokey-wave",
-    "crates/criptokey-ingestors",
+    "crates/digitalterrakey-domain",
+    "crates/digitalterrakey-crypto",
+    "crates/digitalterrakey-wave",
+    "crates/digitalterrakey-ingestors",
 ]
 ```
 
-Create `crates/criptokey-ingestors/Cargo.toml`:
+Create `crates/digitalterrakey-ingestors/Cargo.toml`:
 ```toml
 [package]
-name = "criptokey-ingestors"
+name = "digitalterrakey-ingestors"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain", default-features = false }
-criptokey-crypto = { path = "../criptokey-crypto" }
+digitalterrakey-domain = { path = "../digitalterrakey-domain", default-features = false }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
 tokio.workspace = true
 reqwest.workspace = true
 serde.workspace = true
@@ -3228,9 +3228,9 @@ thiserror.workspace = true
 wiremock.workspace = true
 ```
 
-- [ ] **Step 2: Create `crates/criptokey-ingestors/src/lib.rs` with failing unit + `wiremock` tests**
+- [ ] **Step 2: Create `crates/digitalterrakey-ingestors/src/lib.rs` with failing unit + `wiremock` tests**
 
-Create `crates/criptokey-ingestors/src/lib.rs`:
+Create `crates/digitalterrakey-ingestors/src/lib.rs`:
 ```rust
 pub mod buoys;
 pub mod circuit;
@@ -3238,7 +3238,7 @@ pub mod circuit;
 pub use buoys::*;
 pub use circuit::*;
 
-use criptokey_domain::{
+use digitalterrakey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, KrakenAlert,
     LighthouseDropEvent, PingCurrent, TideEvent,
 };
@@ -3328,12 +3328,12 @@ mod part1_tests {
 
 - [ ] **Step 3: Run tests to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-ingestors`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-ingestors`
 Expected: FAIL with missing `circuit.rs` and `buoys.rs`.
 
-- [ ] **Step 4: Implement `crates/criptokey-ingestors/src/circuit.rs` and `crates/criptokey-ingestors/src/buoys.rs`**
+- [ ] **Step 4: Implement `crates/digitalterrakey-ingestors/src/circuit.rs` and `crates/digitalterrakey-ingestors/src/buoys.rs`**
 
-Create `crates/criptokey-ingestors/src/circuit.rs`:
+Create `crates/digitalterrakey-ingestors/src/circuit.rs`:
 ```rust
 use serde::{Deserialize, Serialize};
 
@@ -3399,9 +3399,9 @@ impl CircuitBreaker {
 }
 ```
 
-Create `crates/criptokey-ingestors/src/buoys.rs`:
+Create `crates/digitalterrakey-ingestors/src/buoys.rs`:
 ```rust
-use criptokey_domain::BuoyTelemetry;
+use digitalterrakey_domain::BuoyTelemetry;
 use serde_json::Value;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -3559,41 +3559,41 @@ pub async fn fetch_usgs_seismic(
 
 - [ ] **Step 5: Run tests**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-ingestors`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-ingestors`
 Expected: Both tests PASS without internet access.
 
 - [ ] **Step 6: Commit Task 5**
 
 ```bash
-git add -- Cargo.toml crates/criptokey-ingestors/Cargo.toml crates/criptokey-ingestors/src/lib.rs crates/criptokey-ingestors/src/circuit.rs crates/criptokey-ingestors/src/buoys.rs
+git add -- Cargo.toml crates/digitalterrakey-ingestors/Cargo.toml crates/digitalterrakey-ingestors/src/lib.rs crates/digitalterrakey-ingestors/src/circuit.rs crates/digitalterrakey-ingestors/src/buoys.rs
 git commit -m "feat(ingestors): add circuit breaker and physical buoy connectors with mocked tests"
 ```
 
 ---
 
-### Task 6: `criptokey-ingestors` Part 2 — Digital Tide Connectors (GDELT, Wikimedia SSE, RSS/Atom), Maritime AIS Lighthouses & FaceCheck HMAC-SHA256 Anti-Replay Privacy Verifier
+### Task 6: `digitalterrakey-ingestors` Part 2 — Digital Tide Connectors (GDELT, Wikimedia SSE, RSS/Atom), Maritime AIS Lighthouses & FaceCheck HMAC-SHA256 Anti-Replay Privacy Verifier
 
 **Files:**
-- Modify: `crates/criptokey-ingestors/src/lib.rs` (export `tide`, `maritime`, `facecheck`, and `spawn_live_ingestors`)
-- Create: `crates/criptokey-ingestors/src/tide.rs`
-- Create: `crates/criptokey-ingestors/src/maritime.rs`
-- Create: `crates/criptokey-ingestors/src/facecheck.rs`
+- Modify: `crates/digitalterrakey-ingestors/src/lib.rs` (export `tide`, `maritime`, `facecheck`, and `spawn_live_ingestors`)
+- Create: `crates/digitalterrakey-ingestors/src/tide.rs`
+- Create: `crates/digitalterrakey-ingestors/src/maritime.rs`
+- Create: `crates/digitalterrakey-ingestors/src/facecheck.rs`
 
 **Interfaces:**
-- Consumes: `criptokey_domain::{BioPulseTickEvent, FaceCheckPulse, IdentityTier, Lighthouse, LighthouseDropEvent, MaritimeDropKind, TideEvent, TideSourceKind, TwoCharFragment}`, `criptokey_crypto::{compute_bio_heartbeat_fragment, compute_maritime_drop_fragment, compute_tide_event_fragment}`, `criptokey_ingestors::{CircuitBreaker, IngestMessage}`
+- Consumes: `digitalterrakey_domain::{BioPulseTickEvent, FaceCheckPulse, IdentityTier, Lighthouse, LighthouseDropEvent, MaritimeDropKind, TideEvent, TideSourceKind, TwoCharFragment}`, `digitalterrakey_crypto::{compute_bio_heartbeat_fragment, compute_maritime_drop_fragment, compute_tide_event_fragment}`, `digitalterrakey_ingestors::{CircuitBreaker, IngestMessage}`
 - Produces:
-  - `criptokey_ingestors::fetch_gdelt_tide(client: &reqwest::Client, url: &str) -> Result<Vec<TideEvent>, String>`
-  - `criptokey_ingestors::parse_wikimedia_sse_chunk(chunk: &str) -> Vec<TideEvent>`
-  - `criptokey_ingestors::parse_rss_items(source_id: &str, xml: &str) -> Vec<TideEvent>`
-  - `criptokey_ingestors::seed_default_lighthouses() -> Vec<Lighthouse>`
-  - `criptokey_ingestors::fetch_digitraffic_ais(client: &reqwest::Client, url: &str, lighthouses: &[Lighthouse]) -> Result<Vec<LighthouseDropEvent>, String>`
-  - `criptokey_ingestors::FaceCheckRejectReason` (`InvalidSignature`, `ReplayDetected`, `PrivacyViolation`)
-  - `criptokey_ingestors::FaceCheckVerifier::new(secrets: std::collections::HashMap<String, String>) -> Self` with `.verify_and_extract(&mut self, key_id: &str, timestamp_sec: i64, signature_hex: &str, raw_body: &[u8], now_sec: i64) -> Result<BioPulseTickEvent, FaceCheckRejectReason>`
-  - `criptokey_ingestors::spawn_live_ingestors(tx: tokio::sync::mpsc::Sender<IngestMessage>) -> Vec<tokio::task::JoinHandle<()>>`
+  - `digitalterrakey_ingestors::fetch_gdelt_tide(client: &reqwest::Client, url: &str) -> Result<Vec<TideEvent>, String>`
+  - `digitalterrakey_ingestors::parse_wikimedia_sse_chunk(chunk: &str) -> Vec<TideEvent>`
+  - `digitalterrakey_ingestors::parse_rss_items(source_id: &str, xml: &str) -> Vec<TideEvent>`
+  - `digitalterrakey_ingestors::seed_default_lighthouses() -> Vec<Lighthouse>`
+  - `digitalterrakey_ingestors::fetch_digitraffic_ais(client: &reqwest::Client, url: &str, lighthouses: &[Lighthouse]) -> Result<Vec<LighthouseDropEvent>, String>`
+  - `digitalterrakey_ingestors::FaceCheckRejectReason` (`InvalidSignature`, `ReplayDetected`, `PrivacyViolation`)
+  - `digitalterrakey_ingestors::FaceCheckVerifier::new(secrets: std::collections::HashMap<String, String>) -> Self` with `.verify_and_extract(&mut self, key_id: &str, timestamp_sec: i64, signature_hex: &str, raw_body: &[u8], now_sec: i64) -> Result<BioPulseTickEvent, FaceCheckRejectReason>`
+  - `digitalterrakey_ingestors::spawn_live_ingestors(tx: tokio::sync::mpsc::Sender<IngestMessage>) -> Vec<tokio::task::JoinHandle<()>>`
 
-- [ ] **Step 1: Add `pub mod tide; pub mod maritime; pub mod facecheck;` and failing tests to `crates/criptokey-ingestors/src/lib.rs`**
+- [ ] **Step 1: Add `pub mod tide; pub mod maritime; pub mod facecheck;` and failing tests to `crates/digitalterrakey-ingestors/src/lib.rs`**
 
-Update `crates/criptokey-ingestors/src/lib.rs` to export `tide`, `maritime` & `facecheck` and add tests:
+Update `crates/digitalterrakey-ingestors/src/lib.rs` to export `tide`, `maritime` & `facecheck` and add tests:
 ```rust
 pub mod buoys;
 pub mod circuit;
@@ -3607,7 +3607,7 @@ pub use facecheck::*;
 pub use maritime::*;
 pub use tide::*;
 ```
-Append test module to `crates/criptokey-ingestors/src/lib.rs`:
+Append test module to `crates/digitalterrakey-ingestors/src/lib.rs`:
 ```rust
 #[cfg(test)]
 mod part2_tests {
@@ -3638,7 +3638,7 @@ mod part2_tests {
 
         let bio = verifier.verify_and_extract("fc-prod-1", now, &sig, body, now).unwrap();
         assert_eq!(bio.fragment.as_str().len(), 2);
-        assert_eq!(bio.identity_tier, criptokey_domain::IdentityTier::KycIdVerified);
+        assert_eq!(bio.identity_tier, digitalterrakey_domain::IdentityTier::KycIdVerified);
 
         // Replay same event_hash -> ReplayDetected
         assert_eq!(
@@ -3705,15 +3705,15 @@ mod part2_tests {
 
 - [ ] **Step 2: Run test to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-ingestors`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-ingestors`
 Expected: FAIL with missing `facecheck.rs` and `tide.rs`.
 
-- [ ] **Step 3: Implement `crates/criptokey-ingestors/src/facecheck.rs`, `crates/criptokey-ingestors/src/tide.rs`, and `spawn_live_ingestors`**
+- [ ] **Step 3: Implement `crates/digitalterrakey-ingestors/src/facecheck.rs`, `crates/digitalterrakey-ingestors/src/tide.rs`, and `spawn_live_ingestors`**
 
-Create `crates/criptokey-ingestors/src/facecheck.rs`:
+Create `crates/digitalterrakey-ingestors/src/facecheck.rs`:
 ```rust
-use criptokey_crypto::compute_bio_heartbeat_fragment;
-use criptokey_domain::{BioPulseTickEvent, FaceCheckPulse};
+use digitalterrakey_crypto::compute_bio_heartbeat_fragment;
+use digitalterrakey_domain::{BioPulseTickEvent, FaceCheckPulse};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use std::collections::{HashMap, VecDeque};
@@ -3822,10 +3822,10 @@ impl FaceCheckVerifier {
 }
 ```
 
-Create `crates/criptokey-ingestors/src/maritime.rs`:
+Create `crates/digitalterrakey-ingestors/src/maritime.rs`:
 ```rust
-use criptokey_crypto::compute_maritime_drop_fragment;
-use criptokey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, PingCurrent, TwoCharFragment};
+use digitalterrakey_crypto::compute_maritime_drop_fragment;
+use digitalterrakey_domain::{Lighthouse, LighthouseDropEvent, MaritimeDropKind, PingCurrent, TwoCharFragment};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -3880,7 +3880,7 @@ pub async fn probe_http_ping_current(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
-    let fragment = criptokey_crypto::compute_ping_current_fragment(
+    let fragment = digitalterrakey_crypto::compute_ping_current_fragment(
         target_id,
         org_group,
         rtt_ms,
@@ -3963,11 +3963,11 @@ pub async fn fetch_digitraffic_ais(
 }
 ```
 
-Create `crates/criptokey-ingestors/src/tide.rs`:
+Create `crates/digitalterrakey-ingestors/src/tide.rs`:
 ```rust
 use crate::{fetch_coops_tide, fetch_ndbc_buoy, fetch_open_meteo, fetch_usgs_seismic, CircuitBreaker, IngestMessage};
-use criptokey_crypto::compute_tide_event_fragment;
-use criptokey_domain::{TideEvent, TideSourceKind};
+use digitalterrakey_crypto::compute_tide_event_fragment;
+use digitalterrakey_domain::{TideEvent, TideSourceKind};
 use serde_json::Value;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Sender;
@@ -4057,7 +4057,7 @@ pub fn parse_rss_items(source_id: &str, xml: &str) -> Vec<TideEvent> {
 pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
-        .user_agent("CRIPTOKEY-Core/1.0.0")
+        .user_agent("DigitalTerraKey-Core/1.0.0")
         .build()
         .expect("http client");
 
@@ -4178,32 +4178,32 @@ pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
 
 - [ ] **Step 4: Run tests**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-ingestors`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-ingestors`
 Expected: All unit + mocked HTTP + FaceCheck security tests PASS.
 
 - [ ] **Step 5: Commit Task 6**
 
 ```bash
-git add -- crates/criptokey-ingestors/src/lib.rs crates/criptokey-ingestors/src/tide.rs crates/criptokey-ingestors/src/maritime.rs crates/criptokey-ingestors/src/facecheck.rs
+git add -- crates/digitalterrakey-ingestors/src/lib.rs crates/digitalterrakey-ingestors/src/tide.rs crates/digitalterrakey-ingestors/src/maritime.rs crates/digitalterrakey-ingestors/src/facecheck.rs
 git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and FaceCheck verifier"
 ```
 
 ---
 
-### Task 7: `criptokey-server` Part 1 — SQLite WAL Storage (14 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
+### Task 7: `digitalterrakey-server` Part 1 — SQLite WAL Storage (14 Public Tables), `AppState`, Ephemeral Forge Store & `1 Hz` Tick Orchestrator
 
 **Files:**
-- Modify: `Cargo.toml` (add `"crates/criptokey-server"` to `workspace.members`)
-- Create: `crates/criptokey-server/Cargo.toml`
-- Create: `crates/criptokey-server/src/storage.rs`
-- Create: `crates/criptokey-server/src/state.rs`
-- Create: `crates/criptokey-server/src/ticker.rs`
-- Create: `crates/criptokey-server/src/lib.rs` (minimal export shell for Task 7 tests; extended in Task 8)
+- Modify: `Cargo.toml` (add `"crates/digitalterrakey-server"` to `workspace.members`)
+- Create: `crates/digitalterrakey-server/Cargo.toml`
+- Create: `crates/digitalterrakey-server/src/storage.rs`
+- Create: `crates/digitalterrakey-server/src/state.rs`
+- Create: `crates/digitalterrakey-server/src/ticker.rs`
+- Create: `crates/digitalterrakey-server/src/lib.rs` (minimal export shell for Task 7 tests; extended in Task 8)
 
 **Interfaces:**
-- Consumes: `criptokey_domain::*`, `criptokey_crypto::*`, `criptokey_wave::*`, `criptokey_ingestors::*`
+- Consumes: `digitalterrakey_domain::*`, `digitalterrakey_crypto::*`, `digitalterrakey_wave::*`, `digitalterrakey_ingestors::*`
 - Produces:
-  - `criptokey_server::storage::PublicStore::open(path: &str) -> Result<Self, rusqlite::Error>` with:
+  - `digitalterrakey_server::storage::PublicStore::open(path: &str) -> Result<Self, rusqlite::Error>` with:
     - `.upsert_architect_version(&self, m: &ArchitectVersionManifest) -> rusqlite::Result<()>`
     - `.list_architect_versions(&self) -> rusqlite::Result<Vec<ArchitectVersionManifest>>`
     - `.upsert_buoy(&self, b: &BuoyTickState) -> rusqlite::Result<()>`
@@ -4223,34 +4223,34 @@ git commit -m "feat(ingestors): add digital tide, maritime AIS lighthouses, and 
     - `.upsert_fish_birth_or_heartbeat(&self, bio: &BioPulseTickEvent) -> rusqlite::Result<()>`
     - `.apply_fish_consumption(&self, bio: &BioPulseTickEvent, tick_unix_sec: i64, pulse_hash: &str) -> rusqlite::Result<Option<ConsumedFishRecord>>`
     - `.get_fish_profile(&self, fish_id: &str, window: FishDietWindow, now_ms: i64, from_ms: Option<i64>, to_ms: Option<i64>) -> rusqlite::Result<Option<FishProfile>>`
-  - `criptokey_server::state::{AppConfig, AppState, ForgeSession, ForgePick}`
-  - `criptokey_server::ticker::{run_single_tick, spawn_tick_loop}`
+  - `digitalterrakey_server::state::{AppConfig, AppState, ForgeSession, ForgePick}`
+  - `digitalterrakey_server::ticker::{run_single_tick, spawn_tick_loop}`
 
-- [ ] **Step 1: Add `crates/criptokey-server` to root `Cargo.toml` and create `crates/criptokey-server/Cargo.toml`**
+- [ ] **Step 1: Add `crates/digitalterrakey-server` to root `Cargo.toml` and create `crates/digitalterrakey-server/Cargo.toml`**
 
 Modify `Cargo.toml` `members`:
 ```toml
 members = [
-    "crates/criptokey-domain",
-    "crates/criptokey-crypto",
-    "crates/criptokey-wave",
-    "crates/criptokey-ingestors",
-    "crates/criptokey-server",
+    "crates/digitalterrakey-domain",
+    "crates/digitalterrakey-crypto",
+    "crates/digitalterrakey-wave",
+    "crates/digitalterrakey-ingestors",
+    "crates/digitalterrakey-server",
 ]
 ```
 
-Create `crates/criptokey-server/Cargo.toml`:
+Create `crates/digitalterrakey-server/Cargo.toml`:
 ```toml
 [package]
-name = "criptokey-server"
+name = "digitalterrakey-server"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-criptokey-domain = { path = "../criptokey-domain" }
-criptokey-crypto = { path = "../criptokey-crypto" }
-criptokey-wave = { path = "../criptokey-wave" }
-criptokey-ingestors = { path = "../criptokey-ingestors" }
+digitalterrakey-domain = { path = "../digitalterrakey-domain" }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
+digitalterrakey-wave = { path = "../digitalterrakey-wave" }
+digitalterrakey-ingestors = { path = "../digitalterrakey-ingestors" }
 tokio.workspace = true
 axum.workspace = true
 tower-http.workspace = true
@@ -4268,9 +4268,9 @@ tracing-subscriber.workspace = true
 uuid.workspace = true
 ```
 
-- [ ] **Step 2: Create `crates/criptokey-server/src/lib.rs` with failing storage + tick orchestrator tests**
+- [ ] **Step 2: Create `crates/digitalterrakey-server/src/lib.rs` with failing storage + tick orchestrator tests**
 
-Create `crates/criptokey-server/src/lib.rs`:
+Create `crates/digitalterrakey-server/src/lib.rs`:
 ```rust
 pub mod state;
 pub mod storage;
@@ -4280,8 +4280,8 @@ pub mod ticker;
 mod part1_tests {
     use crate::state::{AppConfig, AppState};
     use crate::ticker::run_single_tick;
-    use criptokey_crypto::verify_public_pulse;
-    use criptokey_domain::*;
+    use digitalterrakey_crypto::verify_public_pulse;
+    use digitalterrakey_domain::*;
 
     #[tokio::test]
     async fn public_store_initializes_six_tables_and_tick_persists_signed_pulse() {
@@ -4310,14 +4310,14 @@ mod part1_tests {
 
 - [ ] **Step 3: Run test to verify failure**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-server`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-server`
 Expected: FAIL with missing `storage.rs`, `state.rs`, `ticker.rs`.
 
 - [ ] **Step 4: Implement `storage.rs`, `state.rs`, and `ticker.rs`**
 
-Create `crates/criptokey-server/src/storage.rs`:
+Create `crates/digitalterrakey-server/src/storage.rs`:
 ```rust
-use criptokey_domain::{
+use digitalterrakey_domain::{
     resolve_fish_winner, AlertSeverity, ArchitectVersionManifest, BioPulseTickEvent,
     BioSnapshotReceipt, BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth,
     FaceCheckEventKind, FishDietSummary, FishDietWindow, FishProfile, FishWinReason, HeatmapCell,
@@ -5265,16 +5265,16 @@ impl PublicStore {
 }
 ```
 
-Create `crates/criptokey-server/src/state.rs`:
+Create `crates/digitalterrakey-server/src/state.rs`:
 ```rust
 use crate::storage::PublicStore;
-use criptokey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
-use criptokey_domain::{
+use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
+use digitalterrakey_domain::{
     ArchitectVersionManifest, SecurityTier, SpatialPointZoom, StreamTickMessage, TwoCharFragment,
     ARCHITECT_VERSION,
 };
-use criptokey_ingestors::{seed_default_buoys, seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
-use criptokey_wave::WaveEngine;
+use digitalterrakey_ingestors::{seed_default_buoys, seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
+use digitalterrakey_wave::WaveEngine;
 use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -5312,10 +5312,10 @@ impl AppConfig {
     }
 
     pub fn from_env() -> Self {
-        let bind_addr = std::env::var("CRIPTOKEY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
-        let db_path = std::env::var("CRIPTOKEY_DB_PATH").unwrap_or_else(|_| "criptokey_public.db".into());
+        let bind_addr = std::env::var("DIGITALTERRAKEY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
+        let db_path = std::env::var("DIGITALTERRAKEY_DB_PATH").unwrap_or_else(|_| "digitalterrakey_public.db".into());
         let mut beacon_seed = [0u8; 32];
-        if let Ok(hex_seed) = std::env::var("CRIPTOKEY_BEACON_SEED_HEX") {
+        if let Ok(hex_seed) = std::env::var("DIGITALTERRAKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
                 if bytes.len() == 32 {
                     beacon_seed.copy_from_slice(&bytes);
@@ -5325,25 +5325,25 @@ impl AppConfig {
         if beacon_seed == [0u8; 32] {
             OsRng.fill_bytes(&mut beacon_seed);
         }
-        let api_key_sha256_hashes = std::env::var("CRIPTOKEY_API_KEYS")
+        let api_key_sha256_hashes = std::env::var("DIGITALTERRAKEY_API_KEYS")
             .unwrap_or_default()
             .split(',')
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(|s| if s.len() == 64 { s.to_lowercase() } else { sha256_hex(s) })
             .collect();
-        let allow_anonymous_derive = std::env::var("CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE")
+        let allow_anonymous_derive = std::env::var("DIGITALTERRAKEY_ALLOW_ANONYMOUS_DERIVE")
             .map(|v| v == "true" || v == "1")
             .unwrap_or(false);
         let mut facecheck_secrets = HashMap::new();
-        if let Ok(raw) = std::env::var("CRIPTOKEY_FACECHECK_SECRETS") {
+        if let Ok(raw) = std::env::var("DIGITALTERRAKEY_FACECHECK_SECRETS") {
             for pair in raw.split(',') {
                 if let Some((k, v)) = pair.split_once(':') {
                     facecheck_secrets.insert(k.trim().to_string(), v.trim().to_string());
                 }
             }
         }
-        let enable_live_ingestors = std::env::var("CRIPTOKEY_ENABLE_LIVE_INGESTORS")
+        let enable_live_ingestors = std::env::var("DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS")
             .map(|v| v != "false" && v != "0")
             .unwrap_or(true);
         Self {
@@ -5398,7 +5398,7 @@ impl AppState {
             version: ARCHITECT_VERSION.to_string(),
             spec_sha256: architect_v1_spec_sha256_hex(),
             published_at_ms: 1_796_558_400_000,
-            notes: "Initial CRIPTOKEY Core Architect release: buoys, 1Hz digital tide wave, FaceCheck bio-heartbeats, zoom security tiers.".into(),
+            notes: "Initial DigitalTerraKey Core Architect release: buoys, 1Hz digital tide wave, FaceCheck bio-heartbeats, zoom security tiers.".into(),
         })?;
 
         let buoys = seed_default_buoys();
@@ -5444,12 +5444,12 @@ impl AppState {
 }
 ```
 
-Create `crates/criptokey-server/src/ticker.rs`:
+Create `crates/digitalterrakey-server/src/ticker.rs`:
 ```rust
 use crate::state::AppState;
-use criptokey_crypto::BuoyMerkleTree;
-use criptokey_domain::{BioSnapshotReceipt, StreamTickMessage};
-use criptokey_ingestors::IngestMessage;
+use digitalterrakey_crypto::BuoyMerkleTree;
+use digitalterrakey_domain::{BioSnapshotReceipt, StreamTickMessage};
+use digitalterrakey_ingestors::IngestMessage;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Receiver;
@@ -5501,7 +5501,7 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
         }
         for bio in &tick_out.bio_events {
             let _ = store.upsert_fish_birth_or_heartbeat(bio);
-            if bio.event_kind == criptokey_domain::FaceCheckEventKind::Consume {
+            if bio.event_kind == digitalterrakey_domain::FaceCheckEventKind::Consume {
                 let _ = store.apply_fish_consumption(bio, tick_unix_sec, &pulse.pulse_hash);
             }
             let _ = store.record_bio_snapshot_receipt(&BioSnapshotReceipt {
@@ -5547,8 +5547,8 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
                     if let IngestMessage::PingCurrent(pc) = msg {
                         let _ = state.store.lock().await.upsert_ping_current(&pc);
                         let mut wave = state.wave.lock().await;
-                        wave.push_tide_event(criptokey_domain::TideEvent {
-                            source_kind: criptokey_domain::TideSourceKind::RssAtom,
+                        wave.push_tide_event(digitalterrakey_domain::TideEvent {
+                            source_kind: digitalterrakey_domain::TideSourceKind::RssAtom,
                             source_id: pc.target_id,
                             lat: Some(pc.lat),
                             lon: Some(pc.lon),
@@ -5579,40 +5579,40 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
 
 - [ ] **Step 5: Run tests**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-server`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-server`
 Expected: Storage + signed tick persistence test PASSES.
 
 - [ ] **Step 6: Commit Task 7**
 
 ```bash
-git add -- Cargo.toml crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/storage.rs crates/criptokey-server/src/state.rs crates/criptokey-server/src/ticker.rs
+git add -- Cargo.toml crates/digitalterrakey-server/Cargo.toml crates/digitalterrakey-server/src/lib.rs crates/digitalterrakey-server/src/storage.rs crates/digitalterrakey-server/src/state.rs crates/digitalterrakey-server/src/ticker.rs
 git commit -m "feat(server): add SQLite WAL public store, AppState, and 1Hz tick orchestrator"
 ```
 
 ---
 
-### Task 8: `criptokey-server` Part 2 — Axum REST Routes, OpenAPI 3.1 (`utoipa`), `WS /v1/stream`, Forge, Key Derivation, FaceCheck Webhook & Binary Entrypoint
+### Task 8: `digitalterrakey-server` Part 2 — Axum REST Routes, OpenAPI 3.1 (`utoipa`), `WS /v1/stream`, Forge, Key Derivation, FaceCheck Webhook & Binary Entrypoint
 
 **Files:**
-- Modify: `crates/criptokey-server/src/lib.rs` (expose `routes` and `build_router`)
-- Create: `crates/criptokey-server/src/routes/mod.rs`
-- Create: `crates/criptokey-server/src/routes/public.rs`
-- Create: `crates/criptokey-server/src/routes/stream.rs`
-- Create: `crates/criptokey-server/src/routes/forge.rs`
-- Create: `crates/criptokey-server/src/routes/keys.rs`
-- Create: `crates/criptokey-server/src/routes/lighthouses.rs`
-- Create: `crates/criptokey-server/src/routes/threats.rs`
-- Create: `crates/criptokey-server/src/routes/insights.rs`
-- Create: `crates/criptokey-server/src/routes/ingest.rs`
-- Create: `crates/criptokey-server/src/main.rs`
-- Create: `crates/criptokey-server/tests/api_integration.rs`
+- Modify: `crates/digitalterrakey-server/src/lib.rs` (expose `routes` and `build_router`)
+- Create: `crates/digitalterrakey-server/src/routes/mod.rs`
+- Create: `crates/digitalterrakey-server/src/routes/public.rs`
+- Create: `crates/digitalterrakey-server/src/routes/stream.rs`
+- Create: `crates/digitalterrakey-server/src/routes/forge.rs`
+- Create: `crates/digitalterrakey-server/src/routes/keys.rs`
+- Create: `crates/digitalterrakey-server/src/routes/lighthouses.rs`
+- Create: `crates/digitalterrakey-server/src/routes/threats.rs`
+- Create: `crates/digitalterrakey-server/src/routes/insights.rs`
+- Create: `crates/digitalterrakey-server/src/routes/ingest.rs`
+- Create: `crates/digitalterrakey-server/src/main.rs`
+- Create: `crates/digitalterrakey-server/tests/api_integration.rs`
 
 **Interfaces:**
-- Consumes: `crate::state::*`, `crate::storage::*`, `crate::ticker::*`, `criptokey_domain::*`, `criptokey_crypto::*`, `criptokey_wave::*`, `criptokey_ingestors::*`
+- Consumes: `crate::state::*`, `crate::storage::*`, `crate::ticker::*`, `digitalterrakey_domain::*`, `digitalterrakey_crypto::*`, `digitalterrakey_wave::*`, `digitalterrakey_ingestors::*`
 - Produces:
-  - `criptokey_server::build_router(state: Arc<AppState>) -> axum::Router`
+  - `digitalterrakey_server::build_router(state: Arc<AppState>) -> axum::Router`
   - All HTTP/WS endpoints defined in Section 6.1 of the spec:
-    - `GET /.well-known/criptokey.json`
+    - `GET /.well-known/digitalterrakey.json`
     - `GET /v1/architect/versions`
     - `GET /v1/openapi.json`
     - `GET /v1/health`
@@ -5634,17 +5634,17 @@ git commit -m "feat(server): add SQLite WAL public store, AppState, and 1Hz tick
     - `POST /v1/ingest/facecheck/pulse`
     - `GET /v1/reefs`
 
-- [ ] **Step 1: Write failing end-to-end integration test `crates/criptokey-server/tests/api_integration.rs`**
+- [ ] **Step 1: Write failing end-to-end integration test `crates/digitalterrakey-server/tests/api_integration.rs`**
 
-Create `crates/criptokey-server/tests/api_integration.rs`:
+Create `crates/digitalterrakey-server/tests/api_integration.rs`:
 ```rust
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use criptokey_crypto::{verify_merkle_proof, verify_public_pulse};
-use criptokey_domain::*;
-use criptokey_server::build_router;
-use criptokey_server::state::{AppConfig, AppState};
-use criptokey_server::ticker::run_single_tick;
+use digitalterrakey_crypto::{verify_merkle_proof, verify_public_pulse};
+use digitalterrakey_domain::*;
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{AppConfig, AppState};
+use digitalterrakey_server::ticker::run_single_tick;
 use hmac::{Hmac, Mac};
 use serde_json::Value;
 use sha2::Sha256;
@@ -5664,7 +5664,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     // 1. Discovery & OpenAPI 3.1
     let well_known = app
         .clone()
-        .oneshot(Request::get("/.well-known/criptokey.json").body(Body::empty()).unwrap())
+        .oneshot(Request::get("/.well-known/digitalterrakey.json").body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(well_known.status(), StatusCode::OK);
@@ -5825,12 +5825,12 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
         while let Ok(msg) = rx.try_recv() {
             let mut w = state.wave.lock().await;
             match msg {
-                criptokey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
-                criptokey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
-                criptokey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
-                criptokey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
-                criptokey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
-                criptokey_ingestors::IngestMessage::PingCurrent(_) => {}
+                digitalterrakey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
+                digitalterrakey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
+                digitalterrakey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
+                digitalterrakey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
+                digitalterrakey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
+                digitalterrakey_ingestors::IngestMessage::PingCurrent(_) => {}
             }
         }
     }
@@ -5940,7 +5940,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     assert_eq!(scan_anon.probe_identity_state, ProbeIdentityState::AnonymousDigital);
     assert_eq!(scan_anon.places.len(), 1);
     assert!(scan_anon.places[0].niche_alert);
-    criptokey_crypto::verify_place_signature(
+    digitalterrakey_crypto::verify_place_signature(
         &scan_anon.places[0].place_hash_hex,
         &scan_anon.places[0].signature_hex,
         &pub_key_hex,
@@ -6065,20 +6065,20 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
 }
 ```
 
-- [ ] **Step 2: Add `tower = { version = "0.5", features = ["util"] }` to `[dev-dependencies]` of `crates/criptokey-server/Cargo.toml` and run test to confirm failure**
+- [ ] **Step 2: Add `tower = { version = "0.5", features = ["util"] }` to `[dev-dependencies]` of `crates/digitalterrakey-server/Cargo.toml` and run test to confirm failure**
 
-Add to `crates/criptokey-server/Cargo.toml`:
+Add to `crates/digitalterrakey-server/Cargo.toml`:
 ```toml
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 hmac.workspace = true
 ```
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-server --test api_integration`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-server --test api_integration`
 Expected: FAIL because `build_router` and `routes/` do not exist yet.
 
 - [ ] **Step 3: Implement `routes/mod.rs`, `routes/public.rs`, `routes/stream.rs`, `routes/forge.rs`, `routes/keys.rs`, `routes/ingest.rs`, `lib.rs`, and `main.rs`**
 
-Create `crates/criptokey-server/src/routes/mod.rs`:
+Create `crates/digitalterrakey-server/src/routes/mod.rs`:
 ```rust
 pub mod forge;
 pub mod ingest;
@@ -6094,7 +6094,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use criptokey_domain::{ApiErrorBody, ARCHITECT_VERSION};
+use digitalterrakey_domain::{ApiErrorBody, ARCHITECT_VERSION};
 use std::sync::Arc;
 use tower_http::cors::CorsLayer;
 use utoipa::OpenApi;
@@ -6130,7 +6130,7 @@ impl IntoResponse for HttpError {
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "CRIPTOKEY Core API", version = "1.0.0"),
+    info(title = "DigitalTerraKey Core API", version = "1.0.0"),
     paths(
         public::well_known,
         public::architect_versions,
@@ -6165,7 +6165,7 @@ pub struct ApiDoc;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
-        .route("/.well-known/criptokey.json", get(public::well_known))
+        .route("/.well-known/digitalterrakey.json", get(public::well_known))
         .route("/v1/architect/versions", get(public::architect_versions))
         .route("/v1/openapi.json", get(public::openapi_json))
         .route("/v1/health", get(public::health))
@@ -6199,15 +6199,15 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 }
 ```
 
-Create `crates/criptokey-server/src/routes/public.rs`:
+Create `crates/digitalterrakey-server/src/routes/public.rs`:
 ```rust
 use crate::routes::{ApiDoc, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use criptokey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
-use criptokey_domain::{
+use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
+use digitalterrakey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
     FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
     ProbeIdentityState, ProbeScanResponse, ProbedPlaceInput, PublicPulse, ReefEcosystem,
@@ -6255,7 +6255,7 @@ pub struct FishProfileQuery {
     pub to_ms: Option<i64>,
 }
 
-#[utoipa::path(get, path = "/.well-known/criptokey.json", responses((status = 200, body = WellKnownResponse)))]
+#[utoipa::path(get, path = "/.well-known/digitalterrakey.json", responses((status = 200, body = WellKnownResponse)))]
 pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownResponse> {
     Json(WellKnownResponse {
         architect_version: ARCHITECT_VERSION.to_string(),
@@ -6449,16 +6449,16 @@ pub async fn probe_scan(
 
     let mut out = Vec::new();
     for r in reefs {
-        let dist_m = criptokey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
+        let dist_m = digitalterrakey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
         if dist_m > radius_m {
             continue;
         }
-        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
+        let qk = digitalterrakey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
         let (digest, frag, sig_hex) =
             state
                 .signer
                 .sign_place_probe(&r.reef_id, &r.name, qk, r.presence_state, tick, &pulse_hash);
-        let _ = state.ingest_tx.try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+        let _ = state.ingest_tx.try_send(digitalterrakey_ingestors::IngestMessage::Tide(TideEvent {
             source_kind: TideSourceKind::PlayerProbe,
             source_id: r.reef_id.clone(),
             lat: Some(r.lat),
@@ -6519,7 +6519,7 @@ pub async fn get_fish_profile(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/lighthouses.rs`:
+Create `crates/digitalterrakey-server/src/routes/lighthouses.rs`:
 ```rust
 use crate::routes::ingest::IngestAck;
 use crate::routes::HttpError;
@@ -6527,9 +6527,9 @@ use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::compute_maritime_drop_fragment;
-use criptokey_domain::{Lighthouse, LighthouseDropEvent, VesselDockPayload};
-use criptokey_ingestors::IngestMessage;
+use digitalterrakey_crypto::compute_maritime_drop_fragment;
+use digitalterrakey_domain::{Lighthouse, LighthouseDropEvent, VesselDockPayload};
+use digitalterrakey_ingestors::IngestMessage;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
@@ -6627,19 +6627,19 @@ pub async fn list_lighthouse_arrivals(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/threats.rs`:
+Create `crates/digitalterrakey-server/src/routes/threats.rs`:
 ```rust
 use crate::routes::HttpError;
 use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::compute_kraken_alert_fragment;
-use criptokey_domain::{
+use digitalterrakey_crypto::compute_kraken_alert_fragment;
+use digitalterrakey_domain::{
     AlertSeverity, HoneypotEventInput, KrakenAlert, KrakenKind, SimulateKrakenInput,
     SpatialPointZoom,
 };
-use criptokey_ingestors::IngestMessage;
+use digitalterrakey_ingestors::IngestMessage;
 use serde::Deserialize;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -6774,14 +6774,14 @@ pub async fn list_threat_alerts(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/insights.rs`:
+Create `crates/digitalterrakey-server/src/routes/insights.rs`:
 ```rust
 use crate::routes::HttpError;
 use crate::state::{sha256_hex, AppState};
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_domain::{HeatmapCell, IssuedApiKeyResponse, PingCurrent, PresenceState, TopPlaceInsight};
+use digitalterrakey_domain::{HeatmapCell, IssuedApiKeyResponse, PingCurrent, PresenceState, TopPlaceInsight};
 use rand_core::{OsRng, RngCore};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -6867,7 +6867,7 @@ pub async fn get_heatmap(
 
     let mut buckets: HashMap<u64, (f64, f64, u64)> = HashMap::new();
     for r in reefs {
-        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, q.zoom.clamp(1.0, 20.0));
+        let qk = digitalterrakey_wave::encode_quadkey(r.lat, r.lon, q.zoom.clamp(1.0, 20.0));
         let entry = buckets.entry(qk).or_insert((r.lat, r.lon, 0));
         entry.2 += 1;
     }
@@ -6905,7 +6905,7 @@ pub async fn get_top_places(
     let mut ranked: Vec<TopPlaceInsight> = reefs
         .into_iter()
         .filter_map(|r| {
-            let d = criptokey_wave::haversine_km(q.lat, q.lon, r.lat, r.lon);
+            let d = digitalterrakey_wave::haversine_km(q.lat, q.lon, r.lat, r.lon);
             if d <= q.radius_km.clamp(0.5, 500.0) {
                 Some(TopPlaceInsight {
                     place_id: r.reef_id,
@@ -6939,7 +6939,7 @@ pub async fn issue_data_api_key(
     }
     let mut raw = [0u8; 24];
     OsRng.fill_bytes(&mut raw);
-    let api_key_once = format!("ck_live_{}", hex::encode(raw));
+    let api_key_once = format!("dtk_live_{}", hex::encode(raw));
     let key_sha = sha256_hex(&api_key_once);
     let key_id = Uuid::new_v4().to_string();
     let created = now_ms();
@@ -6962,7 +6962,7 @@ pub async fn issue_data_api_key(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/stream.rs`:
+Create `crates/digitalterrakey-server/src/routes/stream.rs`:
 ```rust
 use crate::state::AppState;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -6985,15 +6985,15 @@ async fn handle_socket(mut socket: WebSocket, state: Arc<AppState>) {
 }
 ```
 
-Create `crates/criptokey-server/src/routes/keys.rs`:
+Create `crates/digitalterrakey-server/src/routes/keys.rs`:
 ```rust
 use crate::routes::HttpError;
 use crate::state::AppState;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::{derive_key_material, KeyDerivationRequest};
-use criptokey_domain::{DerivedKeyEnvelope, EntropyHealth, KeyFormat, SpatialPointZoom};
+use digitalterrakey_crypto::{derive_key_material, KeyDerivationRequest};
+use digitalterrakey_domain::{DerivedKeyEnvelope, EntropyHealth, KeyFormat, SpatialPointZoom};
 use rand_core::OsRng;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -7077,15 +7077,15 @@ pub async fn derive_key(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/forge.rs`:
+Create `crates/digitalterrakey-server/src/routes/forge.rs`:
 ```rust
 use crate::routes::HttpError;
 use crate::state::{AppState, ForgeSession};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::{derive_key_material, extract_two_char_from_digest, KeyDerivationRequest};
-use criptokey_domain::{
+use digitalterrakey_crypto::{derive_key_material, extract_two_char_from_digest, KeyDerivationRequest};
+use digitalterrakey_domain::{
     DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, SpatialPointZoom, TwoCharFragment,
 };
 use rand_core::{OsRng, RngCore};
@@ -7321,7 +7321,7 @@ pub async fn finalize_session(
 }
 ```
 
-Create `crates/criptokey-server/src/routes/ingest.rs`:
+Create `crates/digitalterrakey-server/src/routes/ingest.rs`:
 ```rust
 use crate::routes::HttpError;
 use crate::state::{sha256_hex, AppState};
@@ -7329,9 +7329,9 @@ use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::compute_tide_event_fragment;
-use criptokey_domain::{GeographicAccountEvent, TideEvent, TideSourceKind, TwoCharFragment};
-use criptokey_ingestors::{FaceCheckRejectReason, IngestMessage};
+use digitalterrakey_crypto::compute_tide_event_fragment;
+use digitalterrakey_domain::{GeographicAccountEvent, TideEvent, TideSourceKind, TwoCharFragment};
+use digitalterrakey_ingestors::{FaceCheckRejectReason, IngestMessage};
 use serde::Serialize;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -7450,7 +7450,7 @@ pub async fn ingest_facecheck_pulse(
 }
 ```
 
-Update `crates/criptokey-server/src/lib.rs`:
+Update `crates/digitalterrakey-server/src/lib.rs`:
 ```rust
 pub mod routes;
 pub mod state;
@@ -7460,14 +7460,14 @@ pub mod ticker;
 pub use routes::build_router;
 ```
 
-Add `blake3.workspace = true` and `sha3.workspace = true` to `[dependencies]` of `crates/criptokey-server/Cargo.toml`.
+Add `blake3.workspace = true` and `sha3.workspace = true` to `[dependencies]` of `crates/digitalterrakey-server/Cargo.toml`.
 
-Create `crates/criptokey-server/src/main.rs`:
+Create `crates/digitalterrakey-server/src/main.rs`:
 ```rust
-use criptokey_ingestors::spawn_live_ingestors;
-use criptokey_server::build_router;
-use criptokey_server::state::{AppConfig, AppState};
-use criptokey_server::ticker::spawn_tick_loop;
+use digitalterrakey_ingestors::spawn_live_ingestors;
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{AppConfig, AppState};
+use digitalterrakey_server::ticker::spawn_tick_loop;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -7480,7 +7480,7 @@ async fn main() {
     let cfg = AppConfig::from_env();
     let bind_addr = cfg.bind_addr.clone();
     let enable_live = cfg.enable_live_ingestors;
-    let state = AppState::new(cfg).expect("initialize CRIPTOKEY Core state");
+    let state = AppState::new(cfg).expect("initialize DigitalTerraKey Core state");
 
     let rx = state.ingest_rx.lock().await.take().expect("ingest receiver");
     let _tick_handle = spawn_tick_loop(state.clone(), rx);
@@ -7492,20 +7492,20 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .expect("bind TCP listener");
-    tracing::info!(bind_addr = %bind_addr, "CRIPTOKEY Core listening");
+    tracing::info!(bind_addr = %bind_addr, "DigitalTerraKey Core listening");
     axum::serve(listener, app).await.expect("serve HTTP");
 }
 ```
 
 - [ ] **Step 4: Run integration tests**
 
-Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p criptokey-server`
+Run: `export PATH="$HOME/.cargo/bin:$PATH" && cargo test -p digitalterrakey-server`
 Expected: All unit + end-to-end REST/Ed25519/Merkle/Forge/FaceCheck/Fail-Closed tests PASS.
 
 - [ ] **Step 5: Commit Task 8**
 
 ```bash
-git add -- crates/criptokey-server/Cargo.toml crates/criptokey-server/src/lib.rs crates/criptokey-server/src/main.rs crates/criptokey-server/src/routes/mod.rs crates/criptokey-server/src/routes/public.rs crates/criptokey-server/src/routes/lighthouses.rs crates/criptokey-server/src/routes/threats.rs crates/criptokey-server/src/routes/insights.rs crates/criptokey-server/src/routes/stream.rs crates/criptokey-server/src/routes/forge.rs crates/criptokey-server/src/routes/keys.rs crates/criptokey-server/src/routes/ingest.rs crates/criptokey-server/tests/api_integration.rs
+git add -- crates/digitalterrakey-server/Cargo.toml crates/digitalterrakey-server/src/lib.rs crates/digitalterrakey-server/src/main.rs crates/digitalterrakey-server/src/routes/mod.rs crates/digitalterrakey-server/src/routes/public.rs crates/digitalterrakey-server/src/routes/lighthouses.rs crates/digitalterrakey-server/src/routes/threats.rs crates/digitalterrakey-server/src/routes/insights.rs crates/digitalterrakey-server/src/routes/stream.rs crates/digitalterrakey-server/src/routes/forge.rs crates/digitalterrakey-server/src/routes/keys.rs crates/digitalterrakey-server/src/routes/ingest.rs crates/digitalterrakey-server/tests/api_integration.rs
 git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish snapshots, WS 1Hz stream, and key derivation"
 ```
 
@@ -7514,7 +7514,7 @@ git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish
 ### Task 9: Zero-Retention Security Audit, Open-Source GitHub Governance Files & Full Workspace + WASM Verification Gate
 
 **Files:**
-- Create: `crates/criptokey-server/tests/zero_retention_audit.rs`
+- Create: `crates/digitalterrakey-server/tests/zero_retention_audit.rs`
 - Create: `LICENSE` (Apache-2.0)
 - Create: `README.md`
 - Create: `CONTRIBUTING.md`
@@ -7523,19 +7523,19 @@ git commit -m "feat(server): add Axum REST/OpenAPI 3.1 routes, lighthouses, fish
 - Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
-- Consumes: `criptokey_server::{build_router, state::{AppConfig, AppState}, ticker::run_single_tick}`, `criptokey_domain::*`
+- Consumes: `digitalterrakey_server::{build_router, state::{AppConfig, AppState}, ticker::run_single_tick}`, `digitalterrakey_domain::*`
 - Produces: Automated zero-retention proof verifying SQLite contains zero private secrets, mnemonics, client commitments, or user `(lat, lon, zoom)` coordinates across all 4 `SecurityTier`s (`T1_ORBIT` .. `T4_FACE_TO_FACE`), plus a live TCP WebSocket `WS /v1/stream` 1 Hz broadcast verification test.
 
-- [ ] **Step 1: Write `crates/criptokey-server/tests/zero_retention_audit.rs`**
+- [ ] **Step 1: Write `crates/digitalterrakey-server/tests/zero_retention_audit.rs`**
 
-Create `crates/criptokey-server/tests/zero_retention_audit.rs`:
+Create `crates/digitalterrakey-server/tests/zero_retention_audit.rs`:
 ```rust
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use criptokey_domain::DerivedKeyEnvelope;
-use criptokey_server::build_router;
-use criptokey_server::state::{AppConfig, AppState};
-use criptokey_server::ticker::run_single_tick;
+use digitalterrakey_domain::DerivedKeyEnvelope;
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{AppConfig, AppState};
+use digitalterrakey_server::ticker::run_single_tick;
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -7642,9 +7642,9 @@ async fn sqlite_never_retains_private_keys_commitments_or_user_coordinates() {
 
 - [ ] **Step 2: Create Open-Source GitHub repository & sole-owner governance files (`LICENSE`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`)**
 
-Create `LICENSE` (full standard Apache License 2.0 text), `README.md` (project overview, `ARCHITECT:v1.0.0` architecture, quickstart `cargo run -p criptokey-server`, OpenAPI/WS endpoints, WASM build instructions, zero-retention privacy guarantees), `CONTRIBUTING.md` (PR workflow noting sole-maintainer merge approval via CODEOWNERS), `SECURITY.md` (responsible cryptographic disclosure), `.github/CODEOWNERS` (`* @<github-owner>` — resolved from the authenticated GitHub owner handle at publish time), and `.github/workflows/ci.yml`:
+Create `LICENSE` (full standard Apache License 2.0 text), `README.md` (project overview, `ARCHITECT:v1.0.0` architecture, quickstart `cargo run -p digitalterrakey-server`, OpenAPI/WS endpoints, WASM build instructions, zero-retention privacy guarantees), `CONTRIBUTING.md` (PR workflow noting sole-maintainer merge approval via CODEOWNERS), `SECURITY.md` (responsible cryptographic disclosure), `.github/CODEOWNERS` (`* @<github-owner>` — resolved from the authenticated GitHub owner handle at publish time), and `.github/workflows/ci.yml`:
 ```yaml
-name: CRIPTOKEY CI
+name: DigitalTerraKey CI
 
 on:
   push:
@@ -7663,9 +7663,9 @@ jobs:
           components: clippy
       - run: cargo test --workspace --release
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-crypto
-      - run: cargo check --target wasm32-unknown-unknown -p criptokey-wave
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+      - run: cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
 ```
 
 - [ ] **Step 3: Run full workspace verification gate (tests, clippy, WASM cross-compile, release build)**
@@ -7675,9 +7675,9 @@ Run:
 export PATH="$HOME/.cargo/bin:$PATH"
 cargo test --workspace --release
 cargo clippy --workspace --all-targets -- -D warnings
-cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
-cargo check --target wasm32-unknown-unknown -p criptokey-crypto
-cargo check --target wasm32-unknown-unknown -p criptokey-wave
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
 ```
 Expected:
 - All workspace tests PASS (unit, SLIP-0010, BIP-32, 10,000-sample statistical, avalanche, mocked ingestors, FaceCheck privacy/HMAC/replay, API E2E, fail-closed `503`, zero-retention audit).
@@ -7687,6 +7687,6 @@ Expected:
 - [ ] **Step 4: Commit Task 9**
 
 ```bash
-git add -- crates/criptokey-server/tests/zero_retention_audit.rs LICENSE README.md CONTRIBUTING.md SECURITY.md .github/CODEOWNERS .github/workflows/ci.yml
+git add -- crates/digitalterrakey-server/tests/zero_retention_audit.rs LICENSE README.md CONTRIBUTING.md SECURITY.md .github/CODEOWNERS .github/workflows/ci.yml
 git commit -m "chore(oss): add zero-retention audit, Apache-2.0 open-source docs, CODEOWNERS, and CI"
 ```

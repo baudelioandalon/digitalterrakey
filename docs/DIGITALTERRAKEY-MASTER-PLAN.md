@@ -1,10 +1,10 @@
-# CRIPTOKEY — Plan Maestro Unificado del Ecosistema Ciberfísico
+# DigitalTerraKey — Plan Maestro Unificado del Ecosistema Ciberfísico
 
 - **Versión base del Arquitecto:** `ARCHITECT:v1.0.0`
 - **Naturaleza del sistema:** Sistema web ciberfísico de entropía criptográfica, mapeo geoespacial del internet real, telemetría defensiva y datos en tiempo real (*Data-as-a-Service*).
 - **Documentos ejecutables de Fase 1:**
-  - Especificación técnica detallada: `docs/superpowers/specs/2026-12-06-criptokey-core-design.md`
-  - Plan de implementación tarea por tarea (Rust + WASM): `docs/superpowers/plans/2026-12-06-criptokey-core.md`
+  - Especificación técnica detallada: `docs/superpowers/specs/2026-12-06-digitalterrakey-core-design.md`
+  - Plan de implementación tarea por tarea (Rust + WASM): `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md`
 
 ---
 
@@ -26,17 +26,17 @@ flowchart TB
         PROBE["Sonda Submarina (Arrecifes: Agua Salada/Dulce/Estuarios + Nichos physical_only)"]
     end
 
-    subgraph CORE["CRIPTOKEY Core — Rust Web + WASM (ARCHITECT:v1.0.0)"]
-        CRYPTO["criptokey-crypto: 2-char Hash, BLAKE3/SHA3, Argon2id, HKDF, Ed25519, BIP-39/32/SLIP-0010, ZeroizeOnDrop"]
-        WAVE["criptokey-wave: Onda Expansiva 1 Hz, Quadkey z=0..30 Cara a Cara, Salud de Entropía Fail-Closed"]
-        API["criptokey-server: REST OpenAPI 3.1, WS 1 Hz, SQLite WAL (14 tablas públicas, 0 secretos)"]
+    subgraph CORE["DigitalTerraKey Core — Rust Web + WASM (ARCHITECT:v1.0.0)"]
+        CRYPTO["digitalterrakey-crypto: 2-char Hash, BLAKE3/SHA3, Argon2id, HKDF, Ed25519, BIP-39/32/SLIP-0010, ZeroizeOnDrop"]
+        WAVE["digitalterrakey-wave: Onda Expansiva 1 Hz, Quadkey z=0..30 Cara a Cara, Salud de Entropía Fail-Closed"]
+        API["digitalterrakey-server: REST OpenAPI 3.1, WS 1 Hz, SQLite WAL (14 tablas públicas, 0 secretos)"]
     end
 
     subgraph OUT["Productos y Experiencias"]
         SURFACE["Sub-proyecto 2: La Superficie (Mapa Mundial en Vivo + Forja 1 dígito/seg, Figma primero)"]
         DEPTHS["Sub-proyecto 3: Las Profundidades (Submarino 3D Visión Matrix + Arrecifes + Radar Nichos)"]
         DAAS["Data-as-a-Service (API Keys Comerciales, Mapa de Calor Anonimizado, Top 5 Plazas, Alertas)"]
-        COIN["Sub-proyecto 4: Criptomoneda CRIPTOKEY (Consenso, Ledger y Wallets sobre Pulsos Firmados)"]
+        COIN["Sub-proyecto 4: Criptomoneda DigitalTerraKey (Consenso, Ledger y Wallets sobre Pulsos Firmados)"]
     end
 
     BUOYS --> CORE
@@ -75,19 +75,19 @@ flowchart TB
 
 ## 3. Plan Maestro Unificado por Fases (4 Sub-proyectos, 1 Sola Hoja de Ruta)
 
-### Fase 1 — Sub-proyecto 1: CRIPTOKEY Core (`ARCHITECT:v1.0.0`) *(Listo para implementar ahora)*
-Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el **flujo de 6 pasos** (respaldado por las 9 tareas detalladas en `docs/superpowers/plans/2026-12-06-criptokey-core.md`):
+### Fase 1 — Sub-proyecto 1: DigitalTerraKey Core (`ARCHITECT:v1.0.0`) *(Listo para implementar ahora)*
+Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el **flujo de 6 pasos** (respaldado por las 9 tareas detalladas en `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md`):
 
-1. **Paso 1 — Base, Toolchain Rust/WASM, Manifiesto `ARCHITECT:v1.0.0` y `criptokey-domain`** *(Tarea 1)*
+1. **Paso 1 — Base, Toolchain Rust/WASM, Manifiesto `ARCHITECT:v1.0.0` y `digitalterrakey-domain`** *(Tarea 1)*
    - Entorno Rust estable + target `wasm32-unknown-unknown`, manifiesto inmutable `docs/architect/v1.0.0.md` y todos los tipos puros (Boyas, Faros/Aduanas, Marea, Peces/Absorciones/Dieta/KYC, Jugadores Sondeadores, Arrecifes/Nichos, Krakens/Honeypots, Ping/Corrientes, Mapa de Calor y `SecurityTier` `T1..T4`).
-2. **Paso 2 — Núcleo Criptográfico Integrado (`criptokey-crypto`, Nativo + WASM)** *(Tareas 2 y 3)*
+2. **Paso 2 — Núcleo Criptográfico Integrado (`digitalterrakey-crypto`, Nativo + WASM)** *(Tareas 2 y 3)*
    - Extracción determinista de 2 caracteres, separación de dominios `ARCHITECT:v1`, árbol Merkle `BLAKE3` + pruebas de inclusión on-chain, firma `Ed25519` de pulsos y lugares sondeados, KDF escalado por zoom (`128 → 512 bits` + `Argon2id`), wallets (`BIP-39`, `SLIP-0010` `Ed25519`, `BIP-32` `secp256k1`, `X25519`, `AES-256`), `ZeroizeOnDrop` y suite estadística de **10,000 llaves**.
-3. **Paso 3 — Motor Espacial y Onda Expansiva a 1 Hz (`criptokey-wave`, Nativo + WASM)** *(Tarea 4)*
+3. **Paso 3 — Motor Espacial y Onda Expansiva a 1 Hz (`digitalterrakey-wave`, Nativo + WASM)** *(Tarea 4)*
    - `Quadkey` (`u64`, `z=0..=30`), propagación geodésica Haversine desde boyas y faros, buffer móvil de `60 s`, salud de entropía (`healthy`/`degraded`/`halted`) y prueba de avalancha en micro-desplazamientos.
-4. **Paso 4 — Conectores Ciberfísicos Reales (`criptokey-ingestors`)** *(Tareas 5 y 6)*
+4. **Paso 4 — Conectores Ciberfísicos Reales (`digitalterrakey-ingestors`)** *(Tareas 5 y 6)*
    - *Circuit breakers*, timeouts y backoff para Boyas (NOAA NDBC/CO-OPS, Open-Meteo, USGS), Marea (GDELT, Wikimedia SSE, RSS), Faros marítimos (**Digitraffic Marine AIS** + 6 puertos `UN/LOCODE`), Sondas HTTP Ping/Corrientes (Microsoft, Disney, Cloudflare, Wikimedia) y verificador HMAC-SHA256 anti-replay cero-PII de **FaceCheck**.
-5. **Paso 5 — Servidor Web, SQLite WAL (14 Tablas Públicas), OpenAPI 3.1 y Stream a 1 Hz (`criptokey-server`)** *(Tareas 7 y 8)*
-   - Orquestador real `1 Hz` + todas las rutas web: descubrimiento (`/.well-known/criptokey.json`, `/v1/architect/versions`, `/v1/openapi.json`), faro verificable y pruebas Merkle (`/v1/beacon/*`), Boyas (`/v1/buoys`), Faros y atraque aduanal (`/v1/lighthouses/*`), Peces por fecha/INE y perfil con absorciones/dieta (`/v1/fish/{fish_id}/snapshots`, `/v1/fish/{fish_id}/profile`), Sondeo de negocios en juego (`/v1/probe/scan`), Forja interactiva (`/v1/forge/*`), Derivación de llaves *fail-closed* `503` (`/v1/keys/derive`), Honeypots y simulador Kraken (`/v1/threat/*`), Corrientes/Mapa de calor/Top plazas/API Keys comerciales (`/v1/ping/currents`, `/v1/insights/*`, `/v1/data/api-keys`), Arrecifes (`/v1/reefs`) y `WS /v1/stream`.
+5. **Paso 5 — Servidor Web, SQLite WAL (14 Tablas Públicas), OpenAPI 3.1 y Stream a 1 Hz (`digitalterrakey-server`)** *(Tareas 7 y 8)*
+   - Orquestador real `1 Hz` + todas las rutas web: descubrimiento (`/.well-known/digitalterrakey.json`, `/v1/architect/versions`, `/v1/openapi.json`), faro verificable y pruebas Merkle (`/v1/beacon/*`), Boyas (`/v1/buoys`), Faros y atraque aduanal (`/v1/lighthouses/*`), Peces por fecha/INE y perfil con absorciones/dieta (`/v1/fish/{fish_id}/snapshots`, `/v1/fish/{fish_id}/profile`), Sondeo de negocios en juego (`/v1/probe/scan`), Forja interactiva (`/v1/forge/*`), Derivación de llaves *fail-closed* `503` (`/v1/keys/derive`), Honeypots y simulador Kraken (`/v1/threat/*`), Corrientes/Mapa de calor/Top plazas/API Keys comerciales (`/v1/ping/currents`, `/v1/insights/*`, `/v1/data/api-keys`), Arrecifes (`/v1/reefs`) y `WS /v1/stream`.
 6. **Paso 6 — Auditoría de Cero Retención, Verificación Completa y Cierre** *(Tarea 9 + Revisión Final)*
    - Prueba automatizada con valores centinela demostrando **0 filtraciones** de secretos, compromisos, API keys en claro o coordenadas privadas en las 14 tablas SQLite; `cargo test --workspace --release`, `cargo clippy -- -D warnings` y compilación cruzada a `wasm32-unknown-unknown`.
 
@@ -110,14 +110,14 @@ Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el
 
 ---
 
-### Fase 4 — Sub-proyecto 4: Criptomoneda CRIPTOKEY (`ARCHITECT:v4.0.0`)
-- **Especificación económica, legal y de consenso:** definición de arquitectura (L1 propia basada en `Ed25519` + `PublicPulse` como faro de épocas, o L2/token verificado mediante pruebas Merkle on-chain), modelo de emisión/tokenomics, protección anti-Sybil apoyada en atestaciones `kyc_id_verified` sin PII, auditoría criptográfica externa y wallets construidas directamente sobre `criptokey-crypto` (`BIP-39` / `SLIP-0010` / `BIP-32`).
+### Fase 4 — Sub-proyecto 4: Criptomoneda DigitalTerraKey (`ARCHITECT:v4.0.0`)
+- **Especificación económica, legal y de consenso:** definición de arquitectura (L1 propia basada en `Ed25519` + `PublicPulse` como faro de épocas, o L2/token verificado mediante pruebas Merkle on-chain), modelo de emisión/tokenomics, protección anti-Sybil apoyada en atestaciones `kyc_id_verified` sin PII, auditoría criptográfica externa y wallets construidas directamente sobre `digitalterrakey-crypto` (`BIP-39` / `SLIP-0010` / `BIP-32`).
 
 ---
 
 ## 4. Principios Inmutables Transversales (Fases 1 a 4)
 
-1. **Privacidad y cumplimiento (LFPDPPP / GDPR):** Cero PII, cero vectores biométricos, cero imágenes/claves de INE y cero datos aduanales confidenciales en CRIPTOKEY.
+1. **Privacidad y cumplimiento (LFPDPPP / GDPR):** Cero PII, cero vectores biométricos, cero imágenes/claves de INE y cero datos aduanales confidenciales en DigitalTerraKey.
 2. **Cero retención de secretos:** Ninguna llave privada, semilla o coordenada privada del usuario se persiste en disco ni en logs.
 3. **Figma primero para toda UI:** Las Fases 2 y 3 requieren aprobación visual y de tokens en Figma antes de implementar interfaces.
 4. **Simulaciones etiquetadas:** Todo simulacro de caída masiva / Kraken lleva `is_simulation: true` explícito.
@@ -127,7 +127,7 @@ Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el
 
 ## 5. Gobernanza Open Source en GitHub (Control Exclusivo del Propietario)
 
-CRIPTOKEY se publicará como **proyecto de código abierto en GitHub** bajo licencia **Apache-2.0** (estándar en infraestructura criptográfica Rust con concesión explícita de patentes y protección de marca), garantizando que **únicamente el propietario (Baudelio) autoriza cambios en `main`**:
+DigitalTerraKey se publicará como **proyecto de código abierto en GitHub** bajo licencia **Apache-2.0** (estándar en infraestructura criptográfica Rust con concesión explícita de patentes y protección de marca), garantizando que **únicamente el propietario (Baudelio) autoriza cambios en `main`**:
 
 - **Archivos base del repositorio público:** `LICENSE` (Apache-2.0), `README.md`, `CONTRIBUTING.md`, `SECURITY.md` (divulgación responsable criptográfica), `.github/CODEOWNERS` (`* @<owner-github>`) y `.github/workflows/ci.yml` (CI automático en cada Pull Request: `cargo test --workspace`, `cargo clippy -- -D warnings` y `cargo check --target wasm32-unknown-unknown`).
 - **Protección de rama `main` en GitHub:**

@@ -1,10 +1,10 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use criptokey_crypto::{verify_merkle_proof, verify_public_pulse};
-use criptokey_domain::*;
-use criptokey_server::build_router;
-use criptokey_server::state::{sha256_hex, AppConfig, AppState};
-use criptokey_server::ticker::run_single_tick;
+use digitalterrakey_crypto::{verify_merkle_proof, verify_public_pulse};
+use digitalterrakey_domain::*;
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{sha256_hex, AppConfig, AppState};
+use digitalterrakey_server::ticker::run_single_tick;
 use hmac::{Hmac, Mac};
 use serde_json::Value;
 use sha2::Sha256;
@@ -37,7 +37,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     let well_known = app
         .clone()
         .oneshot(
-            Request::get("/.well-known/criptokey.json")
+            Request::get("/.well-known/digitalterrakey.json")
                 .body(Body::empty())
                 .unwrap(),
         )
@@ -219,12 +219,12 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
         while let Ok(msg) = rx.try_recv() {
             let mut w = state.wave.lock().await;
             match msg {
-                criptokey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
-                criptokey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
-                criptokey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
-                criptokey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
-                criptokey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
-                criptokey_ingestors::IngestMessage::PingCurrent(_) => {}
+                digitalterrakey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
+                digitalterrakey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
+                digitalterrakey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
+                digitalterrakey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
+                digitalterrakey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
+                digitalterrakey_ingestors::IngestMessage::PingCurrent(_) => {}
             }
         }
     }
@@ -337,7 +337,7 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     );
     assert_eq!(scan_anon.places.len(), 1);
     assert!(scan_anon.places[0].niche_alert);
-    criptokey_crypto::verify_place_signature(
+    digitalterrakey_crypto::verify_place_signature(
         &scan_anon.places[0].place_hash_hex,
         &scan_anon.places[0].signature_hex,
         &pub_key_hex,
@@ -486,11 +486,11 @@ async fn openapi_spec_exposes_all_documented_paths() {
     assert_eq!(resp.status(), StatusCode::OK);
     let doc = body_json(resp).await;
     assert!(doc["openapi"].as_str().unwrap().starts_with("3.1."));
-    assert_eq!(doc["info"]["title"], "CRIPTOKEY Core API");
+    assert_eq!(doc["info"]["title"], "DigitalTerraKey Core API");
     assert_eq!(doc["info"]["version"], "1.0.0");
 
     let expected_paths = [
-        ("/.well-known/criptokey.json", "get"),
+        ("/.well-known/digitalterrakey.json", "get"),
         ("/v1/architect/versions", "get"),
         ("/v1/openapi.json", "get"),
         ("/v1/health", "get"),
@@ -1291,7 +1291,7 @@ async fn full_ingest_queue_returns_503_without_burning_facecheck_anti_replay() {
     // Fill bounded ingest channel (capacity 4096) without running ticker
     while state
         .ingest_tx
-        .try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+        .try_send(digitalterrakey_ingestors::IngestMessage::Tide(TideEvent {
             source_kind: TideSourceKind::Gdelt,
             source_id: "fill".into(),
             lat: None,
@@ -1543,7 +1543,7 @@ async fn allow_anonymous_derive_only_bypasses_derive_and_admin_key_and_scoped_ke
         .unwrap();
     assert_eq!(anon_hm.status(), StatusCode::UNAUTHORIZED);
 
-    // 3. CRIPTOKEY_ADMIN_KEY separation: regular API key is rejected on /v1/data/api-keys,
+    // 3. DIGITALTERRAKEY_ADMIN_KEY separation: regular API key is rejected on /v1/data/api-keys,
     //    while admin key succeeds and regular API key still works on non-admin routes.
     let api_key_issue = app
         .clone()
@@ -1711,8 +1711,8 @@ async fn allow_anonymous_derive_only_bypasses_derive_and_admin_key_and_scoped_ke
 
 #[tokio::test]
 async fn forge_session_pick_and_probe_scan_enforce_dos_bounds() {
-    use criptokey_server::routes::forge::{MAX_FORGE_PICKS, MAX_FORGE_SESSIONS};
-    use criptokey_server::routes::public::MAX_PROBE_DISCOVERED_PLACES;
+    use digitalterrakey_server::routes::forge::{MAX_FORGE_PICKS, MAX_FORGE_SESSIONS};
+    use digitalterrakey_server::routes::public::MAX_PROBE_DISCOVERED_PLACES;
 
     let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
     let _ = run_single_tick(&state, 1_700_000_300).await;
@@ -1886,7 +1886,7 @@ async fn forge_session_pick_and_probe_scan_enforce_dos_bounds() {
     }
     assert_eq!(emitted.len(), 1, "probe_scan must emit at most 1 TideEvent");
     match &emitted[0] {
-        criptokey_ingestors::IngestMessage::Tide(ev) => {
+        digitalterrakey_ingestors::IngestMessage::Tide(ev) => {
             assert_eq!(ev.source_kind, TideSourceKind::PlayerProbe);
             assert_eq!(ev.source_id, "poi-cap-0");
         }

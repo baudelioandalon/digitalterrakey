@@ -1,13 +1,13 @@
 use crate::storage::PublicStore;
-use criptokey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
-use criptokey_domain::{
+use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
+use digitalterrakey_domain::{
     ArchitectVersionManifest, SecurityTier, SpatialPointZoom, StreamTickMessage, TwoCharFragment,
     ARCHITECT_VERSION,
 };
-use criptokey_ingestors::{
+use digitalterrakey_ingestors::{
     seed_default_buoys, seed_default_lighthouses, FaceCheckVerifier, IngestMessage,
 };
-use criptokey_wave::WaveEngine;
+use digitalterrakey_wave::WaveEngine;
 use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -90,11 +90,11 @@ impl AppConfig {
     where
         F: Fn(&str) -> Option<String>,
     {
-        let bind_addr = lookup("CRIPTOKEY_BIND").unwrap_or_else(|| "0.0.0.0:8080".into());
+        let bind_addr = lookup("DIGITALTERRAKEY_BIND").unwrap_or_else(|| "0.0.0.0:8080".into());
         let db_path =
-            lookup("CRIPTOKEY_DB_PATH").unwrap_or_else(|| "criptokey_public.db".into());
+            lookup("DIGITALTERRAKEY_DB_PATH").unwrap_or_else(|| "digitalterrakey_public.db".into());
         let mut beacon_seed = [0u8; 32];
-        if let Some(hex_seed) = lookup("CRIPTOKEY_BEACON_SEED_HEX") {
+        if let Some(hex_seed) = lookup("DIGITALTERRAKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
                 if bytes.len() == 32 {
                     beacon_seed.copy_from_slice(&bytes);
@@ -104,29 +104,29 @@ impl AppConfig {
         if beacon_seed == [0u8; 32] {
             OsRng.fill_bytes(&mut beacon_seed);
         }
-        let api_key_sha256_hashes = lookup("CRIPTOKEY_API_KEYS")
+        let api_key_sha256_hashes = lookup("DIGITALTERRAKEY_API_KEYS")
             .unwrap_or_default()
             .split(',')
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(normalize_key_sha256)
             .collect();
-        let admin_key_sha256 = lookup("CRIPTOKEY_ADMIN_KEY")
+        let admin_key_sha256 = lookup("DIGITALTERRAKEY_ADMIN_KEY")
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .map(|s| normalize_key_sha256(&s));
-        let allow_anonymous_derive = lookup("CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE")
+        let allow_anonymous_derive = lookup("DIGITALTERRAKEY_ALLOW_ANONYMOUS_DERIVE")
             .map(|v| v == "true" || v == "1")
             .unwrap_or(false);
         let mut facecheck_secrets = HashMap::new();
-        if let Some(raw) = lookup("CRIPTOKEY_FACECHECK_SECRETS") {
+        if let Some(raw) = lookup("DIGITALTERRAKEY_FACECHECK_SECRETS") {
             for pair in raw.split(',') {
                 if let Some((k, v)) = pair.split_once(':') {
                     facecheck_secrets.insert(k.trim().to_string(), v.trim().to_string());
                 }
             }
         }
-        let enable_live_ingestors = lookup("CRIPTOKEY_ENABLE_LIVE_INGESTORS")
+        let enable_live_ingestors = lookup("DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS")
             .map(|v| v != "false" && v != "0")
             .unwrap_or(true);
         Self {
@@ -205,7 +205,7 @@ impl AppState {
             version: ARCHITECT_VERSION.to_string(),
             spec_sha256: architect_v1_spec_sha256_hex(),
             published_at_ms: 1_796_558_400_000,
-            notes: "Initial CRIPTOKEY Core Architect release: buoys, 1Hz digital tide wave, FaceCheck bio-heartbeats, zoom security tiers.".into(),
+            notes: "Initial DigitalTerraKey Core Architect release: buoys, 1Hz digital tide wave, FaceCheck bio-heartbeats, zoom security tiers.".into(),
         })?;
 
         let buoys = seed_default_buoys();

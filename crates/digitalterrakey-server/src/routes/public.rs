@@ -3,12 +3,12 @@ use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
-use criptokey_crypto::{
+use digitalterrakey_crypto::{
     architect_v1_spec_sha256_hex, compute_tide_event_fragment, BuoyMerkleTree,
 };
 
 pub const MAX_PROBE_DISCOVERED_PLACES: usize = 50;
-use criptokey_domain::{
+use digitalterrakey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
     FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
     ProbeIdentityState, ProbeScanResponse, ProbedPlaceInput, PublicPulse, ReefEcosystem,
@@ -91,7 +91,7 @@ fn validate_fish_id(fish_id: &str) -> Result<(), HttpError> {
     Ok(())
 }
 
-#[utoipa::path(get, path = "/.well-known/criptokey.json", responses((status = 200, body = WellKnownResponse)))]
+#[utoipa::path(get, path = "/.well-known/digitalterrakey.json", responses((status = 200, body = WellKnownResponse)))]
 pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownResponse> {
     Json(WellKnownResponse {
         architect_version: ARCHITECT_VERSION.to_string(),
@@ -318,11 +318,11 @@ pub async fn probe_scan(
 
     let mut out = Vec::new();
     for r in reefs {
-        let dist_m = criptokey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
+        let dist_m = digitalterrakey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
         if dist_m > radius_m {
             continue;
         }
-        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
+        let qk = digitalterrakey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
         let (digest, frag, sig_hex) = state.signer.sign_place_probe(
             &r.reef_id,
             &r.name,
@@ -350,7 +350,7 @@ pub async fn probe_scan(
     out.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
     if let Some(permit) = permit {
         if let Some(closest) = out.first() {
-            permit.send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+            permit.send(digitalterrakey_ingestors::IngestMessage::Tide(TideEvent {
                 source_kind: TideSourceKind::PlayerProbe,
                 source_id: closest.place_id.clone(),
                 lat: Some(closest.lat),
@@ -364,7 +364,7 @@ pub async fn probe_scan(
                 first_disc.name.as_bytes(),
                 ts_ns,
             );
-            permit.send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+            permit.send(digitalterrakey_ingestors::IngestMessage::Tide(TideEvent {
                 source_kind: TideSourceKind::PlayerProbe,
                 source_id: first_disc.place_id.clone(),
                 lat: Some(first_disc.lat),

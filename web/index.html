@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DigitalTerraKey | Entropía ciberfísica abierta y mapa vivo del internet</title>
+    <meta
+      name="description"
+      content="DigitalTerraKey fusiona telemetría física real, mareas digitales, honeypots defensivos y pulsos cero-PII en un faro criptográfico abierto en Rust y WebAssembly (Apache-2.0)."
+    />
+    <meta property="og:title" content="DigitalTerraKey | ARCHITECT:v1.0.0" />
+    <meta
+      property="og:description"
+      content="Sistema web ciberfísico de código abierto: faro Ed25519 a 1 Hz, pruebas Merkle BLAKE3, llaves sin custodia hasta 512 bits y exploración submarina en primera persona."
+    />
+    <meta property="og:url" content="https://digitalterrakey.com" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a class="brand-mark" href="#inicio" aria-label="DigitalTerraKey inicio">
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="22" height="22" rx="5" stroke="#00e5ff" stroke-width="1.8" />
+            <circle cx="13" cy="13" r="5" stroke="#00ff9d" stroke-width="1.8" />
+            <line x1="13" y1="2" x2="13" y2="8" stroke="#00e5ff" stroke-width="1.6" />
+            <line x1="13" y1="18" x2="13" y2="24" stroke="#00e5ff" stroke-width="1.6" />
+          </svg>
+          <span>DigitalTerraKey</span>
+        </a>
+
+        <nav aria-label="Navegación principal">
+          <ul class="nav-links">
+            <li><a href="#porque">Por qué existe</a></li>
+            <li><a href="#capas">Capas del sistema</a></li>
+            <li><a href="#juego">Juego primera persona</a></li>
+            <li><a href="#codigo">Código abierto</a></li>
+          </ul>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            class="btn btn-secondary"
+            href="https://github.com/baudelioandalon/digitalterrakey"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >
+          <a class="btn btn-primary" href="#juego">Unirse al juego</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <!-- HERO -->
+      <section id="inicio" class="hero-section">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1 class="hero-headline">Entropía ciberfísica y mapa vivo del internet</h1>
+            <p class="hero-lede">
+              Faro criptográfico abierto en Rust y WebAssembly impulsado por océanos, puertos y red global sin custodiar secretos.
+            </p>
+            <div class="hero-cta-row">
+              <a class="btn btn-primary" href="#juego">Entrar al juego Doom</a>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/baudelioandalon/digitalterrakey"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Código Apache-2.0</a
+              >
+            </div>
+            <div class="hero-meta-row" aria-label="Especificaciones verificadas del núcleo">
+              <div class="hero-stat">
+                <span class="hero-stat-value">1 Hz</span>
+                <span class="hero-stat-label">Faro público Ed25519</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-value">512 bits</span>
+                <span class="hero-stat-label">Zoom Quadkey z=30</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-value">0 secretos</span>
+                <span class="hero-stat-label">Cero retención y cero PII</span>
+              </div>
+              <div class="hero-stat">
+                <span class="hero-stat-value">5 crates</span>
+                <span class="hero-stat-label">Rust nativo + 3 WASM</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="beacon-stage" aria-label="Monitor de ondas ciberfísicas en tiempo real">
+            <div class="stage-header">
+              <span class="stage-title">Pulso global ARCHITECT:v1.0.0</span>
+              <span class="live-status" role="status">1 Hz UTC activo</span>
+            </div>
+            <div class="pulse-canvas-wrap">
+              <canvas
+                id="heroWaveCanvas"
+                width="640"
+                height="360"
+                aria-label="Visualización en vivo de ondas expansivas desde boyas NOAA, faros UN/LOCODE, nodos FaceCheck y sensores Kraken"
+              ></canvas>
+            </div>
+            <div class="beacon-telemetry-grid">
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Tick UTC</span>
+                <span class="telemetry-value" id="heroTickValue">…</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Fragmentos 2-char</span>
+                <span class="telemetry-value" id="heroFragmentValue">…</span>
+              </div>
+              <div class="telemetry-cell">
+                <span class="telemetry-label">Firma Merkle</span>
+                <span class="telemetry-value" id="heroMerkleValue">…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STRONG CLARIFICATION: WHY, PROBLEM, GOAL -->
+      <section id="porque" class="section-band section-band-deep">
+        <div class="container">
+          <div class="section-head">
+            <h2>Por qué nace DigitalTerraKey, qué problema resuelve y qué busca lograr</h2>
+            <p>
+              DigitalTerraKey no es un experimento visual ni una promesa abstracta: es un sistema web ciberfísico en código abierto diseñado para auditar el origen de la aleatoriedad criptográfica y mapear la actividad real de internet con privacidad estricta.
+            </p>
+          </div>
+
+          <div class="manifesto-ledger">
+            <article class="manifesto-row">
+              <div class="manifesto-topic">
+                <h3>1. Por qué se está creando</h3>
+              </div>
+              <div class="manifesto-body">
+                <p>
+                  Hoy la seguridad digital diaria depende de cajas negras: servidores centralizados que generan llaves opacas, infraestructura de internet cuya saturación o caída solo ven unos pocos operadores, y plataformas que recolectan identidad personal a cambio de métricas.
+                </p>
+                <p>
+                  DigitalTerraKey se construye para sustituir esa opacidad por un motor público, determinista en su verificación e incontrolable en sus fuentes físicas, donde cualquier desarrollador, empresa o jugador puede auditar cada byte de entrada mediante pruebas Merkle BLAKE3 y firmas Ed25519 emitidas cada segundo.
+                </p>
+              </div>
+            </article>
+
+            <article class="manifesto-row">
+              <div class="manifesto-topic">
+                <h3>2. Qué problemas concretos resuelve</h3>
+              </div>
+              <div class="manifesto-body">
+                <ul class="manifesto-points">
+                  <li>
+                    <strong>Entropía centralizada y difícil de auditar</strong>
+                    Reemplaza generadores cerrados por telemetría física real (boyas oceánicas, sismos, clima y puertos marítimos) truncada a máximo 2 caracteres irreversibles por evento, con ejecución en WASM para derivar llaves localmente sin custodiar secretos.
+                  </li>
+                  <li>
+                    <strong>Falta de visibilidad abierta sobre caídas y ataques</strong>
+                    Combina sondas continuas de latencia HTTP Ping con honeypots defensivos (en sinergia con FaceCheck) para detectar caídas masivas o ataques simulados y emitir alertas digitales en vivo con trazabilidad clara.
+                  </li>
+                  <li>
+                    <strong>Desconexión entre negocios físicos y mapa digital</strong>
+                    Cruza el territorio geográfico contra el tejido digital para identificar negocios reales sin presencia web ni aplicación (nichos physical_only) y generar mapas de calor anonimizados útiles para decisiones comerciales.
+                  </li>
+                  <li>
+                    <strong>Telemetría que invade la privacidad</strong>
+                    Demuestra con pruebas automatizadas que es posible medir actividad real, rankings de plazas y verificaciones KYC sin guardar rostros, biometría, nombres, claves INE ni coordenadas privadas del usuario.
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <article class="manifesto-row">
+              <div class="manifesto-topic">
+                <h3>3. Qué se busca lograr</h3>
+              </div>
+              <div class="manifesto-body">
+                <p>
+                  Consolidar una infraestructura abierta en cuatro fases sobre una misma especificación versionada (ARCHITECT:v1.0.0 a v4.0.0):
+                </p>
+                <ul class="manifesto-points">
+                  <li>
+                    <strong>Faro criptográfico público de alta garantía</strong>
+                    Permitir que cualquier persona forje semillas BIP-39, llaves Ed25519, secp256k1, X25519 o llaves maestras de 512 bits en zoom cara a cara (z=30) con detención automática fail-closed ante fallas de entropía.
+                  </li>
+                  <li>
+                    <strong>Generador abierto de inteligencia y Data-as-a-Service</strong>
+                    Transmitir corrientes de latencia, alertas Kraken, mapas de calor anonimizados por Quadkey y rankings comerciales (por ejemplo Top 5 plazas de Puerto Vallarta) mediante API Keys comerciales con alcances aislados.
+                  </li>
+                  <li>
+                    <strong>Mundo navegable en superficie y profundidades 3D</strong>
+                    Ofrecer un mapa mundial en vivo y un juego sondeador submarino en primera persona donde jugadores con o sin FaceCheck recorren el internet geoespacial, descubren lugares reales firmados con Ed25519 y forjan llaves jugando.
+                  </li>
+                  <li>
+                    <strong>Base verificable para una economía digital abierta</strong>
+                    Proveer la raíz de épocas firmadas y pruebas de inclusión on-chain que sustentarán la futura capa de consenso, wallets nativas y activos digitales de DigitalTerraKey.
+                  </li>
+                </ul>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYERS BEING ADDED -->
+      <section id="capas" class="section-band section-band-abyss">
+        <div class="container">
+          <div class="section-head">
+            <h2>Las seis capas que integran DigitalTerraKey</h2>
+            <p>
+              Cada capa añade una fuente independiente de señal, seguridad o valor comercial. Selecciona cualquier capa para inspeccionar sus protocolos, conectores y garantías técnicas implementadas en ARCHITECT:v1.0.0.
+            </p>
+          </div>
+
+          <div class="layers-workbench">
+            <div class="layer-selector-list" role="tablist" aria-label="Capas de arquitectura de DigitalTerraKey">
+              <button class="layer-tab" role="tab" aria-selected="true" data-tone="physical" type="button">
+                <span class="layer-num">C01</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">Realidad física y marítima</span>
+                  <span class="layer-tab-sub">Boyas NOAA, Open-Meteo, USGS y 6 Faros UN/LOCODE</span>
+                </span>
+                <span class="layer-phase-tag">Activa</span>
+              </button>
+
+              <button class="layer-tab" role="tab" aria-selected="false" data-tone="matrix" type="button">
+                <span class="layer-num">C02</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">Marea digital y corrientes Ping</span>
+                  <span class="layer-tab-sub">GDELT, Wikimedia SSE, latencia HTTP y Arrecifes</span>
+                </span>
+                <span class="layer-phase-tag">Activa</span>
+              </button>
+
+              <button class="layer-tab" role="tab" aria-selected="false" data-tone="alert" type="button">
+                <span class="layer-num">C03</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">Defensa activa: Honeypots y Krakens</span>
+                  <span class="layer-tab-sub">Sensores señuelo, caídas masivas y simulacro etiquetado</span>
+                </span>
+                <span class="layer-phase-tag">Activa</span>
+              </button>
+
+              <button class="layer-tab" role="tab" aria-selected="false" data-tone="bio" type="button">
+                <span class="layer-num">C04</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">Telemetría humana cero-PII (FaceCheck)</span>
+                  <span class="layer-tab-sub">Peces HMAC-SHA256, linaje Master sobre Edad y KYC sin INE</span>
+                </span>
+                <span class="layer-phase-tag">Activa</span>
+              </button>
+
+              <button class="layer-tab" role="tab" aria-selected="false" data-tone="physical" type="button">
+                <span class="layer-num">C05</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">Núcleo criptográfico Rust + WASM</span>
+                  <span class="layer-tab-sub">Onda 1 Hz, 2-char hash, Ed25519, BLAKE3 Merkle, Argon2id</span>
+                </span>
+                <span class="layer-phase-tag">Core v1</span>
+              </button>
+
+              <button class="layer-tab" role="tab" aria-selected="false" data-tone="commerce" type="button">
+                <span class="layer-num">C06</span>
+                <span class="layer-tab-text">
+                  <span class="layer-tab-name">API DaaS, Mapa de Calor y Juego 3D</span>
+                  <span class="layer-tab-sub">29 rutas OpenAPI 3.1, WS 1 Hz, API Keys dtk_live_* y FPS</span>
+                </span>
+                <span class="layer-phase-tag">F1 a F4</span>
+              </button>
+            </div>
+
+            <div class="layer-detail-panel" role="tabpanel" aria-live="polite">
+              <div class="layer-detail-top">
+                <h3 id="layerDetailTitle">Boyas oceánicas, clima, sismos y Faros UN/LOCODE</h3>
+                <span class="layer-detail-code" id="layerDetailCode">Capa 01: superficie física</span>
+              </div>
+              <p id="layerDetailSummary"></p>
+              <table class="layer-spec-table">
+                <tbody id="layerSpecBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="tiers-table-wrap" aria-label="Niveles de seguridad criptográfica por escala de zoom">
+            <table class="tiers-table">
+              <thead>
+                <tr>
+                  <th scope="col">Nivel de seguridad</th>
+                  <th scope="col">Rango de zoom Quadkey</th>
+                  <th scope="col">Entropía de salida</th>
+                  <th scope="col">Primitivas criptográficas aplicadas</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>T1_ORBIT</code></td>
+                  <td>z = 0.0 a 6.999</td>
+                  <td>128 bits (16 bytes)</td>
+                  <td>BLAKE3-128 + HKDF-SHA3-256</td>
+                </tr>
+                <tr>
+                  <td><code>T2_COASTAL</code></td>
+                  <td>z = 7.0 a 13.999</td>
+                  <td>256 bits (32 bytes)</td>
+                  <td>BLAKE3-256 + SHA3-256 + HKDF-SHA3-256</td>
+                </tr>
+                <tr>
+                  <td><code>T3_REEF</code></td>
+                  <td>z = 14.0 a 19.999</td>
+                  <td>384 bits (48 bytes)</td>
+                  <td>SHA3-384 + BLAKE3-384 XOF + Argon2id (16 MiB, t=2, p=1)</td>
+                </tr>
+                <tr>
+                  <td><code>T4_FACE_TO_FACE</code></td>
+                  <td>z = 20.0 a 30.0</td>
+                  <td>512 bits (64 bytes)</td>
+                  <td>SHA3-512 + BLAKE3-512 XOF + Argon2id (64 MiB, t=3, p=1)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- DOOM-STYLE FIRST PERSON INTERACTIVE GAME EXAMPLE -->
+      <section id="juego" class="section-band doom-section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Cómo unirte al juego en vista primera persona tipo Doom</h2>
+            <p>
+              Sumérgete directamente en el arrecife ciberfísico en primera persona. Muévete entre boyas NOAA, faros portuarios, peces FaceCheck, corrientes Ping y alertas Kraken; apunta con el escáner submarino y captura fragmentos de 2 caracteres en vivo para forjar una llave efímera en tu navegador sin enviar secretos al servidor.
+            </p>
+          </div>
+
+          <div class="doom-layout">
+            <div class="doom-viewport-shell">
+              <div class="doom-toolbar">
+                <div class="doom-mode-group">
+                  <button class="btn btn-primary" id="btnCaptureFragment" type="button">
+                    Capturar fragmento
+                  </button>
+                  <button class="btn btn-alert" id="btnSimulateKraken" type="button">
+                    Simular Kraken
+                  </button>
+                  <button class="btn btn-secondary" id="btnZeroizeKey" type="button">
+                    Zeroize RAM
+                  </button>
+                </div>
+                <button class="btn btn-secondary" id="btnConnectLocal" type="button">
+                  Conectar WS local
+                </button>
+              </div>
+
+              <div class="doom-canvas-frame">
+                <canvas
+                  id="doomCanvas"
+                  width="640"
+                  height="400"
+                  tabindex="0"
+                  aria-label="Juego interactivo en primera persona tipo Doom del arrecife submarino DigitalTerraKey. Usa W, A, S, D o flechas para moverte, arrastra con el ratón para girar y presiona Espacio o haz clic para capturar fragmentos de entropía."
+                ></canvas>
+              </div>
+
+              <div class="doom-hud-strip" aria-label="Telemetría del visor submarino">
+                <div class="hud-metric">
+                  <span class="hud-label">Pulso UTC 1 Hz</span>
+                  <span class="hud-value hud-value-cyan" id="hudTick">…</span>
+                </div>
+                <div class="hud-metric">
+                  <span class="hud-label">Nivel de forja</span>
+                  <span class="hud-value" id="hudTier">T1_ORBIT (128-bit)</span>
+                </div>
+                <div class="hud-metric">
+                  <span class="hud-label">Sector Quadkey</span>
+                  <span class="hud-value hud-value-amber" id="hudQuadkey">z6:19.89,-105.35</span>
+                </div>
+                <div class="hud-metric">
+                  <span class="hud-label">Fuente de stream</span>
+                  <span class="hud-value" id="hudMode">Simulación 1 Hz</span>
+                </div>
+              </div>
+
+              <div class="doom-controls-row">
+                <div class="touch-pad" aria-label="Controles táctiles de desplazamiento">
+                  <button class="pad-btn" data-move="left" type="button" aria-label="Girar izquierda">Girar Izq (A)</button>
+                  <button class="pad-btn" data-move="up" type="button" aria-label="Avanzar">Avanzar (W)</button>
+                  <button class="pad-btn" data-move="down" type="button" aria-label="Retroceder">Retroceder (S)</button>
+                  <button class="pad-btn" data-move="right" type="button" aria-label="Girar derecha">Girar Der (D)</button>
+                </div>
+                <span class="hud-label">Arrastra el visor para girar la cámara o haz clic para escanear</span>
+              </div>
+            </div>
+
+            <aside class="join-panel" aria-label="Flujo de unión al protocolo y forja en RAM">
+              <h3>Forja local y protocolo de conexión</h3>
+              <p>
+                Cada captura toma el fragmento de 2 caracteres de la entidad apuntada (regla ARCHITECT:v1.0.0) y recalcula tu llave en memoria local con WebCrypto.
+              </p>
+
+              <div class="forge-buffer" aria-label="Buffer de 8 fragmentos capturados">
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+                <div class="frag-slot">--</div>
+              </div>
+
+              <div class="derived-key-box">
+                <span class="hud-label">Llave efímera derivada en tu navegador (nunca se envía ni se guarda)</span>
+                <div class="derived-key-output" id="derivedKeyOutput">
+                  Apunta a una boya, faro, pez FaceCheck o Kraken y presiona Espacio o “Capturar fragmento” para derivar tu llave efímera en RAM (cero retención).
+                </div>
+              </div>
+
+              <ol class="protocol-steps">
+                <li>
+                  <span class="protocol-step-cmd">1. GET /.well-known/digitalterrakey.json</span>
+                  <span class="protocol-step-desc">Verifica ARCHITECT:v1.0.0 y descarga la clave pública Ed25519 del faro.</span>
+                </li>
+                <li>
+                  <span class="protocol-step-cmd">2. WS /v1/stream</span>
+                  <span class="protocol-step-desc">Recibe el flujo de ondas 1 Hz con boyas, faros, peces y alertas Kraken.</span>
+                </li>
+                <li>
+                  <span class="protocol-step-cmd">3. POST /v1/forge/sessions y /pick</span>
+                  <span class="protocol-step-desc">Inicia sesión como jugador anónimo o FaceCheck verificado y captura 1 fragmento por tick.</span>
+                </li>
+                <li>
+                  <span class="protocol-step-cmd">4. POST /v1/probe/scan</span>
+                  <span class="protocol-step-desc">Escanea lugares reales cercanos para recibir su firma Ed25519 y detectar nichos physical_only.</span>
+                </li>
+              </ol>
+
+              <div class="event-log" id="doomEventLog" role="log" aria-live="polite"></div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPEN SOURCE & GOVERNANCE -->
+      <section id="codigo" class="section-band section-band-deep">
+        <div class="container">
+          <div class="section-head">
+            <h2>Código abierto auditable bajo licencia Apache-2.0</h2>
+            <p>
+              Todo el núcleo de DigitalTerraKey se publica en GitHub con pruebas automatizadas de cero retención, compilación cruzada a WebAssembly y gobernanza de propietario único para proteger la integridad criptográfica de la rama main.
+            </p>
+          </div>
+
+          <div class="oss-grid">
+            <div>
+              <pre class="code-block"><code>git clone https://github.com/baudelioandalon/digitalterrakey.git
+cd digitalterrakey
+
+# 1. Ejecutar las 52 pruebas de criptografía, ondas 1 Hz, API y cero retención
+cargo test --workspace --release
+
+# 2. Verificar los 3 crates puros compilados a WebAssembly
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
+
+# 3. Levantar el servidor local OpenAPI 3.1 + WS /v1/stream
+export DIGITALTERRAKEY_BIND="127.0.0.1:8080"
+export DIGITALTERRAKEY_API_KEYS="dev-secret-api-key"
+export DIGITALTERRAKEY_ADMIN_KEY="dev-admin-key"
+cargo run -p digitalterrakey-server</code></pre>
+            </div>
+
+            <ul class="invariants-list">
+              <li>
+                <strong>Licencia Apache-2.0 verificada</strong>
+                <span>Código abierto con concesión explícita de patentes y protección de marca para integraciones comerciales e investigación criptográfica.</span>
+              </li>
+              <li>
+                <strong>Control exclusivo del propietario en main</strong>
+                <span>Rama main protegida en GitHub mediante Pull Request obligatorio y aprobación requerida en CODEOWNERS por @baudelioandalon.</span>
+              </li>
+              <li>
+                <strong>Auditoría automatizada de cero retención</strong>
+                <span>La prueba zero_retention_audit verifica que ninguna de las 14 tablas SQLite WAL filtre semillas, llaves derivadas, credenciales en claro ni coordenadas privadas.</span>
+              </li>
+              <li>
+                <strong>Detención segura fail-closed</strong>
+                <span>Si la frescura de las fuentes ciberfísicas supera la ventana segura, el servidor responde 503 ENTROPY_HALTED antes de emitir llaves debilitadas.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-mast">
+        <div class="footer-title">DigitalTerraKey</div>
+        <div class="footer-links-row">
+          <ul class="footer-nav">
+            <li>
+              <a href="https://digitalterrakey.com">digitalterrakey.com</a>
+            </li>
+            <li>
+              <a
+                href="https://github.com/baudelioandalon/digitalterrakey"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Repositorio GitHub</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/baudelioandalon/digitalterrakey/blob/main/LICENSE"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Licencia Apache-2.0</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/baudelioandalon/digitalterrakey/blob/main/SECURITY.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Política de seguridad</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://github.com/baudelioandalon/digitalterrakey/blob/main/docs/architect/v1.0.0.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Manifiesto ARCHITECT:v1.0.0</a
+              >
+            </li>
+          </ul>
+          <span class="footer-meta">Código abierto Apache-2.0, mantenido por Baudelio Andalón</span>
+        </div>
+      </div>
+    </footer>
+
+    <script src="doom-engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -12,8 +12,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use criptokey_domain::{ApiErrorBody, ARCHITECT_VERSION};
-use criptokey_ingestors::IngestMessage;
+use digitalterrakey_domain::{ApiErrorBody, ARCHITECT_VERSION};
+use digitalterrakey_ingestors::IngestMessage;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::{error::TrySendError, Permit, Sender};
@@ -188,7 +188,7 @@ pub(crate) fn reserve_ingest_permit(
 
 #[derive(OpenApi)]
 #[openapi(
-    info(title = "CRIPTOKEY Core API", version = "1.0.0"),
+    info(title = "DigitalTerraKey Core API", version = "1.0.0"),
     paths(
         public::well_known,
         public::architect_versions,
@@ -225,7 +225,7 @@ pub struct ApiDoc;
 
 pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
-        .route("/.well-known/criptokey.json", get(public::well_known))
+        .route("/.well-known/digitalterrakey.json", get(public::well_known))
         .route("/v1/architect/versions", get(public::architect_versions))
         .route("/v1/openapi.json", get(public::openapi_json))
         .route("/v1/health", get(public::health))

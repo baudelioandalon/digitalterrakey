@@ -1,7 +1,7 @@
-use criptokey_ingestors::spawn_live_ingestors;
-use criptokey_server::build_router;
-use criptokey_server::state::{AppConfig, AppState};
-use criptokey_server::ticker::spawn_tick_loop;
+use digitalterrakey_ingestors::spawn_live_ingestors;
+use digitalterrakey_server::build_router;
+use digitalterrakey_server::state::{AppConfig, AppState};
+use digitalterrakey_server::ticker::spawn_tick_loop;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -16,7 +16,7 @@ async fn main() {
     let cfg = AppConfig::from_env();
     let bind_addr = cfg.bind_addr.clone();
     let enable_live = cfg.enable_live_ingestors;
-    let state = AppState::new(cfg).expect("initialize CRIPTOKEY Core state");
+    let state = AppState::new(cfg).expect("initialize DigitalTerraKey Core state");
 
     let rx = state.ingest_rx.lock().await.take().expect("ingest receiver");
     let _tick_handle = spawn_tick_loop(state.clone(), rx);
@@ -28,6 +28,6 @@ async fn main() {
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .expect("bind TCP listener");
-    tracing::info!(bind_addr = %bind_addr, "CRIPTOKEY Core listening");
+    tracing::info!(bind_addr = %bind_addr, "DigitalTerraKey Core listening");
     axum::serve(listener, app).await.expect("serve HTTP");
 }

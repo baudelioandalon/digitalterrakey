@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 24, Remotion 4 (`remotion`, `@remotion/cli`, `@remotion/bundler`), React 18, TypeScript 5, Python 3, `uvx edge-tts`, FFmpeg / FFprobe, Google Chrome (local macOS binary).
 
-**Spec:** [2026-12-06-criptokey-explainer-video-design.md](file:///Users/baudelio/Documents/ChatGPT/CRIPTOKEY/docs/superpowers/specs/2026-12-06-criptokey-explainer-video-design.md)
+**Spec:** [2026-12-06-digitalterrakey-explainer-video-design.md](../specs/2026-12-06-digitalterrakey-explainer-video-design.md)
 
 ## Global Constraints
 
@@ -75,7 +75,7 @@
 - [ ] **Step 5: Install dependencies and verify schema**
   Run:
   ```bash
-  cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npm install
+  cd ./video && npm install
   python3 -c "import json; d=json.load(open('script/narration.json')); b=[x for s in d['scenes'] for x in s['beats']]; print('scenes:', len(d['scenes']), 'beats:', len(b), 'words:', sum(len(x['text'].split()) for x in b)); assert len(d['scenes'])==6 and len(b)==28"
   ```
   Expected: `scenes: 6 beats: 28 words: ~885` and exit code `0`.
@@ -179,7 +179,7 @@
   Ensure every text element respects `SAFE_ZONE` margins (`x: 56..968`, `y: 110..1616`), high contrast (`>= 12:1` on primary text), clean glassmorphism, animated `1 Hz` heartbeat LED (`Math.exp(-((frame % 30) / 5))`), and smooth 21-frame continuous transitions.
 
 - [ ] **Step 3: Verify TypeScript compilation**
-  Run: `cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npx tsc --noEmit`
+  Run: `cd ./video && npx tsc --noEmit`
   Expected: Exit code `0`.
 
 - [ ] **Step 4: Commit Task 3**
@@ -219,7 +219,7 @@
   - `2F`: Urban grid with rotating player probe radar stamping green `Ed25519` cryptographic badges onto discovered local shops.
 
 - [ ] **Step 3: Verify TypeScript compilation**
-  Run: `cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npx tsc --noEmit`
+  Run: `cd ./video && npx tsc --noEmit`
   Expected: Exit code `0`.
 
 - [ ] **Step 4: Commit Task 4**
@@ -259,7 +259,7 @@
   - `4E`: Symmetrical cryptographic output split: Left = Public Beacon (`BLAKE3` Merkle tree + `Ed25519`), Right = Derived Wallets (`BIP-39`, `BIP-32`, `SLIP-0010`, `X25519`, `AES-256`).
 
 - [ ] **Step 3: Verify TypeScript compilation**
-  Run: `cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npx tsc --noEmit`
+  Run: `cd ./video && npx tsc --noEmit`
   Expected: Exit code `0`.
 
 - [ ] **Step 4: Commit Task 5**
@@ -301,7 +301,7 @@
   Mount `<Audio src={staticFile('audio/master_audio.wav')} />`, sequence all 6 scenes from `TIMELINE.scenes`, layer continuous `SceneTransition` overlays at scene boundaries, and register `DigitalTerraKeyExplainer` in `Root.tsx`.
 
 - [ ] **Step 4: Verify TypeScript compilation**
-  Run: `cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npx tsc --noEmit`
+  Run: `cd ./video && npx tsc --noEmit`
   Expected: Exit code `0`.
 
 - [ ] **Step 5: Commit Task 6**
@@ -327,14 +327,14 @@
 - [ ] **Step 3: Render full 6:00 vertical 9:16 MP4**
   Run:
   ```bash
-  cd /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video && npx remotion render src/index.ts DigitalTerraKeyExplainer out/digitalterrakey-explainer-9x16.mp4 --codec=h264 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=192k --crf=18 --concurrency=50%
+  cd ./video && npx remotion render src/index.ts DigitalTerraKeyExplainer out/digitalterrakey-explainer-9x16.mp4 --codec=h264 --pixel-format=yuv420p --audio-codec=aac --audio-bitrate=192k --crf=18 --concurrency=50%
   ```
-  Expected: `100%` rendered cleanly to `/Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video/out/digitalterrakey-explainer-9x16.mp4`.
+  Expected: `100%` rendered cleanly to `./video/out/digitalterrakey-explainer-9x16.mp4`.
 
 - [ ] **Step 4: Run final `ffprobe` & extracted-frame verification**
   Run:
   ```bash
-  ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,sample_rate,channels -of json /Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video/out/digitalterrakey-explainer-9x16.mp4
+  ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,pix_fmt,sample_rate,channels -of json ./video/out/digitalterrakey-explainer-9x16.mp4
   ```
   Verify: `1080×1920`, `30/1` fps, `h264`, `yuv420p`, `aac`, `48000 Hz`, `2` channels, duration `358–362 s`, non-empty healthy file size. Extract 3 verification frames from the final MP4 with `ffmpeg` and inspect visually.
 

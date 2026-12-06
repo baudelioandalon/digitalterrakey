@@ -10,9 +10,9 @@ mod part1_tests {
     use crate::state::{sha256_hex, AppConfig, AppState, ForgeSession};
     use crate::storage::PublicStore;
     use crate::ticker::{run_single_tick, spawn_tick_loop};
-    use criptokey_crypto::verify_public_pulse;
-    use criptokey_domain::*;
-    use criptokey_ingestors::IngestMessage;
+    use digitalterrakey_crypto::verify_public_pulse;
+    use digitalterrakey_domain::*;
+    use digitalterrakey_ingestors::IngestMessage;
     use std::collections::HashSet;
     use std::time::Duration;
 
@@ -360,7 +360,7 @@ mod part1_tests {
     #[test]
     fn api_keys_and_geo_accounts_lookup_by_sha256_and_never_store_raw_secrets() {
         let store = PublicStore::open(":memory:").unwrap();
-        let raw_key = "ck_live_super_secret_token_xyz";
+        let raw_key = "dtk_live_super_secret_token_xyz";
         let key_hash = sha256_hex(raw_key);
         let scopes = vec!["heatmap_insights".to_string(), "keys".to_string()];
 
@@ -434,7 +434,7 @@ mod part1_tests {
     async fn app_state_verifies_api_keys_and_file_store_preserves_state_across_restart() {
         let mut cfg = AppConfig::in_memory_for_test();
         let db_path =
-            std::env::temp_dir().join(format!("criptokey-wal-test-{}.db", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("digitalterrakey-wal-test-{}.db", uuid::Uuid::new_v4()));
         cfg.db_path = db_path.to_string_lossy().into_owned();
 
         let state = AppState::new(cfg.clone()).unwrap();
@@ -689,10 +689,10 @@ mod part1_tests {
     #[test]
     fn app_config_debug_redacts_secrets_and_drop_zeroizes_memory() {
         let cfg = AppConfig::from_lookup(|k| match k {
-            "CRIPTOKEY_API_KEYS" => Some("raw-api-key".into()),
-            "CRIPTOKEY_ADMIN_KEY" => Some("super-admin-secret".into()),
-            "CRIPTOKEY_FACECHECK_SECRETS" => Some("fc1:fc-secret-val".into()),
-            "CRIPTOKEY_BEACON_SEED_HEX" => Some("ab".repeat(32)),
+            "DIGITALTERRAKEY_API_KEYS" => Some("raw-api-key".into()),
+            "DIGITALTERRAKEY_ADMIN_KEY" => Some("super-admin-secret".into()),
+            "DIGITALTERRAKEY_FACECHECK_SECRETS" => Some("fc1:fc-secret-val".into()),
+            "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("ab".repeat(32)),
             _ => None,
         });
         assert_eq!(

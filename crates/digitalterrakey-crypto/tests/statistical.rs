@@ -1,5 +1,5 @@
-use criptokey_crypto::*;
-use criptokey_domain::*;
+use digitalterrakey_crypto::*;
+use digitalterrakey_domain::*;
 use rand_core::OsRng;
 
 #[test]

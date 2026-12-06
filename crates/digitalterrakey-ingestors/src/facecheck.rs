@@ -1,5 +1,5 @@
-use criptokey_crypto::compute_bio_heartbeat_fragment;
-use criptokey_domain::{BioPulseTickEvent, FaceCheckPulse};
+use digitalterrakey_crypto::compute_bio_heartbeat_fragment;
+use digitalterrakey_domain::{BioPulseTickEvent, FaceCheckPulse};
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use std::collections::{HashMap, VecDeque};

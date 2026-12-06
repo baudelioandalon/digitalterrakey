@@ -285,100 +285,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "criptokey-crypto"
-version = "1.0.0"
-dependencies = [
- "argon2",
- "base64 0.22.1",
- "bip39",
- "blake3",
- "criptokey-domain",
- "ed25519-dalek",
- "getrandom 0.2.17",
- "hex",
- "hkdf",
- "hmac",
- "k256",
- "rand_core 0.6.4",
- "sha2",
- "sha3",
- "subtle",
- "thiserror",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "criptokey-domain"
-version = "1.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
- "utoipa",
-]
-
-[[package]]
-name = "criptokey-ingestors"
-version = "1.0.0"
-dependencies = [
- "criptokey-crypto",
- "criptokey-domain",
- "hex",
- "hmac",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "thiserror",
- "tokio",
- "tracing",
- "wiremock",
-]
-
-[[package]]
-name = "criptokey-server"
-version = "1.0.0"
-dependencies = [
- "axum",
- "blake3",
- "criptokey-crypto",
- "criptokey-domain",
- "criptokey-ingestors",
- "criptokey-wave",
- "hex",
- "hmac",
- "rand_core 0.6.4",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "sha3",
- "subtle",
- "tokio",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "utoipa",
- "uuid",
- "zeroize",
-]
-
-[[package]]
-name = "criptokey-wave"
-version = "1.0.0"
-dependencies = [
- "blake3",
- "criptokey-crypto",
- "criptokey-domain",
- "getrandom 0.2.17",
- "hex",
- "sha3",
-]
-
-[[package]]
 name = "crypto-bigint"
 version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -471,6 +377,100 @@ dependencies = [
  "const-oid",
  "crypto-common",
  "subtle",
+]
+
+[[package]]
+name = "digitalterrakey-crypto"
+version = "1.0.0"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "bip39",
+ "blake3",
+ "digitalterrakey-domain",
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "hex",
+ "hkdf",
+ "hmac",
+ "k256",
+ "rand_core 0.6.4",
+ "sha2",
+ "sha3",
+ "subtle",
+ "thiserror",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "digitalterrakey-domain"
+version = "1.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "utoipa",
+]
+
+[[package]]
+name = "digitalterrakey-ingestors"
+version = "1.0.0"
+dependencies = [
+ "digitalterrakey-crypto",
+ "digitalterrakey-domain",
+ "hex",
+ "hmac",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "wiremock",
+]
+
+[[package]]
+name = "digitalterrakey-server"
+version = "1.0.0"
+dependencies = [
+ "axum",
+ "blake3",
+ "digitalterrakey-crypto",
+ "digitalterrakey-domain",
+ "digitalterrakey-ingestors",
+ "digitalterrakey-wave",
+ "hex",
+ "hmac",
+ "rand_core 0.6.4",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sha3",
+ "subtle",
+ "tokio",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "utoipa",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "digitalterrakey-wave"
+version = "1.0.0"
+dependencies = [
+ "blake3",
+ "digitalterrakey-crypto",
+ "digitalterrakey-domain",
+ "getrandom 0.2.17",
+ "hex",
+ "sha3",
 ]
 
 [[package]]

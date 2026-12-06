@@ -2,12 +2,12 @@
 
 - **Fecha:** 2026-12-06
 - **Marca oficial del video:** **DigitalTerraKey** (`DTK`, `digitalterrakey.com`), con el eje conceptual **`DigitalPulseStream`** y el motivo visual **`EARTH ↔ HEART`** (el corazón vivo de la Tierra latiendo a `1 Hz`).
-- **Base arquitectónica del ecosistema:** `ARCHITECT:v1.0.0` ([CRIPTOKEY-MASTER-PLAN.md](file:///Users/baudelio/Documents/ChatGPT/CRIPTOKEY/docs/CRIPTOKEY-MASTER-PLAN.md), [2026-12-06-criptokey-core-design.md](file:///Users/baudelio/Documents/ChatGPT/CRIPTOKEY/docs/superpowers/specs/2026-12-06-criptokey-core-design.md), [v1.0.0.md](file:///Users/baudelio/Documents/ChatGPT/CRIPTOKEY/docs/architect/v1.0.0.md)) + las capacidades estratégicas definidas durante el diseño (*API de registro/stream para marcas*, *navegación como pez guiado por la marea*, *ubicación virtual compartible `(lat, lon)`* y *`DigitalPulseStream` con detección del fin de pulso sin PII*).
+- **Base arquitectónica del ecosistema:** `ARCHITECT:v1.0.0` ([DIGITALTERRAKEY-MASTER-PLAN.md](../../DIGITALTERRAKEY-MASTER-PLAN.md), [2026-12-06-digitalterrakey-core-design.md](./2026-12-06-digitalterrakey-core-design.md), [v1.0.0.md](../../architect/v1.0.0.md)) + las capacidades estratégicas definidas durante el diseño (*API de registro/stream para marcas*, *navegación como pez guiado por la marea*, *ubicación virtual compartible `(lat, lon)`* y *`DigitalPulseStream` con detección del fin de pulso sin PII*).
 - **Formato de entrega:** Vertical `9:16` Full HD (`1080×1920`, `30 fps`, duración objetivo `360.0 s ± 2.0 s` / `10,800` cuadros), códec `H.264 (yuv420p)` + `AAC 48 kHz` estéreo, optimizado para formatos verticales largos (TikTok, YouTube móvil, Reels, demos en teléfono/tablet).
 - **Idioma y narración:** Español de México (`es-MX-DaliaNeural`, voz femenina documental) + banda sonora ambient-tech oceánica procedural + efectos de sonido sincronizados al beat con *sidechain ducking* y normalización `-14 LUFS`.
 - **Audiencia objetivo:** Entusiastas y amantes de la tecnología, inversionistas, criptógrafos, biólogos y científicos.
-- **Ubicación del subproyecto reproducible:** `/Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video/`
-- **Salida MP4 final:** `/Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video/out/digitalterrakey-explainer-9x16.mp4`
+- **Ubicación del subproyecto reproducible:** `./video/`
+- **Salida MP4 final:** `./video/out/digitalterrakey-explainer-9x16.mp4`
 
 ---
 
@@ -197,4 +197,4 @@ video/
 - **Cero fallos silenciosos en TTS:** cada clip debe superar `2 KB` y decodificar limpio en `ffprobe`; de lo contrario el script aborta con código de error.
 - **Validación automática (`validate_timeline.py` + `tsc --noEmit`):** `28/28` beats presentes, `0` traslapes, duración total en `[358.0, 362.0] s`, `0` errores TypeScript.
 - **Auditoría visual de 16 fotogramas clave PNG (`1080×1920`) antes del render completo:** inspección directa cubriendo las 6 escenas, `EARTH ↔ HEART`, absorción de peces, `DigitalPulseStream` atenuándose, extractor 2-char, onda `1 Hz`, zoom `T1–T4`, pez Matrix abriendo reels, ubicación virtual compartible `(lat, lon)`, radar `physical_only`, stream de marcas y torre final.
-- **Render final y auditoría con `ffprobe` + extracción de frames del MP4:** confirmar `1080×1920`, `30 fps`, `yuv420p`, `h264`, `aac 48000 Hz stereo`, duración `~360 s` (`6:00`) e inspección visual sobre frames extraídos directamente del archivo final `/Users/baudelio/Documents/ChatGPT/CRIPTOKEY/video/out/digitalterrakey-explainer-9x16.mp4`.
+- **Render final y auditoría con `ffprobe` + extracción de frames del MP4:** confirmar `1080×1920`, `30 fps`, `yuv420p`, `h264`, `aac 48000 Hz stereo`, duración `~360 s` (`6:00`) e inspección visual sobre frames extraídos directamente del archivo final `./video/out/digitalterrakey-explainer-9x16.mp4`.

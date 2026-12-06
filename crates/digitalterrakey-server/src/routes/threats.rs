@@ -5,12 +5,12 @@ use crate::state::AppState;
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::compute_kraken_alert_fragment;
-use criptokey_domain::{
+use digitalterrakey_crypto::compute_kraken_alert_fragment;
+use digitalterrakey_domain::{
     AlertSeverity, HoneypotEventInput, KrakenAlert, KrakenKind, SimulateKrakenInput,
     SpatialPointZoom,
 };
-use criptokey_ingestors::IngestMessage;
+use digitalterrakey_ingestors::IngestMessage;
 use serde::Deserialize;
 use std::sync::Arc;
 use utoipa::IntoParams;

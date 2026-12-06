@@ -1,4 +1,4 @@
-use criptokey_domain::{
+use digitalterrakey_domain::{
     FaceCheckEventKind, IdentityTier, KrakenKind, MaritimeDropKind, TwoCharFragment,
     ARCHITECT_DOMAIN_PREFIX, ARCHITECT_V1_MANIFEST_BYTES,
 };

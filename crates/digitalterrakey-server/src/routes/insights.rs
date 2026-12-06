@@ -3,7 +3,7 @@ use crate::state::{sha256_hex, AppState};
 use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_domain::{
+use digitalterrakey_domain::{
     HeatmapCell, IssuedApiKeyResponse, PingCurrent, PresenceState, TopPlaceInsight,
 };
 use rand_core::{OsRng, RngCore};
@@ -82,7 +82,7 @@ pub async fn get_heatmap(
 
     let mut buckets: HashMap<u64, (f64, f64, u64)> = HashMap::new();
     for r in reefs {
-        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, q.zoom.clamp(1.0, 20.0));
+        let qk = digitalterrakey_wave::encode_quadkey(r.lat, r.lon, q.zoom.clamp(1.0, 20.0));
         let entry = buckets.entry(qk).or_insert((r.lat, r.lon, 0));
         entry.2 += 1;
     }
@@ -124,7 +124,7 @@ pub async fn get_top_places(
     let mut ranked: Vec<TopPlaceInsight> = reefs
         .into_iter()
         .filter_map(|r| {
-            let d = criptokey_wave::haversine_km(q.lat, q.lon, r.lat, r.lon);
+            let d = digitalterrakey_wave::haversine_km(q.lat, q.lon, r.lat, r.lon);
             if d <= q.radius_km.clamp(0.5, 500.0) {
                 Some(TopPlaceInsight {
                     place_id: r.reef_id,
@@ -159,7 +159,7 @@ pub async fn issue_data_api_key(
     require_admin_api_key(&state, &headers, "admin x-api-key required")?;
     let mut raw = [0u8; 24];
     OsRng.fill_bytes(&mut raw);
-    let api_key_once = format!("ck_live_{}", hex::encode(raw));
+    let api_key_once = format!("dtk_live_{}", hex::encode(raw));
     let key_sha = sha256_hex(&api_key_once);
     let key_id = Uuid::new_v4().to_string();
     let created = now_ms();

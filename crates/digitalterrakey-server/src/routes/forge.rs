@@ -3,8 +3,8 @@ use crate::state::{AppState, ForgeSession};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::{derive_key_material, extract_two_char_from_digest, KeyDerivationRequest};
-use criptokey_domain::{
+use digitalterrakey_crypto::{derive_key_material, extract_two_char_from_digest, KeyDerivationRequest};
+use digitalterrakey_domain::{
     DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, SpatialPointZoom, TwoCharFragment,
 };
 use rand_core::{OsRng, RngCore};

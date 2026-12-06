@@ -7,7 +7,7 @@ pub use geo::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use criptokey_domain::*;
+    use digitalterrakey_domain::*;
 
     fn sample_buoys() -> Vec<BuoyOrigin> {
         vec![

@@ -1,10 +1,10 @@
-# CRIPTOKEY Core (`ARCHITECT:v1.0.0`)
+# DigitalTerraKey Core (`ARCHITECT:v1.0.0`)
 
-**Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Repository:** [https://github.com/baudelioandalon/criptokey](https://github.com/baudelioandalon/criptokey) · **License:** [Apache-2.0](LICENSE)
+**Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Live Production Preview:** [https://digitalterrakey.web.app](https://digitalterrakey.web.app) · **Repository:** [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey) · **License:** [Apache-2.0](LICENSE)
 
-**CRIPTOKEY** (*DigitalTerraKey*) is a cyber-physical cryptographic entropy engine, live geospatial internet-mapping platform, defensive telemetry hub, and real-time Data-as-a-Service (`DaaS`) backend written in **Rust** with **WebAssembly (`wasm32-unknown-unknown`)** core crates.
+**DigitalTerraKey** is a cyber-physical cryptographic entropy engine, live geospatial internet-mapping platform, defensive telemetry hub, and real-time Data-as-a-Service (`DaaS`) backend written in **Rust** with **WebAssembly (`wasm32-unknown-unknown`)** core crates.
 
-Every `1 Hz` tick, CRIPTOKEY fuses uncontrollable real-world physical telemetry (oceanographic buoys, coastal tide gauges, meteorological & seismic anchors, maritime AIS ports) with live digital signals (global news/media tides, latency currents, defensive honeypots, and zero-PII HMAC-pseudonymized FaceCheck heartbeats) into a signed `Ed25519` public beacon (`PublicPulse`) backed by `BLAKE3` Merkle inclusion proofs.
+Every `1 Hz` tick, DigitalTerraKey fuses uncontrollable real-world physical telemetry (oceanographic buoys, coastal tide gauges, meteorological & seismic anchors, maritime AIS ports) with live digital signals (global news/media tides, latency currents, defensive honeypots, and zero-PII HMAC-pseudonymized FaceCheck heartbeats) into a signed `Ed25519` public beacon (`PublicPulse`) backed by `BLAKE3` Merkle inclusion proofs.
 
 ---
 
@@ -24,12 +24,12 @@ Digital & Security Layer
   └── Honeypots      (Defensive decoy sensors & Kraken outage alerts)
         │
         ▼
-CRIPTOKEY Core (Rust Workspace + WASM)
-  ├── criptokey-domain     Pure domain contracts, ARCHITECT:v1.0.0, SecurityTier T1..T4
-  ├── criptokey-crypto     2-char extractor, BLAKE3 Merkle, Ed25519, Argon2id/HKDF, BIP-39/32/SLIP-0010
-  ├── criptokey-wave       64-bit Quadkey (z=0..30), 1 Hz Haversine wave engine, fail-closed health
-  ├── criptokey-ingestors  Circuit-broken connectors & anti-replay HMAC-SHA256 FaceCheck verifier
-  └── criptokey-server     Axum REST (OpenAPI 3.1), WS /v1/stream (1 Hz), SQLite WAL (14 public tables)
+DigitalTerraKey Core (Rust Workspace + WASM)
+  ├── digitalterrakey-domain     Pure domain contracts, ARCHITECT:v1.0.0, SecurityTier T1..T4
+  ├── digitalterrakey-crypto     2-char extractor, BLAKE3 Merkle, Ed25519, Argon2id/HKDF, BIP-39/32/SLIP-0010
+  ├── digitalterrakey-wave       64-bit Quadkey (z=0..30), 1 Hz Haversine wave engine, fail-closed health
+  ├── digitalterrakey-ingestors  Circuit-broken connectors & anti-replay HMAC-SHA256 FaceCheck verifier
+  └── digitalterrakey-server     Axum REST (OpenAPI 3.1), WS /v1/stream (1 Hz), SQLite WAL (14 public tables)
 ```
 
 ### Zoom-Scaled Security Tiers
@@ -49,11 +49,11 @@ Supported output formats: `raw_seed`, `bip39`, `ed25519` (`SLIP-0010`), `secp256
 
 | Crate | Purpose | `wasm32-unknown-unknown` |
 |---|---|---|
-| [`crates/criptokey-domain`](crates/criptokey-domain) | Pure types, `ARCHITECT:v1.0.0` manifest, `SecurityTier`, strict zero-PII models | Yes (`--no-default-features`) |
-| [`crates/criptokey-crypto`](crates/criptokey-crypto) | `BLAKE3` Merkle proofs, `Ed25519` signing, `Argon2id`/`HKDF`, HD wallets, `ZeroizeOnDrop` | Yes |
-| [`crates/criptokey-wave`](crates/criptokey-wave) | `u64` Quadkey (`z=0..=30`), Haversine 1 Hz wave field, 60 s buffer, health monitor | Yes |
-| [`crates/criptokey-ingestors`](crates/criptokey-ingestors) | Live pollers (`NOAA NDBC`/`CO-OPS`, `Open-Meteo`, `USGS`, `GDELT`, `Digitraffic AIS`, `HTTP Ping`) with circuit breakers, ready extensible `Wikimedia SSE` & `RSS/Atom` parsers, and FaceCheck HMAC-SHA256 anti-replay | Native |
-| [`crates/criptokey-server`](crates/criptokey-server) | Axum REST + `WS /v1/stream` server, SQLite WAL storage, OpenAPI 3.1 spec | Native |
+| [`crates/digitalterrakey-domain`](crates/digitalterrakey-domain) | Pure types, `ARCHITECT:v1.0.0` manifest, `SecurityTier`, strict zero-PII models | Yes (`--no-default-features`) |
+| [`crates/digitalterrakey-crypto`](crates/digitalterrakey-crypto) | `BLAKE3` Merkle proofs, `Ed25519` signing, `Argon2id`/`HKDF`, HD wallets, `ZeroizeOnDrop` | Yes |
+| [`crates/digitalterrakey-wave`](crates/digitalterrakey-wave) | `u64` Quadkey (`z=0..=30`), Haversine 1 Hz wave field, 60 s buffer, health monitor | Yes |
+| [`crates/digitalterrakey-ingestors`](crates/digitalterrakey-ingestors) | Live pollers (`NOAA NDBC`/`CO-OPS`, `Open-Meteo`, `USGS`, `GDELT`, `Digitraffic AIS`, `HTTP Ping`) with circuit breakers, ready extensible `Wikimedia SSE` & `RSS/Atom` parsers, and FaceCheck HMAC-SHA256 anti-replay | Native |
+| [`crates/digitalterrakey-server`](crates/digitalterrakey-server) | Axum REST + `WS /v1/stream` server, SQLite WAL storage, OpenAPI 3.1 spec | Native |
 
 ---
 
@@ -67,27 +67,27 @@ Supported output formats: `raw_seed`, `bip39`, `ed25519` (`SLIP-0010`), `secp256
 
 ```bash
 # Optional configuration environment variables:
-export CRIPTOKEY_BIND="127.0.0.1:8080"
-export CRIPTOKEY_DB_PATH="criptokey_public.db"
-export CRIPTOKEY_API_KEYS="dev-secret-api-key"
-export CRIPTOKEY_ENABLE_LIVE_INGESTORS="false" # set true for live external feeds
+export DIGITALTERRAKEY_BIND="127.0.0.1:8080"
+export DIGITALTERRAKEY_DB_PATH="digitalterrakey_public.db"
+export DIGITALTERRAKEY_API_KEYS="dev-secret-api-key"
+export DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS="false" # set true for live external feeds
 
-cargo run -p criptokey-server
+cargo run -p digitalterrakey-server
 ```
 
 Available environment variables:
-- `CRIPTOKEY_BIND` — Listen address (default: `0.0.0.0:8080`)
-- `CRIPTOKEY_DB_PATH` — SQLite WAL path (default: `criptokey_public.db`)
-- `CRIPTOKEY_BEACON_SEED_HEX` — Optional 64-hex-char (32-byte) Ed25519 beacon seed (defaults to `OsRng`)
-- `CRIPTOKEY_API_KEYS` — Comma-separated raw keys or 64-char SHA-256 hex hashes for `x-api-key`
-- `CRIPTOKEY_ADMIN_KEY` — Dedicated admin key (raw or 64-char SHA-256 hex) required for `POST /v1/data/api-keys` (falls back to `CRIPTOKEY_API_KEYS` only when unset)
-- `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE` — `true`/`1` to allow anonymous calls to `POST /v1/keys/derive` only (does not bypass other privileged endpoints; default: `false`)
-- `CRIPTOKEY_FACECHECK_SECRETS` — Comma-separated `issuer_id:secret` pairs for FaceCheck HMAC verification
-- `CRIPTOKEY_ENABLE_LIVE_INGESTORS` — `false`/`0` to disable outbound network ingestors (default: `true`)
+- `DIGITALTERRAKEY_BIND` — Listen address (default: `0.0.0.0:8080`)
+- `DIGITALTERRAKEY_DB_PATH` — SQLite WAL path (default: `digitalterrakey_public.db`)
+- `DIGITALTERRAKEY_BEACON_SEED_HEX` — Optional 64-hex-char (32-byte) Ed25519 beacon seed (defaults to `OsRng`)
+- `DIGITALTERRAKEY_API_KEYS` — Comma-separated raw keys or 64-char SHA-256 hex hashes for `x-api-key`
+- `DIGITALTERRAKEY_ADMIN_KEY` — Dedicated admin key (raw or 64-char SHA-256 hex) required for `POST /v1/data/api-keys` (falls back to `DIGITALTERRAKEY_API_KEYS` only when unset)
+- `DIGITALTERRAKEY_ALLOW_ANONYMOUS_DERIVE` — `true`/`1` to allow anonymous calls to `POST /v1/keys/derive` only (does not bypass other privileged endpoints; default: `false`)
+- `DIGITALTERRAKEY_FACECHECK_SECRETS` — Comma-separated `issuer_id:secret` pairs for FaceCheck HMAC verification
+- `DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS` — `false`/`0` to disable outbound network ingestors (default: `true`)
 
 ### Core Endpoints & Live Stream
 
-- `GET /.well-known/criptokey.json` — Discovery manifest, `ARCHITECT:v1.0.0`, and Ed25519 beacon public key
+- `GET /.well-known/digitalterrakey.json` — Discovery manifest, `ARCHITECT:v1.0.0`, and Ed25519 beacon public key
 - `GET /v1/openapi.json` — Full **OpenAPI 3.1** JSON specification
 - `GET /v1/architect/versions` — Immutable architect version manifests & `spec_sha256`
 - `GET /v1/health` — Current `EntropyHealth` (`healthy`, `degraded`, `halted`) and last tick
@@ -118,9 +118,9 @@ cargo test --workspace --release
 cargo clippy --workspace --all-targets -- -D warnings
 
 # Cross-compile pure core crates to WebAssembly
-cargo check --target wasm32-unknown-unknown -p criptokey-domain --no-default-features
-cargo check --target wasm32-unknown-unknown -p criptokey-crypto
-cargo check --target wasm32-unknown-unknown -p criptokey-wave
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-domain --no-default-features
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-crypto
+cargo check --target wasm32-unknown-unknown -p digitalterrakey-wave
 ```
 
 ---
@@ -128,19 +128,19 @@ cargo check --target wasm32-unknown-unknown -p criptokey-wave
 ## Zero-Retention & Privacy Guarantees (LFPDPPP / GDPR)
 
 1. **Zero Secret Persistence:** Private keys, seeds, mnemonics, `client_commitment_hex` values, and user `(lat, lon, zoom)` coordinates are never written to SQLite, disk, or logs. Temporary in-memory forge buffers implement `ZeroizeOnDrop` and are evicted immediately upon finalization.
-2. **Hashed API Credentials:** Commercial DaaS API keys (`ck_live_...`) are returned once on creation and persisted solely as `SHA-256` hashes, verified in constant time.
+2. **Hashed API Credentials:** Commercial DaaS API keys (`dtk_live_...`) are returned once on creation and persisted solely as `SHA-256` hashes, verified in constant time.
 3. **Fail-Closed Entropy Gate:** If `EntropyHealth` degrades to `Halted`, `/v1/keys/derive` and `/v1/forge/{id}/finalize` reject derivation requests with `503 Service Unavailable` (`ENTROPY_HALTED`).
 4. **Zero-PII FaceCheck Ingestion:** `FaceCheckPulse` enforces `#[serde(deny_unknown_fields)]` and HMAC-SHA256 anti-replay validation—rejecting names, biometric templates, national ID/INE numbers, or confidential customs records at deserialization time.
-5. **Automated Audit Proof:** `crates/criptokey-server/tests/zero_retention_audit.rs` exercises all four `SecurityTier`s (`T1..T4`), interactive forge sessions, and API key issuance with sentinel inputs, then dumps all 14 SQLite tables to prove zero leakage.
+5. **Automated Audit Proof:** `crates/digitalterrakey-server/tests/zero_retention_audit.rs` exercises all four `SecurityTier`s (`T1..T4`), interactive forge sessions, and API key issuance with sentinel inputs, then dumps all 14 SQLite tables to prove zero leakage.
 
 ---
 
 ## 4-Phase Roadmap
 
-1. **Phase 1 — CRIPTOKEY Core (`ARCHITECT:v1.0.0`)** *(Implemented)*: Rust + WASM cryptographic core, 1 Hz wave engine, cyber-physical ingestors, OpenAPI 3.1 / WS server, and zero-retention SQLite audit.
+1. **Phase 1 — DigitalTerraKey Core (`ARCHITECT:v1.0.0`)** *(Implemented)*: Rust + WASM cryptographic core, 1 Hz wave engine, cyber-physical ingestors, OpenAPI 3.1 / WS server, and zero-retention SQLite audit.
 2. **Phase 2 — La Superficie (`ARCHITECT:v2.0.0`)**: Figma-first live world map UI, WASM local stealth key forge (`z=0..30`), DaaS console, and interactive proof verifier.
 3. **Phase 3 — Las Profundidades & Probing Game (`ARCHITECT:v3.0.0`)**: Figma-first 3D underwater Matrix explorer (WebGL / Three.js), respectful topological internet crawler, `physical_only` B2B niche radar, and live probing gameplay.
-4. **Phase 4 — CRIPTOKEY Coin (`ARCHITECT:v4.0.0`)**: Consensus & ledger anchored on signed `PublicPulse` epochs and `BLAKE3` Merkle proofs, anti-Sybil `kyc_id_verified` attestations (zero-PII), and HD wallets built on `criptokey-crypto`.
+4. **Phase 4 — DigitalTerraKey Coin (`ARCHITECT:v4.0.0`)**: Consensus & ledger anchored on signed `PublicPulse` epochs and `BLAKE3` Merkle proofs, anti-Sybil `kyc_id_verified` attestations (zero-PII), and HD wallets built on `digitalterrakey-crypto`.
 
 ---
 

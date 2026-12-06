@@ -1,4 +1,4 @@
-use criptokey_domain::{
+use digitalterrakey_domain::{
     resolve_fish_winner, AlertSeverity, ArchitectVersionManifest, BioPulseTickEvent,
     BioSnapshotReceipt, BuoyTickState, ConsumedFishRecord, EcosystemKind, EntropyHealth,
     FaceCheckEventKind, FishDietSummary, FishDietWindow, FishProfile, FishWinReason, IdentityTier,

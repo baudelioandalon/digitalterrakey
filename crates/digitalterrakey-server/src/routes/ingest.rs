@@ -4,11 +4,11 @@ use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
-use criptokey_crypto::compute_tide_event_fragment;
-use criptokey_domain::{
+use digitalterrakey_crypto::compute_tide_event_fragment;
+use digitalterrakey_domain::{
     FaceCheckPulse, GeographicAccountEvent, TideEvent, TideSourceKind, TwoCharFragment,
 };
-use criptokey_ingestors::{FaceCheckRejectReason, IngestMessage};
+use digitalterrakey_ingestors::{FaceCheckRejectReason, IngestMessage};
 use serde::Serialize;
 use std::sync::Arc;
 use utoipa::ToSchema;

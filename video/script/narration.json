@@ -17,28 +17,28 @@
       "beats": [
         {
           "id": "s1_hook",
-          "text": "Casi toda la seguridad digital del mundo moderno depende de algoritmos encerrados en silicio que simulan el azar. Pero ningún algoritmo determinista puede crear entropía verdadera: tarde o temprano, toda máquina aislada revela patrones.",
+          "text": "Casi toda la seguridad digital depende de algoritmos aislados en silicio que simulan azar. Pero ninguna máquina determinista crea entropía verdadera: tarde o temprano revela patrones.",
           "footerLabel": "EL PROBLEMA DE LA ENTROPÍA AISLADA",
           "footerValue": "PRNG determinista ≠ caos físico real del universo",
           "sfx": "glitch_lock"
         },
         {
           "id": "s1_earth_heart",
-          "text": "Por eso nace DigitalTerraKey: un sistema que une el misterio vivo de los océanos, la criptografía más estricta y un puente real entre el mundo físico y el digital, latiendo a un hercio como el corazón de la Tierra.",
+          "text": "Por eso nace DigitalTerraKey: une el misterio vivo del océano, la criptografía más estricta y un puente físico-digital latiendo a un hercio como el corazón de la Tierra.",
           "footerLabel": "EARTH ↔ HEART · 1.0 Hz",
           "footerValue": "DigitalTerraKey (DTK) · Océano + Criptografía + Puente Real",
           "sfx": "heartbeat_bloom"
         },
         {
           "id": "s1_agenda",
-          "text": "En los próximos seis minutos vamos a recorrer su arquitectura de manera lineal, capa por capa: primero el planeta físico y biológico, después la marea digital viva, luego su núcleo criptográfico, y por último los mundos y negocios que brotan de él.",
+          "text": "En seis minutos recorreremos su arquitectura capa por capa: mundo físico y biológico, marea digital viva, núcleo criptográfico y los mundos y negocios que nacen de él.",
           "footerLabel": "RECORRIDO LINEAL EN 4 CAPAS",
           "footerValue": "1. Física/Biología → 2. Marea/Marcas → 3. Core → 4. Mundos y $DTK",
           "sfx": "layer_chime"
         },
         {
           "id": "s1_importance",
-          "text": "¿Por qué importa este proyecto? Porque por primera vez, oceanografía real, biología humana privada, criptografía verificable e inteligencia comercial convergen en una misma infraestructura abierta.",
+          "text": "¿Por qué importa? Porque por primera vez oceanografía real, biología humana privada, criptografía verificable e inteligencia comercial convergen en una misma infraestructura abierta.",
           "footerLabel": "IMPORTANCIA MULTIDISCIPLINARIA",
           "footerValue": "Ciencia oceánica · Biología zero-PII · Criptografía · DaaS",
           "sfx": "orbital_swell"
@@ -55,42 +55,42 @@
       "beats": [
         {
           "id": "s2_buoys",
-          "text": "Capa uno: el mundo físico real. Todo comienza en el mar con Las Boyas: estaciones reales de NOAA, Open-Meteo y USGS que miden olas, mareas, presión barométrica y sismos. Son raíces físicas imposibles de controlar.",
+          "text": "Capa uno: el mundo físico real. Comenzamos en el mar con Las Boyas de NOAA, Open-Meteo y USGS midiendo olas, mareas, presión y sismos: raíces imposibles de controlar.",
           "footerLabel": "RAÍCES FÍSICAS · LAS BOYAS",
           "footerValue": "BLAKE3(\"DTK:ARCH:v1:BUOY_ROOT\" || telemetría NOAA/USGS)",
           "sfx": "ocean_ping"
         },
         {
           "id": "s2_lighthouses",
-          "text": "En la costa están Los Faros, anclados a puertos reales UN/LOCODE. Cuando barcos en tráfico marítimo AIS atracan o reportan despachos aduanales hasheados —siempre sin datos comerciales confidenciales—, cada arribo dispara una onda nueva.",
+          "text": "En la costa, Los Faros en puertos reales UN/LOCODE reciben tráfico marítimo AIS y despachos aduanales hasheados, sin datos confidenciales, disparando ondas en cada arribo.",
           "footerLabel": "FAROS PORTUARIOS Y COMERCIO MARÍTIMO",
           "footerValue": "UN/LOCODE (MXZLO, NLRTM) · Digitraffic AIS · MARITIME_DROP 0 PII",
           "sfx": "foghorn_soft"
         },
         {
           "id": "s2_fish_privacy",
-          "text": "Y bajo la superficie nadan Los Peces de FaceCheck. Cada persona se pseudonimiza antes de entrar mediante HMAC: DigitalTerraKey jamás recibe ni guarda fotos faciales, claves de INE ni vectores biométricos.",
+          "text": "Bajo el agua nadan Los Peces de FaceCheck, pseudonimizados con HMAC antes de entrar: DigitalTerraKey jamás recibe fotos, claves de INE ni vectores biométricos.",
           "footerLabel": "PRIVACIDAD BIOMÉTRICA ZERO-PII",
           "footerValue": "fish_id = HMAC-SHA256(secret, user_id) · 0 fotos · 0 INE",
           "sfx": "shield_chime"
         },
         {
           "id": "s2_fish_consume",
-          "text": "En este océano, cada enrolamiento es un nacimiento y cada verificación es un latido. Si una persona tiene dos registros duplicados ocurre una absorción biológica: el pez Master siempre gana, o prevalece el más antiguo, guardando adentro su linaje y su dieta de verificaciones por hora, día, semana o mes.",
+          "text": "Cada enrolamiento es un nacimiento y cada verificación, un latido. Ante duplicados ocurre una absorción biológica: el pez Master o el más antiguo absorbe al otro, guardando su linaje y su dieta por hora, día, semana o mes.",
           "footerLabel": "LINAJE Y ABSORCIÓN BIOLÓGICA",
           "footerValue": "birth · heartbeat · consume (Master > Edad) · dieta h/d/s/m",
           "sfx": "bio_absorb"
         },
         {
           "id": "s2_pulse_death",
-          "text": "Cada ser humano construye así su propio DigitalPulseStream. Mientras vivimos, ese pulso brilla en la corriente; pero cuando morimos, nuestro pulso digital se va atenuando hasta apagarse, permitiendo saber digitalmente y sin invadir privacidad cuándo una vida dejó de latir.",
+          "text": "Así construimos nuestro DigitalPulseStream. Mientras vivimos, ese pulso brilla en la corriente; cuando morimos, se va apagando poco a poco, permitiendo saber digitalmente y sin invadir privacidad cuándo alguien dejó de latir.",
           "footerLabel": "DIGITALPULSESTREAM · CICLO VITAL",
           "footerValue": "Activo → Atenuación → Fin de pulso verificable sin PII",
           "sfx": "heart_fade"
         },
         {
           "id": "s2_players",
-          "text": "Finalmente, Jugadores Sondeadores recorren calles reales y sellan cada negocio cercano con su hash y firma digital Ed25519.",
+          "text": "Y Jugadores Sondeadores recorren calles reales sellando cada negocio cercano con hash y firma Ed25519.",
           "footerLabel": "SONDEO EN CAMPO · PRUEBA LOCAL",
           "footerValue": "POST /v1/probe/scan → SignedPlaceBeacon (Hash + Ed25519)",
           "sfx": "radar_stamp"
@@ -107,35 +107,35 @@
       "beats": [
         {
           "id": "s3_tide",
-          "text": "Capa dos: la marea digital viva. Noticias globales de GDELT, ediciones por segundo de Wikimedia EventStreams, feeds RSS geolocalizados y cuentas ancladas a coordenadas reales fluyen sin pausa sobre el mapa.",
+          "text": "Capa dos: la marea digital viva. Noticias de GDELT, ediciones de Wikimedia EventStreams, feeds RSS y cuentas geográficas fluyen sin pausa sobre el mapa.",
           "footerLabel": "LA MAREA DIGITAL EN TIEMPO REAL",
           "footerValue": "GDELT Live · Wikimedia SSE · RSS · Cuentas Geográficas",
           "sfx": "data_stream"
         },
         {
           "id": "s3_brands_api",
-          "text": "Además, exponemos una API abierta para que las marcas se registren y puedan conectarnos sus propios datos digitales, sumándose al flujo vivo del ecosistema de forma segura y estructurada.",
+          "text": "Además, exponemos una API para que las marcas se registren y conecten sus datos digitales, sumándose al flujo vivo del ecosistema de forma estructurada.",
           "footerLabel": "API DE REGISTRO PARA MARCAS",
           "footerValue": "Onboarding API → Ingesta viva → Stream digital verificado",
           "sfx": "api_connect"
         },
         {
           "id": "s3_two_char",
-          "text": "Aquí ocurre el filtro criptográfico clave: cada evento pasa por SHA3-256, pero extraemos únicamente dos caracteres —el primer dígito decimal y la primera letra hexadecimal— descartando más del noventa y seis punto ocho por ciento del hash. Reconstruir la fuente original a la inversa es matemáticamente imposible.",
+          "text": "Aquí ocurre el filtro clave: cada evento pasa por SHA3-256, pero solo conservamos dos caracteres: primer dígito decimal y primera letra hex. Descartamos noventa y seis punto ocho por ciento: revertirlo es imposible.",
           "footerLabel": "REGLA DE LOS 2 CARACTERES (0–9 + a–f)",
           "footerValue": "64 hex → 2 chars (96.87% descartado) · BLAKE3 + HKDF sin sesgo",
           "sfx": "laser_cut"
         },
         {
           "id": "s3_ping",
-          "text": "En paralelo, sondas Ping miden la latencia real en milisegundos hacia redes gigantes como Microsoft, Disney o Cloudflare: a mayor latencia, más alta sube la marea y más intensa corre la corriente submarina.",
+          "text": "En paralelo, sondas Ping miden la latencia hacia gigantes como Microsoft, Disney o Cloudflare: mayor latencia eleva la marea y acelera las corrientes submarinas.",
           "footerLabel": "SONDAS PING → CORRIENTES MARINAS",
           "footerValue": "rtt_ms ↑ ⇒ tide_height_index ↑ + current_knots ↑",
           "sfx": "ping_ripple"
         },
         {
           "id": "s3_kraken",
-          "text": "Y si un atacante golpea nuestros honeypots defensivos o cae una gran región de internet, despierta un Kraken: dispara alertas vivas —siempre distinguiendo simulacros explícitos— e inyecta entropía defensiva.",
+          "text": "Si un ataque golpea nuestros honeypots defensivos o cae internet, despierta un Kraken: dispara alertas vivas —distinguiendo simulacros— e inyecta entropía defensiva.",
           "footerLabel": "HONEYPOTS DEFENSIVOS Y KRAKENS",
           "footerValue": "KrakenAlert · is_simulation explícito · Entropía defensiva",
           "sfx": "kraken_hit"
@@ -152,35 +152,35 @@
       "beats": [
         {
           "id": "s4_architect",
-          "text": "Capa tres: el núcleo compilado en Rust y WebAssembly bajo Versiones del Arquitecto inmutables. Cada regla matemática lleva su huella SHA-256 incrustada en el binario para garantizar trazabilidad histórica exacta.",
+          "text": "Capa tres: el núcleo en Rust y WebAssembly bajo Versiones del Arquitecto inmutables, con su huella SHA-256 incrustada en cada binario para trazabilidad total.",
           "footerLabel": "VERSIONES DEL ARQUITECTO · RUST + WASM",
           "footerValue": "ARCHITECT:v1.0.0 · spec_sha256 incrustado en nativo y WASM32",
           "sfx": "core_ignite"
         },
         {
           "id": "s4_wave",
-          "text": "Cada segundo exacto —a un hercio— nacen ondas expansivas geodésicas a mil quinientos kilómetros por segundo desde boyas y faros. Al cruzar otra boya, su dígito vivo de dos caracteres se recalcula al instante.",
+          "text": "Cada segundo exacto a un hercio viajan ondas geodésicas a mil quinientos kilómetros por segundo desde boyas y faros, recalculando el dígito vivo de cada boya que cruzan.",
           "footerLabel": "MOTOR DE ONDA EXPANSIVA A 1 Hz",
           "footerValue": "Haversine 1,500 km/s · Ciclo 12 s · Mutación en cadena",
           "sfx": "wave_1hz"
         },
         {
           "id": "s4_zoom",
-          "text": "En este mapa, tu nivel de zoom determina tu nivel de seguridad usando un Quadkey de sesenta y cuatro bits hasta nivel treinta: desde órbita con ciento veintiocho bits, costa con doscientos cincuenta y seis, arrecife con trescientos ochenta y cuatro y Argon2id, hasta precisión milimétrica cara a cara con quinientos doce bits de margen post-cuántico.",
+          "text": "Tu zoom define la seguridad con un Quadkey de sesenta y cuatro bits hasta nivel treinta: ciento veintiocho bits en órbita, doscientos cincuenta y seis en costa, trescientos ochenta y cuatro con Argon2id en arrecife y quinientos doce bits cara a cara.",
           "footerLabel": "ZOOM = NIVEL DE SEGURIDAD (QUADKEY u64)",
           "footerValue": "T1 128b → T2 256b → T3 384b+Argon2id → T4 512b (z=30, <1mm)",
           "sfx": "zoom_step"
         },
         {
           "id": "s4_stealth",
-          "text": "En Modo Sigilo Local dentro de WebAssembly, la micro-trayectoria impredecible de tu cursor, tu coordenada y tu llave se calculan solo en tu navegador, jamás viajan al servidor y se borran con ZeroizeOnDrop. Si faltara entropía, el sistema responde fail-closed quinientos tres.",
+          "text": "En Modo Sigilo WASM, tu cursor, coordenada y llave se procesan solo en tu navegador, borrándose con ZeroizeOnDrop; si falta entropía, responde fail-closed quinientos tres.",
           "footerLabel": "MODO SIGILO WASM Y FAIL-CLOSED",
           "footerValue": "0 bytes al servidor · ZeroizeOnDrop · 503 ENTROPY_HALTED",
           "sfx": "vault_lock"
         },
         {
           "id": "s4_dual",
-          "text": "Así obtenemos una doble salida criptográfica: un faro público encadenado con firma Ed25519 y árbol Merkle BLAKE3 verificable on-chain, más llaves listas para BIP-39, wallets HD BIP-32, SLIP-0010 y AES-256.",
+          "text": "Obtenemos doble salida: un faro público firmado Ed25519 con árbol Merkle BLAKE3 verificable on-chain, y llaves para BIP-39, wallets BIP-32, SLIP-0010 y AES-256.",
           "footerLabel": "DOBLE SALIDA CRIPTOGRÁFICA",
           "footerValue": "Faro Público (Merkle + Ed25519) | Wallets (BIP-39/32, AES-256)",
           "sfx": "dual_split"
@@ -197,35 +197,42 @@
       "beats": [
         {
           "id": "s5_surface",
-          "text": "Capa cuatro: todo lo que cobra vida sobre este motor. En La Superficie, un mapa mundial en vivo reúne boyas, faros, cardúmenes, alertas Kraken y una forja interactiva eligiendo un dígito por segundo o con zoom libre.",
+          "text": "Capa cuatro: los productos. La Superficie muestra el mapa mundial vivo con boyas, faros, cardúmenes, Krakens y forja interactiva a un dígito por segundo.",
           "footerLabel": "LA SUPERFICIE · ARCHITECT:v2.0.0",
           "footerValue": "Mapa mundial a 1 Hz · Forja interactiva 1 dígito/segundo",
           "sfx": "forge_tick"
         },
         {
           "id": "s5_depths_ecosystem",
-          "text": "Al sumergirte en Las Profundidades con visión Matrix en tres dimensiones, internet entero aparece como un océano biológico: agua salada para la web pública, agua dulce para redes curadas, estuarios de APIs, arrecifes de coral y fosas abisales de grandes bases de datos.",
+          "text": "Al descender a Las Profundidades Matrix en tres dimensiones, internet es un océano biológico: agua salada para la web pública, agua dulce para redes curadas, estuarios de APIs y fosas abisales.",
           "footerLabel": "LAS PROFUNDIDADES 3D · BIOLOGÍA DE INTERNET",
           "footerValue": "Agua Salada · Agua Dulce · Estuarios · Arrecifes · Fosas Abisales",
           "sfx": "sonar_deep"
         },
         {
           "id": "s5_fish_serendipity",
-          "text": "Y aquí ocurre algo fascinante: puedes navegar como un pez dejándote guiar por la marea entre las URLs de todo internet, abriendo videos, imágenes, reels o enlaces que ni siquiera estabas buscando, mientras cada descubrimiento sigue reflejando al mundo físico dentro del mundo digital.",
+          "text": "Aquí navegas como un pez guiado por la marea entre URLs de todo internet, abriendo videos, imágenes, reels o enlaces que ni buscabas, mientras todo sigue reflejando al mundo físico en el digital.",
           "footerLabel": "NAVEGAR COMO PEZ POR LA MAREA",
           "footerValue": "Serendipia entre URLs (videos, fotos, reels) · Espejo Físico↔Digital",
           "sfx": "bloom_cards"
         },
         {
           "id": "s5_share_loc",
-          "text": "Además, el sistema te da una ubicación virtual de latitud y longitud que puedes compartir con cualquiera. Esa persona se para exactamente donde tú estás y ve los mismos anuncios digitales de ese lugar: prácticamente como pasarle tu celular sin pasárselo.",
+          "text": "El sistema te da una ubicación virtual de latitud y longitud compartible: así alguien se para justo donde tú estás y ve los mismos anuncios digitales, como pasarle tu celular sin pasárselo.",
           "footerLabel": "UBICACIÓN VIRTUAL COMPARTIBLE (LAT, LON)",
           "footerValue": "Comparte (lat, lon) → Mismo lugar y anuncios · Sin pasar tu celular",
           "sfx": "share_ping"
         },
         {
+          "id": "s5_mercaditos",
+          "text": "Además, la gente puede publicar sus mercaditos digitales aquí en lugar de perderlos en estados de WhatsApp: cualquiera entra a explorar mercados digitales en tiempo real y hacer compras y ventas en línea reales.",
+          "footerLabel": "MERCADITOS DIGITALES EN TIEMPO REAL",
+          "footerValue": "Adiós estados de WhatsApp → Mercados vivos + ventas en línea reales",
+          "sfx": "market_chime"
+        },
+        {
           "id": "s5_radar_daas",
-          "text": "Al cruzar el mapa físico contra el digital nace nuestro Radar de Nichos, que detecta comercios reales sin web ni app. Y Data-as-a-Service entrega el stream en vivo de la información digital de las marcas registradas, mapas de calor por Quadkey, Top cinco plazas y API Keys comerciales.",
+          "text": "Al cruzar ambos mapas nace el Radar de Nichos detectando negocios reales sin web. Y Data-as-a-Service ofrece el stream digital de las marcas registradas, mapas de calor por Quadkey, Top cinco plazas y API Keys comerciales.",
           "footerLabel": "RADAR B2B + STREAM DE MARCAS + DAAS",
           "footerValue": "Nichos physical_only · Stream Marcas · Heatmap Quadkey · Top 5",
           "sfx": "daas_sweep"
@@ -242,14 +249,14 @@
       "beats": [
         {
           "id": "s6_coin",
-          "text": "Sobre toda esta arquitectura nace la Criptomoneda DigitalTerraKey: consenso, ledger y wallets construidas sobre pulsos firmados y pruebas Merkle on-chain, con defensa anti-Sybil verificada sin PII y continuidad conectada al DigitalPulseStream.",
+          "text": "Sobre todo esto nace la Criptomoneda DigitalTerraKey: consenso y wallets sobre pulsos firmados y pruebas Merkle on-chain, con defensa anti-Sybil sin PII y continuidad en el DigitalPulseStream.",
           "footerLabel": "CRIPTOMONEDA DIGITALTERRAKEY ($DTK)",
           "footerValue": "ARCHITECT:v4.0.0 · Merkle On-Chain · Anti-Sybil 0 PII · PulseStream",
           "sfx": "chain_lock"
         },
         {
           "id": "s6_opensource",
-          "text": "El proyecto nace como código abierto bajo licencia Apache dos punto cero, regido por reglas inmutables: cero datos personales, cero retención de secretos y verificabilidad matemática abierta.",
+          "text": "Código abierto bajo licencia Apache dos punto cero, con reglas inmutables: cero datos personales, cero retención de secretos y verificabilidad matemática abierta.",
           "footerLabel": "GOBERNANZA OPEN SOURCE · APACHE-2.0",
           "footerValue": "0 PII · 0 Retención de Secretos · Auditoría Matemática Abierta",
           "sfx": "audit_checks"

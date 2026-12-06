@@ -5,3 +5,7 @@
 *.db-shm
 .env
 .superpowers/
+video/node_modules/
+video/out/
+video/public/audio/
+video/.remotion/

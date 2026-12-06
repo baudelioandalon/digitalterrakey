@@ -2,7 +2,7 @@
 
 - **Versión del Arquitecto:** `ARCHITECT:v1.0.0`
 - **Fecha:** 2026-12-06
-- **Alcance:** Sub-proyecto 1 de 4 — Núcleo Web en Rust (`criptokey-core`), Motor Criptográfico y Espacial compilable a WASM, Ingesta Real (Boyas + Marea Digital + Peces/Latidos de FaceCheck), Onda Expansiva a 1 Hz y API REST/WebSocket.
+- **Alcance:** Sub-proyecto 1 de 4 — Núcleo Web en Rust (`criptokey-core`), Motor Criptográfico y Espacial compilable a WASM, Ingesta Real (Boyas + Faros/Barcos con APIs Marítimas y de Aduanas + Marea Digital + Peces/Latidos de FaceCheck), Onda Expansiva a 1 Hz y API REST/WebSocket.
 - **Idioma del dominio y contratos:** Tipos técnicos y rutas en inglés; documentación arquitectónica y taxonomía en español.
 
 ---
@@ -11,7 +11,7 @@
 
 **CRIPTOKEY** materializa el caos físico del planeta y el flujo vivo del internet real como un sistema web generador de aleatoriedad pública verificable y llaves criptográficas privadas irreproducibles. El ecosistema completo se divide en **cuatro sub-proyectos consecutivos** que comparten un único modelo de dominio y versionado:
 
-1. **Sub-proyecto 1 — CRIPTOKEY Core *(este documento)***: Backend web compilado en **Rust** (`tokio` + `axum` + SQLite WAL + OpenAPI 3.1 + WebSocket a 1 Hz) y núcleo criptográfico/espacial compilable a **WebAssembly (`wasm32-unknown-unknown`)**. Alimentado por boyas/estaciones físicas reales (*Las Boyas*), el flujo continuo de noticias/fotos/videos de internet (*La Marea Digital*) y los nacimientos/latidos pseudonimizados de **FaceCheck** (*Los Peces*).
+1. **Sub-proyecto 1 — CRIPTOKEY Core *(este documento)***: Backend web compilado en **Rust** (`tokio` + `axum` + SQLite WAL + OpenAPI 3.1 + WebSocket a 1 Hz) y núcleo criptográfico/espacial compilable a **WebAssembly (`wasm32-unknown-unknown`)**. Alimentado por boyas/estaciones físicas reales (*Las Boyas*), estaciones costeras/portuarias donde atracan barcos y depositan información marítima AIS y de aduanas (*Los Faros*), el flujo continuo de noticias/fotos/videos de internet (*La Marea Digital*) y los nacimientos/latidos pseudonimizados de **FaceCheck** (*Los Peces*).
 2. **Sub-proyecto 2 — La Superficie *(spec futura, diseño en Figma primero)***: Plataforma web interactiva con el mapa mundial en vivo, ondas expansivas a 1 Hz, forja manual eligiendo un dígito por segundo o haciendo zoom libre hasta nivel "cara a cara" con captura de micro-movimientos impredecibles del cursor en WASM, y consola de API/verificación.
 3. **Sub-proyecto 3 — Las Profundidades *(spec futura, diseño en Figma primero)***: Sonda topológica que mapea páginas, enlaces y bases de datos del internet real en **Arrecifes de Información** (ecosistemas marinos clasificados por tamaño, ubicación, profundidad y tipo de agua: salada, dulce y estuarios), **Radar de Nichos de Negocio** (detección de locales físicos en mapa sin presencia digital) y explorador **Submarino 3D visión Neo en Matrix**.
 4. **Sub-proyecto 4 — Criptomoneda CRIPTOKEY *(spec futura)***: Criptomoneda construida sobre los pulsos verificables del faro, las semillas espaciales derivadas por nivel de zoom y las Versiones del Arquitecto (consenso, ledger/tokenomics y wallets).
@@ -57,7 +57,7 @@ CRIPTOKEY/
 | `criptokey-domain` | Define tipos inmutables, enums de `SecurityTier`, `ArchitectVersionManifest`, `ReefEcosystem`, `PresenceState`, `OpportunitySignal` y mensajes JSON/WS. | Cero red, cero disco, cero criptografía pesada. | Ninguna | Nativo + `wasm32-unknown-unknown` |
 | `criptokey-crypto` | Extracción de 2 caracteres, `BLAKE3` (XOF), `SHA3-256/384/512`, `HKDF`, `Argon2id`, firmas `Ed25519`, `secp256k1`, `X25519`, `BIP-39`, derivación HD (`BIP-32`/`SLIP-0010`), pruebas Merkle, mezcla de `ClientEntropy`, `ZeroizeOnDrop`. | Cero I/O de red/archivo; la entropía del sistema se inyecta mediante `rand_core::CryptoRng`. | `criptokey-domain` | Nativo + `wasm32-unknown-unknown` |
 | `criptokey-wave` | Reloj lógico de tick `1 Hz`, propagación geodésica Haversine de ondas expansivas, actualización de 2 caracteres por boya, codificación `Quadkey` (`u64`, `z=0..=30`) y `sample_field(lat, lon, zoom, tick)`. | Cero llamadas HTTP ni sockets; recibe eventos ya normalizados. | `criptokey-domain`, `criptokey-crypto` | Nativo + `wasm32-unknown-unknown` |
-| `criptokey-ingestors` | Conectores periódicos y streaming: NOAA NDBC/BuoyCAM, NOAA CO-OPS, Open-Meteo/METAR, USGS, GDELT, Wikimedia EventStreams, RSS/Atom, cuentas geográficas y verificación HMAC de FaceCheck. | No deriva llaves ni firma pulsos; emite eventos tipados por canal acotado `tokio::sync::mpsc`. | `criptokey-domain`, `criptokey-crypto` | Nativo |
+| `criptokey-ingestors` | Conectores periódicos y streaming: NOAA NDBC/BuoyCAM, NOAA CO-OPS, Open-Meteo/METAR, USGS, APIs marítimas AIS (Digitraffic Marine AIS) y recepción de aduanas/puertos en Faros, GDELT, Wikimedia EventStreams, RSS/Atom, cuentas geográficas y verificación HMAC de FaceCheck. | No deriva llaves ni firma pulsos; emite eventos tipados por canal acotado `tokio::sync::mpsc`. | `criptokey-domain`, `criptokey-crypto` | Nativo |
 | `criptokey-server` | Orquesta el bucle de `1 Hz`, mantiene SQLite WAL para datos públicos, sirve REST/OpenAPI 3.1 y `WS /v1/stream`, expone `/.well-known/criptokey.json`. | Jamás persiste llaves privadas, semillas, `ClientEntropy` ni coordenadas privadas del usuario. | Todos | Nativo |
 
 ---
@@ -88,14 +88,22 @@ Cada fuente pasa por una etiqueta de dominio explícita ligada a `ARCHITECT:v1`:
    - **Eliminación de sesgo:** Los fragmentos de 2 caracteres **nunca** se usan en crudo como bits de una llave; se acumulan en lotes y se pasan por el extractor criptográfico `BLAKE3` + `HKDF-SHA3`, garantizando distribución uniforme sin sesgo modular.
 
 3. **Los Peces y sus Latidos — *Integración FaceCheck*:**
-   Cada usuario enrolado en FaceCheck corresponde a un pez pseudonimizado (`fish_id`), cada enrolamiento es un **nacimiento** (`birth`) y cada checada es un **latido** (`heartbeat`):
+   Cada usuario enrolado en FaceCheck corresponde a un pez pseudonimizado (`fish_id`), cada enrolamiento es un **nacimiento** (`birth`) y cada checada es un **latido** (`heartbeat`), acompañado de una **atestación de nivel de verificación** (`identity_tier`: `unverified` | `biometric_only` | `kyc_id_verified`, donde `kyc_id_verified` indica que FaceCheck validó rostro + identificación oficial/INE):
    ```text
-   bio_digest = SHA3-256("CRIPTOKEY:ARCH:v1:BIO_HEARTBEAT" || fish_id || event_kind || event_hash || occurred_at_ms)
+   bio_digest = SHA3-256("CRIPTOKEY:ARCH:v1:BIO_HEARTBEAT" || fish_id || event_kind || identity_tier || event_hash || occurred_at_ms)
    bio_fragment = extract_two_char(bio_digest) // máximo 2 caracteres
    ```
-   **Garantía estricta de privacidad biométrica:** FaceCheck calcula `fish_id = HMAC-SHA256(facecheck_secret_key, user_id)` antes de enviar el pulso. CRIPTOKEY jamás recibe nombres, IDs reales de empleados, fotografías faciales, vectores biométricos ni direcciones exactas de sucursales (solo una región gruesa opcional cuantizada a nivel ciudad/región).
+   **Garantía estricta de privacidad biométrica y LFPDPPP:** FaceCheck realiza la validación facial y de INE de forma privada bajo consentimiento del usuario y calcula `fish_id = HMAC-SHA256(facecheck_secret_key, user_id)` antes de emitir el pulso. CRIPTOKEY **jamás** recibe ni almacena fotos faciales, vectores biométricos, imágenes/claves de INE, CURP, nombres ni direcciones exactas; únicamente recibe el `fish_id` pseudonimizado, el nivel de atestación (`identity_tier`) y el hash del evento, permitiendo a un verificador autorizado consultar el rastro de un `fish_id` en una fecha específica y filtrar por `kyc_id_verified` sin exponer datos personales en internet.
 
-4. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
+4. **Los Faros y Barcos — *APIs Marítimas (AIS) y Aduanas*:**
+   Cada **Faro** está anclado a un puerto real con código **UN/LOCODE** (ej. `MXZLO` Manzanillo, `MXVER` Veracruz, `USLAX` Los Ángeles, `NLRTM` Róterdam, `SGSIN` Singapur, `FIHEL` Helsinki). Cuando un **barco** arriba a un faro o una API marítima/aduanal reporta un movimiento (`vessel_arrival`, `ais_position`, `customs_clearance`, `port_manifest`), deja un registro/digest que alimenta el caos real de comercio global:
+   ```text
+   maritime_digest = SHA3-256("CRIPTOKEY:ARCH:v1:MARITIME_DROP" || lighthouse_id || port_unlocode || drop_kind || vessel_ref || payload_digest_hex || docked_at_ms)
+   maritime_fragment = extract_two_char(maritime_digest) // máximo 2 caracteres
+   ```
+   **Confidencialidad aduanal y comercial:** Para trámites de aduanas (ej. pedimentos VUCEM/SAT, conocimientos de embarque o manifiestos WCO), el faro acepta únicamente referencias opacas y hashes (`payload_digest_hex`, `customs_authority`, capítulo arancelario opcional), sin exigir ni almacenar datos comerciales confidenciales o PII de importadores/exportadores.
+
+5. **Micro-Entropía Espacial y de Cursor — *Selección Libre en el Mapa (`ClientEntropy`)*:**
    Al navegar el mapa web y hacer zoom a cualquier nivel sin conocer la posición sub-píxel exacta del puntero, el módulo WASM en el navegador captura:
    - trayectoria sub-píxel del ratón (`dx`, `dy`),
    - deltas de rueda/gesto de zoom,
@@ -125,7 +133,7 @@ El nivel de zoom elegido en el mapa define simultáneamente la **resolución esp
 En cada segundo `tick`, las hojas de boyas ordenadas lexicográficamente por `buoy_id` forman un árbol Merkle `BLAKE3` y el encabezado del pulso se serializa en un **formato binario canónico determinista** (`canonical_pulse_bytes`: versión de protocolo `u16` big-endian + longitud + bytes UTF-8 de `architect_version` + `spec_sha256` 32 B + `tick_unix_sec` `i64` big-endian + `prev_pulse_hash` 32 B + `buoys_merkle_root` 32 B + `tide_batch_hash` 32 B):
 ```text
 buoys_merkle_root = MerkleBLAKE3("CRIPTOKEY:ARCH:v1:BUOY_LEAF", sorted_buoy_tick_states)
-tide_batch_hash   = SHA3-256("CRIPTOKEY:ARCH:v1:TIDE_BATCH" || ordered_2char_fragments || ordered_bio_2char_fragments)
+tide_batch_hash   = SHA3-256("CRIPTOKEY:ARCH:v1:TIDE_BATCH" || ordered_2char_fragments || ordered_bio_2char_fragments || ordered_maritime_2char_fragments)
 pulse_hash        = SHA3-256("CRIPTOKEY:ARCH:v1:PUBLIC_PULSE" || canonical_pulse_bytes)
 signature         = Ed25519::sign(beacon_signing_key, pulse_hash)
 ```
@@ -176,15 +184,19 @@ Para `T3_REEF` y `T4_FACE_TO_FACE`, `ikm` pasa además por `Argon2id` usando `pu
    - **Wikimedia EventStreams (SSE):** flujo real de ediciones y eventos multimedia multilingües por segundo.
    - **Feeds RSS/Atom geolocalizados:** fuentes abiertas distribuidas por región.
    - **Cuentas geográficas registradas (`POST /v1/accounts/events`):** cuentas externas o propias ancladas a una coordenada en el mapa que aportan fotos/videos/noticias (se calcula el hash y se extraen los 2 caracteres descartando el payload bruto).
-3. **Los Peces y Latidos (FaceCheck):**
+3. **Los Faros, Barcos y APIs Marítimas/Aduanales:**
+   - **Catálogo de Faros portuarios (`UN/LOCODE`):** puertos reales pre-registrados (`MXZLO`, `MXVER`, `USLAX`, `NLRTM`, `SGSIN`, `FIHEL`) con rango de faro y autoridad aduanal asociada (`ANAM/VUCEM`, `CBP`, `EU-Customs`, `Singapore Customs`, `Tulli`).
+   - **Conector abierto de tráfico marítimo AIS (sin costo):** **Digitraffic Finland Marine AIS** (`https://meri.digitraffic.fi/api/ais/v1/locations`) consultando posiciones reales de embarcaciones vivas y asignándolas al faro más cercano para extraer su par de 2 caracteres.
+   - **Atraque y entrega de información en Faros (`POST /v1/lighthouses/{lighthouse_id}/dock`):** endpoint autenticado con API Key marítima/aduanal donde barcos, navieras, sistemas portuarios o agentes aduanales entregan avisos de arribo (`vessel_arrival`), telemetría AIS (`ais_position`), despachos/pedimentos hasheados (`customs_clearance`) y manifiestos (`port_manifest`). Cada entrega genera un fragmento de 2 caracteres, queda consultable como arribo público/hasheado del faro (`GET /v1/lighthouses/{lighthouse_id}/arrivals`) y dispara un frente de onda expansiva desde las coordenadas del faro.
+4. **Los Peces y Latidos (FaceCheck):**
    - Endpoint `POST /v1/ingest/facecheck/pulse` autenticado con `X-FaceCheck-Key-Id`, `X-FaceCheck-Timestamp` (ventana anti-replay ±60 s) y `X-FaceCheck-Signature` (`HMAC-SHA256` del cuerpo canónico).
-   - Acepta únicamente `{ fish_id, event_kind: "birth" | "heartbeat", event_hash, coarse_region?: { lat, lon, precision_km }, occurred_at_ms }`. Rechaza cualquier campo extra (`deny_unknown_fields`) para impedir la llegada accidental de PII o datos biométricos.
+   - Acepta únicamente `{ fish_id, event_kind: "birth" | "heartbeat", identity_tier?: "unverified" | "biometric_only" | "kyc_id_verified", event_hash, coarse_region?: { lat, lon, precision_km }, occurred_at_ms }`. Rechaza cualquier campo extra (`deny_unknown_fields`) para impedir la llegada accidental de PII, datos de INE o vectores biométricos.
 
 ### 5.2 Motor de Onda Expansiva a 1 Hz (`criptokey-wave`)
 
 Cada segundo (`tick` exacto alineado a reloj UTC):
-1. El motor toma los fragmentos de 2 caracteres de la marea digital + los latidos/nacimientos de FaceCheck llegados durante el segundo anterior.
-2. Selecciona las boyas epicentro activas del tick (dirigidas por el `prev_pulse_hash` + picos recientes de actividad digital/latidos) e inicia o avanza sus **frentes de onda expansivos (`WaveFront`)** con radio creciente en kilómetros sobre la esfera terrestre (distancia geodésica Haversine, velocidad angular configurable, ej. `1,500 km/s`, ciclo de vida `12 s`).
+1. El motor toma los fragmentos de 2 caracteres de la marea digital + las entregas marítimas/aduanales en Faros + los latidos/nacimientos de FaceCheck llegados durante el segundo anterior.
+2. Selecciona las boyas epicentro activas del tick (dirigidas por el `prev_pulse_hash` + picos recientes de actividad digital/latidos) —y además dispara ondas desde cualquier **Faro** que haya recibido un atraque de barco o despacho aduanal en ese segundo— e inicia o avanza sus **frentes de onda expansivos (`WaveFront`)** con radio creciente en kilómetros sobre la esfera terrestre (distancia geodésica Haversine, velocidad angular configurable, ej. `1,500 km/s`, ciclo de vida `12 s`).
 3. Cuando un frente de onda cruza la coordenada de otra boya $B_j$, esa boya recalcula su estado y su **dígito vivo de 2 caracteres** (`current_fragment`) mezclando su `BuoyRoot_j`, el estado de la onda entrante y los fragmentos de la marea digital asignados a su región en ese segundo.
 4. `sample_field(lat, lon, zoom, tick)`:
    - Convierte `(lat, lon, zoom)` a `quadkey: u64` y determina `SecurityTier`.
@@ -238,25 +250,32 @@ pub struct OpportunitySignal {
 | `GET /v1/openapi.json` | Pública | Especificación OpenAPI 3.1 autogenerada y sincronizada desde los tipos Rust (`utoipa`). |
 | `GET /v1/health` | Pública | Estado del servidor, salud por conector y `EntropyHealth` actual (`healthy` \| `degraded` \| `halted`). |
 | `GET /v1/buoys` | Pública | Catálogo de boyas activas con coordenadas, última telemetría física y dígito actual de 2 caracteres. |
+| `GET /v1/lighthouses` | Pública | Catálogo de **Faros** costeros/portuarios (`UN/LOCODE`, autoridad aduanal, coordenadas y último dígito de 2 caracteres). |
+| `POST /v1/lighthouses/{lighthouse_id}/dock` | API Key (`CRIPTOKEY_API_KEYS`) | Punto de atraque donde barcos, APIs marítimas (AIS) o aduanas dejan información/digests (`vessel_arrival`, `ais_position`, `customs_clearance`, `port_manifest`), disparando una onda expansiva desde el faro. |
+| `GET /v1/lighthouses/{lighthouse_id}/arrivals` | Pública | Historial reciente de arribos de barcos y entregas aduanales/marítimas hasheadas depositadas en ese faro. |
 | `GET /v1/beacon/latest`, `GET /v1/beacon/{tick}` y `GET /v1/beacon/{tick}/proof/{buoy_id}` | Pública | Último pulso público, pulso histórico por segundo Unix con bytes canónicos + firma `Ed25519`, y prueba de inclusión Merkle verificable on-chain por boya. |
-| `WS /v1/stream` | Pública | Stream en vivo a **1 Hz**: `PublicPulse`, deltas de 2 caracteres en boyas, `WaveFront` activos, eventos `fish_birth` / `fish_heartbeat` y `EntropyHealth`. |
+| `WS /v1/stream` | Pública | Stream en vivo a **1 Hz**: `PublicPulse`, deltas de 2 caracteres en boyas, `WaveFront` activos, arribos en Faros (`maritime_events`), eventos `fish_birth` / `fish_heartbeat` y `EntropyHealth`. |
 | `POST /v1/forge/session` | Pública / Rate-limited | Inicia una sesión interactiva efímera en memoria (TTL 120 s) para elegir 1 punto/dígito cada segundo. |
 | `POST /v1/forge/{id}/pick` | Token de sesión | Registra la elección del segundo actual (`lat`, `lon`, `zoom` o `buoy_id` + compromiso ciego opcional) y devuelve el dígito capturado. |
 | `POST /v1/forge/{id}/finalize` | Token de sesión | Finaliza la sesión, deriva la llave según el `SecurityTier` máximo alcanzado y borra la sesión con `ZeroizeOnDrop`. |
 | `POST /v1/keys/derive` | API Key (`CRIPTOKEY_API_KEYS`) / Rate-limited | Derivación programática inmediata en `(lat, lon, zoom)` + `format` (`raw_seed`, `bip39`, `ed25519`, `secp256k1`, `x25519`, `symmetric_aead`) + `derivation_path` HD opcional (`BIP-32`/`SLIP-0010`) + `client_commitment` opcional (`require_healthy` por defecto `false`). Cero retención. |
 | `POST /v1/accounts/events` | API Key de cuenta | Permite a cuentas geográficas registradas enviar eventos/noticias/medios para extracción de 2 caracteres. |
-| `POST /v1/ingest/facecheck/pulse` | HMAC-SHA256 | Webhook oficial de FaceCheck para inyectar nacimientos (`birth`) y latidos (`heartbeat`) pseudonimizados. |
+| `POST /v1/ingest/facecheck/pulse` | HMAC-SHA256 | Webhook oficial de FaceCheck para inyectar nacimientos (`birth`) y latidos (`heartbeat`) pseudonimizados, devolviendo el fragmento de 2 caracteres y quedando registrados en la foto de hashes del tick correspondiente. |
+| `GET /v1/fish/{fish_id}/snapshots` | Pública (pseudonimizada) | Rastrea los registros pseudonimizados de un `fish_id` filtrables por fecha específica (`from_ms`, `to_ms`) y nivel de atestación (`identity_tier=kyc_id_verified` / `biometric_only` / `unverified`), devolviendo los `tick_unix_sec` y `pulse_hash` donde quedó tejido en la foto completa de hashes del mapa. |
 | `GET /v1/reefs` | Pública | Catálogo de arrecifes de información filtrable por `water_type`, `ecosystem_kind`, `presence_state` y bounding box (listo para Sub-proyecto 3). |
 
 ### 6.2 Esquema SQLite (Modo WAL — Solo Datos Públicos)
 
-SQLite almacena exclusivamente estado público y de configuración en 6 tablas:
+SQLite almacena exclusivamente estado público y de configuración en 9 tablas:
 1. `architect_versions (version PRIMARY KEY, spec_sha256, published_at_ms, notes)`
 2. `buoys (buoy_id PRIMARY KEY, name, source_kind, lat, lon, last_telemetry_json, last_root_hex, updated_at_ms)`
 3. `geographic_accounts (account_id PRIMARY KEY, name, lat, lon, api_key_hash, enabled, created_at_ms)`
-4. `public_pulses (tick_unix_sec PRIMARY KEY, architect_version, prev_pulse_hash, buoys_merkle_root, tide_batch_hash, pulse_hash, canonical_bytes_hex, buoys_leaves_json, signature_hex, health_status, tide_count, bio_count, created_at_ms)`
+4. `public_pulses (tick_unix_sec PRIMARY KEY, architect_version, prev_pulse_hash, buoys_merkle_root, tide_batch_hash, pulse_hash, canonical_bytes_hex, buoys_leaves_json, signature_hex, health_status, tide_count, bio_count, maritime_count, created_at_ms)`
 5. `reefs (reef_id PRIMARY KEY, name, lat, lon, depth_m, water_type, ecosystem_kind, presence_state, metadata_json, updated_at_ms)`
 6. `opportunity_signals (signal_id PRIMARY KEY, reef_id, category, confidence, detected_at_ms)`
+7. `lighthouses (lighthouse_id PRIMARY KEY, name, port_unlocode, country_code, customs_authority, lat, lon, range_km, last_fragment, updated_at_ms)`
+8. `vessel_arrivals (arrival_id PRIMARY KEY, lighthouse_id, vessel_ref, drop_kind, customs_ref_hash, payload_digest_hex, extracted_fragment, docked_at_ms)`
+9. `bio_snapshot_receipts (receipt_id PRIMARY KEY, fish_id, event_kind, identity_tier, extracted_fragment, tick_unix_sec, pulse_hash, occurred_at_ms)` *(solo `fish_id` HMAC pseudonimizado + atestación booleana/nivel — cero PII, cero datos de INE ni biometría)*
 
 Las llaves de acceso de clientes API (`/v1/keys/derive`) se validan mediante hashes `SHA-256` cargados por configuración (`CRIPTOKEY_API_KEYS`, con bandera explícita `CRIPTOKEY_ALLOW_ANONYMOUS_DERIVE=false` para evitar exponer derivación sin control en producción).
 
@@ -299,7 +318,7 @@ Todas las respuestas de error siguen formato JSON uniforme `{ error_code, messag
 3. **Compilación Cruzada WebAssembly (Gate obligatorio):**
    - `cargo check --target wasm32-unknown-unknown -p criptokey-domain -p criptokey-crypto -p criptokey-wave` y pruebas `wasm-bindgen` garantizando que el cliente web del Sub-proyecto 2 y 3 podrá ejecutar exactamente el mismo código en modo sigilo local.
 4. **Pruebas de Integración Sin Red Externa (Mocks Reproducibles):**
-   - Servidores mock locales simulando NOAA NDBC, Open-Meteo, GDELT, Wikimedia SSE y webhooks firmados de FaceCheck (incluyendo pruebas negativas de firma inválida, replay y campos PII prohibidos).
+   - Servidores mock locales simulando NOAA NDBC, Open-Meteo, GDELT, Wikimedia SSE, Digitraffic Marine AIS, entregas de barcos/aduanas en Faros (`/v1/lighthouses/{id}/dock`) y webhooks firmados de FaceCheck (incluyendo pruebas negativas de firma inválida, replay y campos PII prohibidos).
    - Prueba end-to-end de `WS /v1/stream` emitiendo ticks a 1 Hz, verificación de cadena Ed25519 desde `/.well-known/criptokey.json`, flujo completo de forja interactiva (`/v1/forge/*`) y prueba de regla *fail-closed* (`503 ENTROPY_HALTED`).
 5. **Auditoría de Cero Retención:**
    - Prueba automatizada que genera llaves privadas y sesiones de forja con valores centinela conocidos, y luego inspecciona todas las filas de SQLite y el buffer de logs capturado verificando **0 ocurrencias** de secretos, `ClientEntropy` o coordenadas privadas del solicitante.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build **CRIPTOKEY Core (`ARCHITECT:v1.0.0`)** — a Rust web backend (`axum` + `tokio` + SQLite WAL + OpenAPI 3.1 + 1 Hz WebSocket) and WASM-compilable cryptographic/spatial engine combining real physical buoy/weather stations (*Las Boyas*), coastal/port drop-off gateways for maritime AIS & customs feeds (*Los Faros y Barcos*), live internet news/media streams (*La Marea Digital*, max 2 chars/hash), and pseudonymized FaceCheck bio-pulses (*Los Peces*) to issue verifiable signed public pulses and zoom-scaled private cryptographic keys.
+**Goal:** Build **CRIPTOKEY Core (`ARCHITECT:v1.0.0`)** — a Rust cyber-physical web backend (`axum` + `tokio` + SQLite WAL + OpenAPI 3.1 + 1 Hz WebSocket) and WASM-compilable cryptographic/spatial engine combining real physical buoy/weather stations (*Las Boyas*), coastal/port drop-off gateways for maritime AIS & customs feeds (*Los Faros y Barcos*), live internet news/media streams (*La Marea Digital*, max 2 chars/hash), and pseudonymized FaceCheck bio-pulses (*Los Peces*) to issue verifiable signed public pulses and zoom-scaled private cryptographic keys.
 
 **Architecture:** A 5-crate Cargo workspace with strict separation between pure, I/O-free logic compilable to both native and `wasm32-unknown-unknown` (`criptokey-domain`, `criptokey-crypto`, `criptokey-wave`) and async I/O runtime layers (`criptokey-ingestors`, `criptokey-server`). Every protocol artifact binds `ARCHITECT:v1.0.0` and `spec_sha256`; secret material uses `ZeroizeOnDrop` with strict zero retention in SQLite and logs.
 

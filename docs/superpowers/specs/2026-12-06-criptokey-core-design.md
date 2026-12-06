@@ -9,7 +9,7 @@
 
 ## 1. Visión del Ecosistema y Descomposición
 
-**CRIPTOKEY** materializa el caos físico del planeta y el flujo vivo del internet real como un sistema web generador de aleatoriedad pública verificable y llaves criptográficas privadas irreproducibles. El ecosistema completo se divide en **cuatro sub-proyectos consecutivos** que comparten un único modelo de dominio y versionado:
+**CRIPTOKEY** es un **sistema web ciberfísico** que enlaza telemetría física real del planeta con el flujo continuo del internet vivo para ofrecer aleatoriedad pública verificable y llaves criptográficas privadas irreproducibles. El ecosistema completo se divide en **cuatro sub-proyectos consecutivos** que comparten un único modelo de dominio y versionado:
 
 1. **Sub-proyecto 1 — CRIPTOKEY Core *(este documento)***: Backend web compilado en **Rust** (`tokio` + `axum` + SQLite WAL + OpenAPI 3.1 + WebSocket a 1 Hz) y núcleo criptográfico/espacial compilable a **WebAssembly (`wasm32-unknown-unknown`)**. Alimentado por boyas/estaciones físicas reales (*Las Boyas*), estaciones costeras/portuarias donde atracan barcos y depositan información marítima AIS y de aduanas (*Los Faros*), el flujo continuo de noticias/fotos/videos de internet (*La Marea Digital*) y los nacimientos/latidos pseudonimizados de **FaceCheck** (*Los Peces*).
 2. **Sub-proyecto 2 — La Superficie *(spec futura, diseño en Figma primero)***: Plataforma web interactiva con el mapa mundial en vivo, ondas expansivas a 1 Hz, forja manual eligiendo un dígito por segundo o haciendo zoom libre hasta nivel "cara a cara" con captura de micro-movimientos impredecibles del cursor en WASM, y consola de API/verificación.

@@ -2,20 +2,21 @@
 
 - **Versión del Arquitecto:** `ARCHITECT:v1.0.0`
 - **Fecha:** 2026-12-06
-- **Alcance:** Sub-proyecto 1 de 3 — Núcleo Web en Rust (`criptokey-core`), Motor Criptográfico y Espacial compilable a WASM, Ingesta Real (Boyas + Marea Digital + Peces/Latidos de FaceCheck), Onda Expansiva a 1 Hz y API REST/WebSocket.
+- **Alcance:** Sub-proyecto 1 de 4 — Núcleo Web en Rust (`criptokey-core`), Motor Criptográfico y Espacial compilable a WASM, Ingesta Real (Boyas + Marea Digital + Peces/Latidos de FaceCheck), Onda Expansiva a 1 Hz y API REST/WebSocket.
 - **Idioma del dominio y contratos:** Tipos técnicos y rutas en inglés; documentación arquitectónica y taxonomía en español.
 
 ---
 
 ## 1. Visión del Ecosistema y Descomposición
 
-**CRIPTOKEY** materializa el caos físico del planeta y el flujo vivo del internet real como un sistema web generador de aleatoriedad pública verificable y llaves criptográficas privadas irreproducibles. El ecosistema completo se divide en **tres sub-proyectos consecutivos** que comparten un único modelo de dominio y versionado:
+**CRIPTOKEY** materializa el caos físico del planeta y el flujo vivo del internet real como un sistema web generador de aleatoriedad pública verificable y llaves criptográficas privadas irreproducibles. El ecosistema completo se divide en **cuatro sub-proyectos consecutivos** que comparten un único modelo de dominio y versionado:
 
 1. **Sub-proyecto 1 — CRIPTOKEY Core *(este documento)***: Backend web compilado en **Rust** (`tokio` + `axum` + SQLite WAL + OpenAPI 3.1 + WebSocket a 1 Hz) y núcleo criptográfico/espacial compilable a **WebAssembly (`wasm32-unknown-unknown`)**. Alimentado por boyas/estaciones físicas reales (*Las Boyas*), el flujo continuo de noticias/fotos/videos de internet (*La Marea Digital*) y los nacimientos/latidos pseudonimizados de **FaceCheck** (*Los Peces*).
 2. **Sub-proyecto 2 — La Superficie *(spec futura, diseño en Figma primero)***: Plataforma web interactiva con el mapa mundial en vivo, ondas expansivas a 1 Hz, forja manual eligiendo un dígito por segundo o haciendo zoom libre hasta nivel "cara a cara" con captura de micro-movimientos impredecibles del cursor en WASM, y consola de API/verificación.
 3. **Sub-proyecto 3 — Las Profundidades *(spec futura, diseño en Figma primero)***: Sonda topológica que mapea páginas, enlaces y bases de datos del internet real en **Arrecifes de Información** (ecosistemas marinos clasificados por tamaño, ubicación, profundidad y tipo de agua: salada, dulce y estuarios), **Radar de Nichos de Negocio** (detección de locales físicos en mapa sin presencia digital) y explorador **Submarino 3D visión Neo en Matrix**.
+4. **Sub-proyecto 4 — Criptomoneda CRIPTOKEY *(spec futura)***: Criptomoneda construida sobre los pulsos verificables del faro, las semillas espaciales derivadas por nivel de zoom y las Versiones del Arquitecto (consenso, ledger/tokenomics y wallets).
 
-Este documento especifica exclusivamente el **Sub-proyecto 1**, dejando los tipos de dominio (`ReefEcosystem`, `PresenceState`, `OpportunitySignal`) y contratos preparados para que los Sub-proyectos 2 y 3 se integren sin migraciones destructivas.
+Este documento especifica exclusivamente el **Sub-proyecto 1**, dejando los tipos de dominio (`ReefEcosystem`, `PresenceState`, `OpportunitySignal`), la derivación criptográfica lista para wallets (`BIP-39`, `BIP-32`/`SLIP-0010`, `Ed25519`, `secp256k1`) y la verificabilidad canónica on-chain de pulsos preparados para que los Sub-proyectos 2, 3 y 4 se integren sin migraciones destructivas.
 
 ---
 
@@ -54,7 +55,7 @@ CRIPTOKEY/
 | Crate | Qué hace | Qué NO hace | Dependencias internas | Destino de compilación |
 |---|---|---|---|---|
 | `criptokey-domain` | Define tipos inmutables, enums de `SecurityTier`, `ArchitectVersionManifest`, `ReefEcosystem`, `PresenceState`, `OpportunitySignal` y mensajes JSON/WS. | Cero red, cero disco, cero criptografía pesada. | Ninguna | Nativo + `wasm32-unknown-unknown` |
-| `criptokey-crypto` | Extracción de 2 caracteres, `BLAKE3` (XOF), `SHA3-256/384/512`, `HKDF`, `Argon2id`, firmas `Ed25519`, `X25519`, `BIP-39`, mezcla de `ClientEntropy`, `ZeroizeOnDrop`. | Cero I/O de red/archivo; la entropía del sistema se inyecta mediante `rand_core::CryptoRng`. | `criptokey-domain` | Nativo + `wasm32-unknown-unknown` |
+| `criptokey-crypto` | Extracción de 2 caracteres, `BLAKE3` (XOF), `SHA3-256/384/512`, `HKDF`, `Argon2id`, firmas `Ed25519`, `secp256k1`, `X25519`, `BIP-39`, derivación HD (`BIP-32`/`SLIP-0010`), pruebas Merkle, mezcla de `ClientEntropy`, `ZeroizeOnDrop`. | Cero I/O de red/archivo; la entropía del sistema se inyecta mediante `rand_core::CryptoRng`. | `criptokey-domain` | Nativo + `wasm32-unknown-unknown` |
 | `criptokey-wave` | Reloj lógico de tick `1 Hz`, propagación geodésica Haversine de ondas expansivas, actualización de 2 caracteres por boya, codificación `Quadkey` (`u64`, `z=0..=30`) y `sample_field(lat, lon, zoom, tick)`. | Cero llamadas HTTP ni sockets; recibe eventos ya normalizados. | `criptokey-domain`, `criptokey-crypto` | Nativo + `wasm32-unknown-unknown` |
 | `criptokey-ingestors` | Conectores periódicos y streaming: NOAA NDBC/BuoyCAM, NOAA CO-OPS, Open-Meteo/METAR, USGS, GDELT, Wikimedia EventStreams, RSS/Atom, cuentas geográficas y verificación HMAC de FaceCheck. | No deriva llaves ni firma pulsos; emite eventos tipados por canal acotado `tokio::sync::mpsc`. | `criptokey-domain`, `criptokey-crypto` | Nativo |
 | `criptokey-server` | Orquesta el bucle de `1 Hz`, mantiene SQLite WAL para datos públicos, sirve REST/OpenAPI 3.1 y `WS /v1/stream`, expone `/.well-known/criptokey.json`. | Jamás persiste llaves privadas, semillas, `ClientEntropy` ni coordenadas privadas del usuario. | Todos | Nativo |
@@ -120,23 +121,16 @@ El nivel de zoom elegido en el mapa define simultáneamente la **resolución esp
 
 ### 4.3 Doble Salida Criptográfica
 
-#### Modo A — Faro Público Verificable (`PublicPulse` a 1 Hz)
-En cada segundo `tick`:
+#### Modo A — Faro Público Verificable (`PublicPulse` a 1 Hz, listo para verificación on-chain)
+En cada segundo `tick`, las hojas de boyas ordenadas lexicográficamente por `buoy_id` forman un árbol Merkle `BLAKE3` y el encabezado del pulso se serializa en un **formato binario canónico determinista** (`canonical_pulse_bytes`: versión de protocolo `u16` big-endian + longitud + bytes UTF-8 de `architect_version` + `spec_sha256` 32 B + `tick_unix_sec` `i64` big-endian + `prev_pulse_hash` 32 B + `buoys_merkle_root` 32 B + `tide_batch_hash` 32 B):
 ```text
 buoys_merkle_root = MerkleBLAKE3("CRIPTOKEY:ARCH:v1:BUOY_LEAF", sorted_buoy_tick_states)
 tide_batch_hash   = SHA3-256("CRIPTOKEY:ARCH:v1:TIDE_BATCH" || ordered_2char_fragments || ordered_bio_2char_fragments)
-pulse_hash        = SHA3-256(
-    "CRIPTOKEY:ARCH:v1:PUBLIC_PULSE"
-    || architect_version
-    || spec_sha256
-    || tick_unix_sec
-    || prev_pulse_hash
-    || buoys_merkle_root
-    || tide_batch_hash
-)
+pulse_hash        = SHA3-256("CRIPTOKEY:ARCH:v1:PUBLIC_PULSE" || canonical_pulse_bytes)
 signature         = Ed25519::sign(beacon_signing_key, pulse_hash)
 ```
 - Encadenado hacia atrás (`prev_pulse_hash`) y firmado con **Ed25519**.
+- Incluye generación y verificación de **pruebas de inclusión Merkle** (`MerkleInclusionProof`) por `buoy_id` para que un futuro consenso o contrato inteligente del Sub-proyecto 4 pueda verificar cualquier pulso y cualquier boya participante on-chain.
 - Imposible de predecir o sesgar antes del segundo `tick`; auditable públicamente después.
 
 #### Modo B — Llaves Privadas y Semillas Espaciales (`PrivateKey` / `ForgedSeed`)
@@ -157,7 +151,8 @@ Para `T3_REEF` y `T4_FACE_TO_FACE`, `ikm` pasa además por `Argon2id` usando `pu
 **Formatos derivables (aislados mediante etiquetas `HKDF info` distintas):**
 - `raw_seed`: semilla cruda de 128 / 256 / 384 / 512 bits (hex y base64url).
 - `bip39`: frase mnemónica BIP-39 (12 palabras desde 128 bits en `T1_ORBIT`; 24 palabras desde 256 bits en `T2_COASTAL`, `T3_REEF` y `T4_FACE_TO_FACE`).
-- `ed25519`: par de llaves de firma (semilla privada de 32 B + llave pública).
+- `ed25519`: par de llaves de firma (semilla privada de 32 B + llave pública), con soporte de derivación jerárquica **SLIP-0010** para cadenas Ed25519.
+- `secp256k1`: par de llaves elípticas (`k256`) + derivación jerárquica **BIP-32** (compatible con wallets Bitcoin/EVM y futuras cadenas).
 - `x25519`: par de llaves para intercambio Diffie-Hellman.
 - `symmetric_aead`: clave simétrica de 256 bits para AES-256-GCM / ChaCha20-Poly1305.
 
@@ -243,12 +238,12 @@ pub struct OpportunitySignal {
 | `GET /v1/openapi.json` | Pública | Especificación OpenAPI 3.1 autogenerada y sincronizada desde los tipos Rust (`utoipa`). |
 | `GET /v1/health` | Pública | Estado del servidor, salud por conector y `EntropyHealth` actual (`healthy` \| `degraded` \| `halted`). |
 | `GET /v1/buoys` | Pública | Catálogo de boyas activas con coordenadas, última telemetría física y dígito actual de 2 caracteres. |
-| `GET /v1/beacon/latest` y `GET /v1/beacon/{tick}` | Pública | Último pulso público o pulso histórico por segundo Unix, con firma `Ed25519` y prueba de encadenamiento. |
+| `GET /v1/beacon/latest`, `GET /v1/beacon/{tick}` y `GET /v1/beacon/{tick}/proof/{buoy_id}` | Pública | Último pulso público, pulso histórico por segundo Unix con bytes canónicos + firma `Ed25519`, y prueba de inclusión Merkle verificable on-chain por boya. |
 | `WS /v1/stream` | Pública | Stream en vivo a **1 Hz**: `PublicPulse`, deltas de 2 caracteres en boyas, `WaveFront` activos, eventos `fish_birth` / `fish_heartbeat` y `EntropyHealth`. |
 | `POST /v1/forge/session` | Pública / Rate-limited | Inicia una sesión interactiva efímera en memoria (TTL 120 s) para elegir 1 punto/dígito cada segundo. |
 | `POST /v1/forge/{id}/pick` | Token de sesión | Registra la elección del segundo actual (`lat`, `lon`, `zoom` o `buoy_id` + compromiso ciego opcional) y devuelve el dígito capturado. |
 | `POST /v1/forge/{id}/finalize` | Token de sesión | Finaliza la sesión, deriva la llave según el `SecurityTier` máximo alcanzado y borra la sesión con `ZeroizeOnDrop`. |
-| `POST /v1/keys/derive` | API Key (`CRIPTOKEY_API_KEYS`) / Rate-limited | Derivación programática inmediata en `(lat, lon, zoom)` + `format` (`raw_seed`, `bip39`, `ed25519`, `x25519`, `symmetric_aead`) + `client_commitment` opcional (`require_healthy` por defecto `false`). Cero retención. |
+| `POST /v1/keys/derive` | API Key (`CRIPTOKEY_API_KEYS`) / Rate-limited | Derivación programática inmediata en `(lat, lon, zoom)` + `format` (`raw_seed`, `bip39`, `ed25519`, `secp256k1`, `x25519`, `symmetric_aead`) + `derivation_path` HD opcional (`BIP-32`/`SLIP-0010`) + `client_commitment` opcional (`require_healthy` por defecto `false`). Cero retención. |
 | `POST /v1/accounts/events` | API Key de cuenta | Permite a cuentas geográficas registradas enviar eventos/noticias/medios para extracción de 2 caracteres. |
 | `POST /v1/ingest/facecheck/pulse` | HMAC-SHA256 | Webhook oficial de FaceCheck para inyectar nacimientos (`birth`) y latidos (`heartbeat`) pseudonimizados. |
 | `GET /v1/reefs` | Pública | Catálogo de arrecifes de información filtrable por `water_type`, `ecosystem_kind`, `presence_state` y bounding box (listo para Sub-proyecto 3). |
@@ -259,7 +254,7 @@ SQLite almacena exclusivamente estado público y de configuración en 6 tablas:
 1. `architect_versions (version PRIMARY KEY, spec_sha256, published_at_ms, notes)`
 2. `buoys (buoy_id PRIMARY KEY, name, source_kind, lat, lon, last_telemetry_json, last_root_hex, updated_at_ms)`
 3. `geographic_accounts (account_id PRIMARY KEY, name, lat, lon, api_key_hash, enabled, created_at_ms)`
-4. `public_pulses (tick_unix_sec PRIMARY KEY, architect_version, prev_pulse_hash, buoys_merkle_root, tide_batch_hash, pulse_hash, signature_hex, health_status, tide_count, bio_count, created_at_ms)`
+4. `public_pulses (tick_unix_sec PRIMARY KEY, architect_version, prev_pulse_hash, buoys_merkle_root, tide_batch_hash, pulse_hash, canonical_bytes_hex, buoys_leaves_json, signature_hex, health_status, tide_count, bio_count, created_at_ms)`
 5. `reefs (reef_id PRIMARY KEY, name, lat, lon, depth_m, water_type, ecosystem_kind, presence_state, metadata_json, updated_at_ms)`
 6. `opportunity_signals (signal_id PRIMARY KEY, reef_id, category, confidence, detected_at_ms)`
 
@@ -296,8 +291,8 @@ Todas las respuestas de error siguen formato JSON uniforme `{ error_code, messag
 
 1. **Pruebas Unitarias y Vectores Criptográficos Deterministas (`criptokey-crypto` y `criptokey-wave`):**
    - Verificación exacta de `TwoCharFragment` (casos normales y ambos respaldos deterministas sin dígitos o sin letras hex).
-   - Vectores conocidos para `BuoyRoot`, separación de dominios `ARCHITECT:v1`, encadenamiento `PublicPulse` + verificación `Ed25519`.
-   - Mapeo exhaustivo de `zoom` → `SecurityTier` (`T1_ORBIT`, `T2_COASTAL`, `T3_REEF`, `T4_FACE_TO_FACE`) validando tamaños exactos de salida (16, 32, 48, 64 bytes) y formatos (`raw_seed`, `bip39`, `ed25519`, `x25519`, `symmetric_aead`).
+   - Vectores conocidos para `BuoyRoot`, separación de dominios `ARCHITECT:v1`, serialización binaria canónica de `PublicPulse`, pruebas de inclusión Merkle por boya (`MerkleInclusionProof`) y verificación `Ed25519`.
+   - Mapeo exhaustivo de `zoom` → `SecurityTier` (`T1_ORBIT`, `T2_COASTAL`, `T3_REEF`, `T4_FACE_TO_FACE`) validando tamaños exactos de salida (16, 32, 48, 64 bytes) y formatos (`raw_seed`, `bip39`, `ed25519` + `SLIP-0010`, `secp256k1` + `BIP-32`, `x25519`, `symmetric_aead`).
    - Precisión de `Quadkey` (`u64`) hasta `z = 30` y propagación Haversine de `WaveFront`.
 2. **Pruebas Estadísticas de Aleatoriedad y Efecto Avalancha:**
    - Generación de 10,000 llaves y verificación automatizada de: balance de bits ($50\% \pm 1\%$), entropía de Shannon ($\ge 7.98$ bits/byte), prueba Chi-cuadrado uniforme por byte ($p > 0.01$) y efecto avalancha ($\approx 50\%$ de bits cambiados al alterar `lat` o `lon` en $10^{-7}$ grados o `zoom` en $10^{-4}$).

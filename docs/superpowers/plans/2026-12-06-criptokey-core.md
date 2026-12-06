@@ -642,6 +642,7 @@ pub enum TideSourceKind {
     WikimediaSse,
     RssAtom,
     GeographicAccount,
+    PlayerProbe,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -1021,6 +1022,55 @@ pub struct ReefEcosystem {
     pub presence_state: PresenceState,
     pub opportunity_signals: Vec<OpportunitySignal>,
     pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct ProbedPlaceInput {
+    pub place_id: String,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+    #[serde(default)]
+    pub has_website: bool,
+    #[serde(default)]
+    pub has_app: bool,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ProbeIdentityState {
+    AnonymousDigital,
+    FacecheckBiometric,
+    FacecheckKycVerified,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ProbeScanResponse {
+    pub probe_identity_state: ProbeIdentityState,
+    pub resolved_fish_id: Option<String>,
+    pub places: Vec<SignedPlaceBeacon>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct SignedPlaceBeacon {
+    pub place_id: String,
+    pub name: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub distance_m: f64,
+    pub quadkey: u64,
+    pub presence_state: PresenceState,
+    pub niche_alert: bool,
+    pub architect_version: String,
+    pub tick_unix_sec: i64,
+    pub place_hash_hex: String,
+    pub fragment: TwoCharFragment,
+    pub signature_hex: String,
 }
 ```
 
@@ -1598,6 +1648,54 @@ impl BeaconSigner {
             maritime_count,
         }
     }
+
+    pub fn sign_place_probe(
+        &self,
+        place_id: &str,
+        name: &str,
+        quadkey: u64,
+        presence_state: criptokey_domain::PresenceState,
+        tick_unix_sec: i64,
+        pulse_hash: &[u8; 32],
+    ) -> ([u8; 32], criptokey_domain::TwoCharFragment, String) {
+        let state_tag: &[u8] = match presence_state {
+            criptokey_domain::PresenceState::PhysicalAndDigital => b"physical_and_digital",
+            criptokey_domain::PresenceState::DigitalOnly => b"digital_only",
+            criptokey_domain::PresenceState::PhysicalOnly => b"physical_only",
+        };
+        let mut h = Sha3_256::new();
+        h.update(format!("{ARCHITECT_DOMAIN_PREFIX}:PLACE_PROBE").as_bytes());
+        h.update(&(place_id.len() as u32).to_be_bytes());
+        h.update(place_id.as_bytes());
+        h.update(&(name.len() as u32).to_be_bytes());
+        h.update(name.as_bytes());
+        h.update(&quadkey.to_be_bytes());
+        h.update(state_tag);
+        h.update(&tick_unix_sec.to_be_bytes());
+        h.update(pulse_hash);
+        let digest: [u8; 32] = h.finalize().into();
+        let frag = crate::extract_two_char_from_digest(&digest);
+        let sig: Signature = self.signing_key.sign(&digest);
+        (digest, frag, hex::encode(sig.to_bytes()))
+    }
+}
+
+pub fn verify_place_signature(place_hash_hex: &str, signature_hex: &str, public_key_hex: &str) -> Result<(), CryptoError> {
+    let pk_arr: [u8; 32] = hex::decode(public_key_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::InvalidSignature)?;
+    let vk = VerifyingKey::from_bytes(&pk_arr).map_err(|_| CryptoError::InvalidSignature)?;
+    let hash_bytes: [u8; 32] = hex::decode(place_hash_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::PulseHashMismatch)?;
+    let sig_bytes: [u8; 64] = hex::decode(signature_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::InvalidSignature)?;
+    vk.verify(&hash_bytes, &Signature::from_bytes(&sig_bytes))
+        .map_err(|_| CryptoError::InvalidSignature)
 }
 
 pub fn verify_public_pulse(pulse: &PublicPulse, public_key_hex: &str) -> Result<(), CryptoError> {
@@ -4239,6 +4337,41 @@ impl PublicStore {
             .optional()
     }
 
+    pub fn upsert_probed_reef(
+        &self,
+        place_id: &str,
+        name: &str,
+        lat: f64,
+        lon: f64,
+        has_website: bool,
+        has_app: bool,
+        now_ms: i64,
+    ) -> rusqlite::Result<PresenceState> {
+        let presence = if has_website || has_app {
+            PresenceState::PhysicalAndDigital
+        } else {
+            PresenceState::PhysicalOnly
+        };
+        let presence_s = serde_json::to_string(&presence).unwrap_or_else(|_| "\"physical_only\"".into());
+        self.conn.execute(
+            "INSERT INTO reefs (reef_id, name, lat, lon, depth_m, water_type, ecosystem_kind, presence_state, metadata_json, updated_at_ms)
+             VALUES (?1, ?2, ?3, ?4, 10.0, '\"freshwater\"', '\"coral_reef\"', ?5, '{}', ?6)
+             ON CONFLICT(reef_id) DO UPDATE SET
+               name = excluded.name,
+               presence_state = excluded.presence_state,
+               updated_at_ms = excluded.updated_at_ms",
+            params![place_id, name, lat, lon, presence_s, now_ms],
+        )?;
+        if presence == PresenceState::PhysicalOnly {
+            self.conn.execute(
+                "INSERT OR IGNORE INTO opportunity_signals (signal_id, reef_id, category, confidence, detected_at_ms)
+                 VALUES (?1, ?2, 'missing_website', 0.95, ?3)",
+                params![format!("opp-{place_id}-web"), place_id, now_ms],
+            )?;
+        }
+        Ok(presence)
+    }
+
     pub fn list_reefs(
         &self,
         water: Option<WaterType>,
@@ -5328,6 +5461,48 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
     assert_eq!(prof.consumed_fish[0].win_reason, FishWinReason::MasterPrecedence);
     assert!(prof.diet.total_verifications >= 2);
 
+    // 5d. In-game player probe scanning nearby businesses (both without FaceCheck and logged-in with FaceCheck)
+    let probe_anon = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":22.0,"radius_m":500,"discovered_places":[{"place_id":"poi-cafe-gdl-1","name":"Cafe Sin Web","lat":20.6598,"lon":-103.3495,"has_website":false,"has_app":false}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_anon.status(), StatusCode::OK);
+    let scan_anon: ProbeScanResponse = serde_json::from_value(body_json(probe_anon).await).unwrap();
+    assert_eq!(scan_anon.probe_identity_state, ProbeIdentityState::AnonymousDigital);
+    assert_eq!(scan_anon.places.len(), 1);
+    assert!(scan_anon.places[0].niche_alert);
+    criptokey_crypto::verify_place_signature(
+        &scan_anon.places[0].place_hash_hex,
+        &scan_anon.places[0].signature_hex,
+        &pub_key_hex,
+    )
+    .unwrap();
+
+    let probe_fc = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"lat":20.6597,"lon":-103.3496,"zoom":22.0,"radius_m":500,"actor_fish_id":"{fish_id}"}}"#
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_fc.status(), StatusCode::OK);
+    let scan_fc: ProbeScanResponse = serde_json::from_value(body_json(probe_fc).await).unwrap();
+    assert_eq!(scan_fc.probe_identity_state, ProbeIdentityState::FacecheckKycVerified);
+    assert_eq!(scan_fc.resolved_fish_id.as_deref(), Some(master_fish.as_str()));
+
     // 6. Fail-closed 503 when EntropyHealth is Halted
     state.wave.lock().await.set_os_rng_ok(false);
     let _ = run_single_tick(&state, now + 3).await;
@@ -5420,6 +5595,7 @@ impl IntoResponse for HttpError {
         public::beacon_by_tick,
         public::beacon_proof,
         public::list_reefs,
+        public::probe_scan,
         public::list_fish_snapshots,
         public::get_fish_profile,
         lighthouses::list_lighthouses,
@@ -5451,6 +5627,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/v1/beacon/{tick}", get(public::beacon_by_tick))
         .route("/v1/beacon/{tick}/proof/{buoy_id}", get(public::beacon_proof))
         .route("/v1/reefs", get(public::list_reefs))
+        .route("/v1/probe/scan", post(public::probe_scan))
         .route("/v1/stream", get(stream::ws_stream))
         .route("/v1/forge/session", post(forge::create_session))
         .route("/v1/forge/{id}/pick", post(forge::pick_digit))
@@ -5473,8 +5650,9 @@ use axum::Json;
 use criptokey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
 use criptokey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
-    FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState, PublicPulse,
-    ReefEcosystem, WaterType, ARCHITECT_VERSION,
+    FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
+    ProbeIdentityState, ProbeScanResponse, ProbedPlaceInput, PublicPulse, ReefEcosystem,
+    SignedPlaceBeacon, SpatialPointZoom, TideEvent, TideSourceKind, WaterType, ARCHITECT_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -5643,6 +5821,114 @@ pub async fn list_fish_snapshots(
         .list_fish_snapshots(&fish_id, q.from_ms, q.to_ms, q.identity_tier)
         .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
     Ok(Json(snaps))
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ProbeScanRequest {
+    pub lat: f64,
+    pub lon: f64,
+    pub zoom: f64,
+    #[serde(default = "default_radius_m")]
+    pub radius_m: f64,
+    #[serde(default)]
+    pub actor_fish_id: Option<String>,
+    #[serde(default)]
+    pub discovered_places: Vec<ProbedPlaceInput>,
+}
+
+fn default_radius_m() -> f64 {
+    500.0
+}
+
+#[utoipa::path(post, path = "/v1/probe/scan", request_body = ProbeScanRequest, responses((status = 200, body = ProbeScanResponse)))]
+pub async fn probe_scan(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<ProbeScanRequest>,
+) -> Result<Json<ProbeScanResponse>, HttpError> {
+    let pt = SpatialPointZoom::new(req.lat, req.lon, req.zoom)
+        .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
+    let radius_m = req.radius_m.clamp(10.0, 50_000.0);
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let now_ns = (now_ms as u64).saturating_mul(1_000_000);
+
+    let (probe_identity_state, resolved_fish_id) = match req.actor_fish_id {
+        Some(ref fid) if fid.len() == 64 && fid.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+            let store = state.store.lock().await;
+            match store.get_fish_profile(fid, FishDietWindow::Day, now_ms, None, None) {
+                Ok(Some(prof)) => {
+                    let st = match prof.identity_tier {
+                        IdentityTier::KycIdVerified => ProbeIdentityState::FacecheckKycVerified,
+                        IdentityTier::BiometricOnly => ProbeIdentityState::FacecheckBiometric,
+                        IdentityTier::Unverified => ProbeIdentityState::AnonymousDigital,
+                    };
+                    (st, Some(prof.fish_id))
+                }
+                _ => (ProbeIdentityState::AnonymousDigital, None),
+            }
+        }
+        _ => (ProbeIdentityState::AnonymousDigital, None),
+    };
+
+    {
+        let store = state.store.lock().await;
+        for p in &req.discovered_places {
+            let _ = store.upsert_probed_reef(&p.place_id, &p.name, p.lat, p.lon, p.has_website, p.has_app, now_ms);
+        }
+    }
+
+    let reefs = state
+        .store
+        .lock()
+        .await
+        .list_reefs(None, None, None)
+        .map_err(|e| HttpError::new(StatusCode::INTERNAL_SERVER_ERROR, "DB_ERROR", e.to_string()))?;
+    let tick = *state.last_tick.lock().await;
+    let pulse_hash = *state.last_pulse_hash.lock().await;
+
+    let mut out = Vec::new();
+    for r in reefs {
+        let dist_m = criptokey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
+        if dist_m > radius_m {
+            continue;
+        }
+        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
+        let (digest, frag, sig_hex) =
+            state
+                .signer
+                .sign_place_probe(&r.reef_id, &r.name, qk, r.presence_state, tick, &pulse_hash);
+        let _ = state.ingest_tx.try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+            source_kind: TideSourceKind::PlayerProbe,
+            source_id: r.reef_id.clone(),
+            lat: Some(r.lat),
+            lon: Some(r.lon),
+            fetched_at_ns: now_ns,
+            fragment: frag.clone(),
+        }));
+        out.push(SignedPlaceBeacon {
+            place_id: r.reef_id,
+            name: r.name,
+            lat: r.lat,
+            lon: r.lon,
+            distance_m: dist_m,
+            quadkey: qk,
+            presence_state: r.presence_state,
+            niche_alert: r.presence_state == PresenceState::PhysicalOnly,
+            architect_version: ARCHITECT_VERSION.to_string(),
+            tick_unix_sec: tick,
+            place_hash_hex: hex::encode(digest),
+            fragment: frag,
+            signature_hex: sig_hex,
+        });
+    }
+    out.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
+    Ok(Json(ProbeScanResponse {
+        probe_identity_state,
+        resolved_fish_id,
+        places: out,
+    }))
 }
 
 #[utoipa::path(get, path = "/v1/fish/{fish_id}/profile", responses((status = 200, body = FishProfile)))]

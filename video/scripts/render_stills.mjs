@@ -22,6 +22,7 @@ const targets = [
   ['05_s2_fish_consume', 's2_fish_consume', 0.72],
   ['06_s2_pulse_death', 's2_pulse_death', 0.82],
   ['07_s3_brands_api', 's3_brands_api', 0.65],
+  ['07b_s3_symbionts', 's3_symbionts', 0.72],
   ['08_s3_two_char', 's3_two_char', 0.72],
   ['09_s3_kraken', 's3_kraken', 0.55],
   ['10_s4_wave', 's4_wave', 0.50],

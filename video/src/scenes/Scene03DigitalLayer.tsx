@@ -33,6 +33,7 @@ export const Scene03DigitalLayer: React.FC = () => {
 
   const bTide = getBeatState(frame, 's3_tide');
   const bBrands = getBeatState(frame, 's3_brands_api');
+  const bSym = getBeatState(frame, 's3_symbionts');
   const bTwo = getBeatState(frame, 's3_two_char');
   const bPing = getBeatState(frame, 's3_ping');
   const bKraken = getBeatState(frame, 's3_kraken');
@@ -41,11 +42,13 @@ export const Scene03DigitalLayer: React.FC = () => {
   const activeAccent =
     currentId === 's3_brands_api'
       ? COLORS.layerCommerce
-      : currentId === 's3_kraken'
-        ? COLORS.layerAlert
-        : currentId === 's3_ping'
-          ? COLORS.layerPhysical
-          : COLORS.layerMatrix;
+      : currentId === 's3_symbionts'
+        ? COLORS.layerBioTeal
+        : currentId === 's3_kraken'
+          ? COLORS.layerAlert
+          : currentId === 's3_ping'
+            ? COLORS.layerPhysical
+            : COLORS.layerMatrix;
 
   return (
     <AbsoluteFill>
@@ -180,7 +183,7 @@ export const Scene03DigitalLayer: React.FC = () => {
           </svg>
         )}
 
-        {/* 3B: Open Registration API for Brands -> Live Brand Digital Stream */}
+        {/* 3B: Open Registration API + Verified Inter-System Webhooks & GET/POST Self-Generated Links */}
         {currentId === 's3_brands_api' && (
           <svg
             width={STAGE_W}
@@ -191,87 +194,129 @@ export const Scene03DigitalLayer: React.FC = () => {
             {(() => {
               const p = bBrands.progress;
               const cx = STAGE_W / 2;
-              const brands = [
-                { name: 'MARCA RETAIL', tag: 'Inventario + Ofertas', y: 180, color: COLORS.layerCommerce },
-                { name: 'MARCA LOGÍSTICA', tag: 'Rutas + Telemetría', y: 340, color: COLORS.layerPhysical },
-                { name: 'MARCA MEDIA', tag: 'Eventos + Drops', y: 500, color: COLORS.layerBioTeal },
+              const nodes = [
+                { name: 'MARCAS', sub: 'Registro API', x: 184, y: 210, c: COLORS.layerCommerce },
+                { name: 'APPS MÓVILES', sub: 'POST firmado ✓', x: 728, y: 210, c: COLORS.layerPhysical },
+                { name: 'PÁGINAS WEB', sub: 'GET verificado ✓', x: 184, y: 506, c: COLORS.layerMatrix },
+                { name: 'BASES DE DATOS', sub: 'Webhooks live ✓', x: 728, y: 506, c: COLORS.layerBio },
               ];
-              const streamOut = easeOutCubic(clamp01((p - 0.35) / 0.3));
+              // Self-generated verified mesh edges between nodes (each pair auto-generates its own link!)
+              const meshEdges = [
+                { from: 0, to: 1, lbl: 'WEBHOOK ✓', c: COLORS.layerCommerce },
+                { from: 1, to: 3, lbl: 'POST ✓', c: COLORS.layerPhysical },
+                { from: 3, to: 2, lbl: 'GET ✓', c: COLORS.layerMatrix },
+                { from: 2, to: 0, lbl: 'AUTO-LINK ✓', c: COLORS.layerBioTeal },
+                { from: 0, to: 3, lbl: 'HMAC', c: COLORS.layerCommerce },
+                { from: 1, to: 2, lbl: 'Ed25519', c: COLORS.layerPhysical },
+              ];
+              const streamOut = easeOutCubic(clamp01((p - 0.34) / 0.28));
 
               return (
                 <>
-                  <text x={cx} y={84} textAnchor="middle" fontFamily={FONTS.mono} fontSize={23} fontWeight={800} letterSpacing={2} fill={COLORS.layerCommerce}>
-                    API ABIERTA DE REGISTRO PARA MARCAS
+                  <text x={cx} y={72} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} letterSpacing={1.8} fill={COLORS.layerCommerce}>
+                    MARCAS · APPS · WEBS · BASES DE DATOS
+                  </text>
+                  <text x={cx} y={108} textAnchor="middle" fontFamily={FONTS.body} fontSize={21} fill={COLORS.textSecondary}>
+                    Webhooks y GET/POST verificados entre sí → generan sus propios enlaces
                   </text>
 
-                  {/* Left Brand Nodes Connecting into Golden API Gateway */}
-                  {brands.map((br, i) => {
-                    const enter = easeOutCubic(clamp01((p - i * 0.1) / 0.22));
-                    const dotT = ((frame * 0.03 + i * 0.33) % 1);
-                    const dx = 370 + dotT * 170;
-                    const dy = br.y + 44 + (380 - (br.y + 44)) * dotT;
+                  {/* Self-Generated Verified Inter-Node Mesh Links */}
+                  {meshEdges.map((edge, i) => {
+                    const a = nodes[edge.from];
+                    const b = nodes[edge.to];
+                    const t = (frame * 0.025 + i * 0.19) % 1;
+                    const px = a.x + (b.x - a.x) * t;
+                    const py = a.y + (b.y - a.y) * t;
+                    const mx = (a.x + b.x) / 2;
+                    const my = (a.y + b.y) / 2;
+                    const show = easeOutCubic(clamp01((p - i * 0.07) / 0.2));
                     return (
-                      <g key={br.name} opacity={enter}>
-                        <rect x={68} y={br.y} width={302} height={114} rx={20} fill="rgba(5, 22, 38, 0.92)" stroke={br.color} strokeWidth={2.5} />
-                        <text x={96} y={br.y + 48} fontFamily={FONTS.mono} fontSize={20} fontWeight={800} fill={br.color}>
-                          {br.name}
-                        </text>
-                        <text x={96} y={br.y + 84} fontFamily={FONTS.body} fontSize={20} fill={COLORS.textPrimary}>
-                          {br.tag}
-                        </text>
-
-                        <path
-                          d={`M 370 ${br.y + 57} Q 455 ${br.y + 57} 540 380`}
-                          fill="none"
-                          stroke={br.color}
-                          strokeWidth={3}
-                          opacity={0.55}
+                      <g key={edge.lbl + i} opacity={show}>
+                        <line
+                          x1={a.x}
+                          y1={a.y}
+                          x2={b.x}
+                          y2={b.y}
+                          stroke={edge.c}
+                          strokeWidth={i < 4 ? 3 : 2}
+                          strokeDasharray={i < 4 ? undefined : '7 7'}
+                          opacity={0.62}
                         />
-                        <circle cx={dx} cy={dy} r={8} fill={br.color} />
+                        <circle cx={px} cy={py} r={7} fill={edge.c} />
+                        {i < 4 && (
+                          <g transform={`translate(${mx}, ${my})`}>
+                            <rect x={-64} y={-16} width={128} height={32} rx={16} fill="rgba(2, 14, 26, 0.94)" stroke={edge.c} strokeWidth={1.6} />
+                            <text x={0} y={6} textAnchor="middle" fontFamily={FONTS.mono} fontSize={14} fontWeight={900} fill={edge.c}>
+                              {edge.lbl}
+                            </text>
+                          </g>
+                        )}
                       </g>
                     );
                   })}
 
-                  {/* Golden Brands API Gateway Box */}
-                  <rect x={540} y={248} width={304} height={264} rx={26} fill="rgba(255, 184, 0, 0.14)" stroke={COLORS.layerCommerce} strokeWidth={3.5} />
-                  <text x={692} y={310} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} fill={COLORS.layerCommerce}>
-                    BRANDS API
-                  </text>
-                  <text x={692} y={352} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fill={COLORS.textPrimary}>
-                    POST /v1/brands/register
-                  </text>
-                  <text x={692} y={392} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fill={COLORS.layerMatrix}>
-                    ✓ API Key Scoped
-                  </text>
-                  <text x={692} y={430} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fill={COLORS.layerPhysical}>
-                    ✓ Firma + Esquema
-                  </text>
-                  <text x={692} y={468} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fill={COLORS.textSecondary}>
-                    ✓ Cero secretos en claro
-                  </text>
+                  {/* Central Verification Hub Badge */}
+                  <g transform={`translate(${cx}, 358)`}>
+                    <polygon
+                      points="0,-64 56,-32 56,32 0,64 -56,32 -56,-32"
+                      fill="#041828"
+                      stroke={COLORS.layerMatrix}
+                      strokeWidth={3}
+                    />
+                    <text x={0} y={-4} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fontWeight={900} fill={COLORS.layerMatrix}>
+                      VERIFICADO
+                    </text>
+                    <text x={0} y={18} textAnchor="middle" fontFamily={FONTS.mono} fontSize={14} fontWeight={800} fill={COLORS.layerCommerce}>
+                      AUTO-LINKS
+                    </text>
+                  </g>
 
-                  {/* Output: Live Digital Information Stream */}
+                  {/* 4 Connected Nodes */}
+                  {nodes.map((n, i) => {
+                    const enter = easeOutCubic(clamp01((p - i * 0.08) / 0.2));
+                    return (
+                      <g key={n.name} opacity={enter}>
+                        <rect
+                          x={n.x - 122}
+                          y={n.y - 54}
+                          width={244}
+                          height={108}
+                          rx={20}
+                          fill="rgba(5, 22, 38, 0.96)"
+                          stroke={n.c}
+                          strokeWidth={3}
+                        />
+                        <text x={n.x} y={n.y - 8} textAnchor="middle" fontFamily={FONTS.mono} fontSize={20} fontWeight={900} fill={n.c}>
+                          {n.name}
+                        </text>
+                        <text x={n.x} y={n.y + 26} textAnchor="middle" fontFamily={FONTS.mono} fontSize={17} fill={COLORS.textPrimary}>
+                          {n.sub}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Output: Live Verified Digital Stream & Self-Generated Links */}
                   <g opacity={streamOut} transform={`translate(0, ${(1 - streamOut) * 28})`}>
-                    <line x1={692} y1={512} x2={692} y2={676} stroke={COLORS.layerCommerce} strokeWidth={4} strokeDasharray="8 8" />
-                    <polygon points="692,692 678,668 706,668" fill={COLORS.layerCommerce} />
+                    <line x1={cx} y1={560} x2={cx} y2={668} stroke={COLORS.layerCommerce} strokeWidth={4} strokeDasharray="8 8" />
+                    <polygon points={`${cx},684 ${cx - 14},660 ${cx + 14},660`} fill={COLORS.layerCommerce} />
 
-                    <rect x={76} y={704} width={760} height={292} rx={26} fill="rgba(4, 20, 34, 0.95)" stroke={COLORS.layerMatrix} strokeWidth={3} />
-                    <text x={cx} y={756} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} fill={COLORS.layerMatrix}>
-                      STREAM EN VIVO DE INFORMACIÓN DIGITAL DE MARCAS
+                    <rect x={68} y={696} width={776} height={310} rx={26} fill="rgba(4, 20, 34, 0.95)" stroke={COLORS.layerMatrix} strokeWidth={3} />
+                    <text x={cx} y={748} textAnchor="middle" fontFamily={FONTS.mono} fontSize={21} fontWeight={900} fill={COLORS.layerMatrix}>
+                      GRAFO AUTO-ENLAZADO + STREAM DE MARCAS EN VIVO
                     </text>
 
-                    {/* Live streaming JSON/event rows */}
                     {[
-                      { k: 'WS /v1/stream/brands', v: 'LIVE · 1.0 Hz', c: COLORS.layerCommerce },
-                      { k: 'brand_event_hash', v: 'SHA3 → 2-char "8a"', c: COLORS.layerMatrix },
-                      { k: 'geo_channel', v: 'lat/lon + Quadkey público', c: COLORS.layerPhysical },
+                      { k: 'WEBHOOK / POST', v: 'Verificación mutua interna (HMAC / Ed25519)', c: COLORS.layerCommerce },
+                      { k: 'GET VERIFICADO', v: 'Apps, Webs y DBs generan sus propios enlaces', c: COLORS.layerPhysical },
+                      { k: 'WS /v1/stream/brands', v: 'Stream vivo 1.0 Hz · 2-char "8a"', c: COLORS.layerMatrix },
                     ].map((row, idx) => (
                       <g key={row.k}>
-                        <rect x={116} y={784 + idx * 62} width={680} height={48} rx={12} fill="rgba(255,255,255,0.04)" stroke={`${row.c}44`} strokeWidth={1.5} />
-                        <text x={140} y={815 + idx * 62} fontFamily={FONTS.mono} fontSize={19} fontWeight={700} fill={row.c}>
+                        <rect x={98} y={778 + idx * 68} width={716} height={52} rx={12} fill="rgba(255,255,255,0.04)" stroke={`${row.c}44`} strokeWidth={1.6} />
+                        <text x={120} y={811 + idx * 68} fontFamily={FONTS.mono} fontSize={17} fontWeight={800} fill={row.c}>
                           {row.k}
                         </text>
-                        <text x={772} y={815 + idx * 62} textAnchor="end" fontFamily={FONTS.mono} fontSize={19} fill={COLORS.textPrimary}>
+                        <text x={792} y={811 + idx * 68} textAnchor="end" fontFamily={FONTS.body} fontSize={18} fill={COLORS.textPrimary}>
                           {row.v}
                         </text>
                       </g>
@@ -283,7 +328,169 @@ export const Scene03DigitalLayer: React.FC = () => {
           </svg>
         )}
 
-        {/* 3C: STAR DIDACTIC ANIMATION — 64-char SHA3-256 -> 2-Char Extractor (96.87% Discarded) */}
+        {/* 3C: COMPLEMENTARY MARINE SPECIES & SYMBIONTS (Uber + Uber Eats <-> DiDi + DiDi Food + Symbiont Remoras) */}
+        {currentId === 's3_symbionts' && (
+          <svg
+            width={STAGE_W}
+            height={STAGE_H}
+            viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
+            style={{ opacity: bSym.fadeIn }}
+          >
+            {(() => {
+              const p = bSym.progress;
+              const cx = STAGE_W / 2;
+              const podBobA = Math.sin(frame * 0.09) * 10;
+              const podBobB = Math.sin(frame * 0.09 + 2.2) * 10;
+              const symIn = easeOutCubic(clamp01((p - 0.36) / 0.28));
+
+              const renderSpeciesFish = (
+                x: number,
+                y: number,
+                label: string,
+                sub: string,
+                color: string,
+                scale: number,
+                flip: boolean,
+              ) => {
+                const wag = Math.sin(frame * 0.24 + x * 0.01) * 8;
+                return (
+                  <g transform={`translate(${x}, ${y})`}>
+                    <g transform={`scale(${flip ? -scale : scale}, ${scale})`}>
+                      <path
+                        d={`M -48 0 L -82 ${-24 + wag} L -70 0 L -82 ${24 + wag} Z`}
+                        fill={color}
+                        opacity={0.8}
+                      />
+                      <path
+                        d="M -56 0 C -36 -36, 30 -38, 68 0 C 30 38, -36 36, -56 0 Z"
+                        fill={`${color}26`}
+                        stroke={color}
+                        strokeWidth={3.2}
+                      />
+                      <circle cx={48} cy={-5} r={4.2} fill="#FFF" />
+                    </g>
+                    <text
+                      x={0}
+                      y={-4}
+                      textAnchor="middle"
+                      fontFamily={FONTS.mono}
+                      fontSize={label.length > 5 ? 16 : 20}
+                      fontWeight={900}
+                      fill="#FFF"
+                    >
+                      {label}
+                    </text>
+                    <text
+                      x={0}
+                      y={18}
+                      textAnchor="middle"
+                      fontFamily={FONTS.mono}
+                      fontSize={12.5}
+                      fontWeight={700}
+                      fill={color}
+                    >
+                      {sub}
+                    </text>
+                  </g>
+                );
+              };
+
+              const symbionts = [
+                { lbl: 'PAGOS', x: 168, c: COLORS.layerPhysical },
+                { lbl: 'MAPAS', x: 360, c: COLORS.layerMatrix },
+                { lbl: 'RESTAURANTES', x: 552, c: COLORS.layerCommerce },
+                { lbl: 'REPARTIDORES', x: 744, c: COLORS.layerBio },
+              ];
+
+              return (
+                <>
+                  <text x={cx} y={68} textAnchor="middle" fontFamily={FONTS.mono} fontSize={22} fontWeight={900} letterSpacing={1.8} fill={COLORS.layerBioTeal}>
+                    ESPECIES, SIMBIONTES Y ESTRUCTURA VITAL
+                  </text>
+                  <text x={cx} y={104} textAnchor="middle" fontFamily={FONTS.body} fontSize={20} fill={COLORS.textSecondary}>
+                    Mismas especies en distintos arrecifes · Internet visible y autocontenido
+                  </text>
+
+                  {/* GROUP A: UBER <-> UBER EATS */}
+                  <rect x={64} y={132} width={784} height={224} rx={24} fill="rgba(0, 255, 157, 0.08)" stroke={COLORS.layerMatrix} strokeWidth={2.8} />
+                  <text x={96} y={172} fontFamily={FONTS.mono} fontSize={17} fontWeight={800} fill={COLORS.layerMatrix}>
+                    ARRECIFE A · ESPECIES COMPLEMENTARIAS
+                  </text>
+                  <line x1={346} y1={256 + podBobA} x2={548} y2={256 - podBobA * 0.5} stroke={COLORS.layerMatrix} strokeWidth={3.5} strokeDasharray="8 6" />
+                  <circle cx={346 + ((frame * 4) % 202)} cy={256 + podBobA * 0.3} r={7} fill={COLORS.layerMatrix} />
+                  {renderSpeciesFish(244, 256 + podBobA, 'UBER', 'MOVILIDAD', COLORS.layerMatrix, 1.48, false)}
+                  {renderSpeciesFish(652, 256 - podBobA * 0.5, 'UBER EATS', 'DELIVERY', COLORS.layerBioTeal, 1.42, false)}
+
+                  {/* CENTRAL SYMBIONT BELT (Cleaner Fish / Remoras serving BOTH groups) */}
+                  <g opacity={symIn}>
+                    <rect x={64} y={380} width={784} height={186} rx={24} fill="rgba(168, 85, 247, 0.10)" stroke={COLORS.layerBio} strokeWidth={2.5} strokeDasharray="8 6" />
+                    <text x={cx} y={420} textAnchor="middle" fontFamily={FONTS.mono} fontSize={19} fontWeight={900} fill={COLORS.layerBio}>
+                      ✦ SIMBIONTES DEL ARRECIFE (MUTUALISMO VIVO) ✦
+                    </text>
+
+                    {symbionts.map((s, idx) => {
+                      const sx = s.x + Math.sin(frame * 0.1 + idx * 1.4) * 14;
+                      const sy = 492 + Math.cos(frame * 0.12 + idx) * 10;
+                      return (
+                        <g key={s.lbl}>
+                          <line x1={sx} y1={sy - 28} x2={idx < 2 ? 270 : 630} y2={356} stroke={s.c} strokeWidth={2} opacity={0.45} />
+                          <line x1={sx} y1={sy + 28} x2={idx < 2 ? 270 : 630} y2={590} stroke={s.c} strokeWidth={2} opacity={0.45} />
+                          <rect x={sx - 78} y={sy - 28} width={156} height={56} rx={28} fill="rgba(4, 18, 34, 0.96)" stroke={s.c} strokeWidth={2.4} />
+                          <text x={sx} y={sy + 6} textAnchor="middle" fontFamily={FONTS.mono} fontSize={15} fontWeight={900} fill={s.c}>
+                            {s.lbl}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+
+                  {/* GROUP B: DiDi <-> DiDi FOOD */}
+                  <g opacity={easeOutCubic(clamp01((p - 0.18) / 0.24))}>
+                    <rect x={64} y={590} width={784} height={224} rx={24} fill="rgba(255, 184, 0, 0.08)" stroke={COLORS.layerCommerce} strokeWidth={2.8} />
+                    <text x={96} y={630} fontFamily={FONTS.mono} fontSize={17} fontWeight={800} fill={COLORS.layerCommerce}>
+                      ARRECIFE B · ESPECIES PARALELAS CONVIVIENDO
+                    </text>
+                    <line x1={346} y1={716 + podBobB} x2={548} y2={716 - podBobB * 0.5} stroke={COLORS.layerCommerce} strokeWidth={3.5} strokeDasharray="8 6" />
+                    <circle cx={548 - ((frame * 4) % 202)} cy={716 + podBobB * 0.3} r={7} fill={COLORS.layerCommerce} />
+                    {renderSpeciesFish(244, 716 + podBobB, 'DiDi', 'MOVILIDAD', COLORS.layerCommerce, 1.48, true)}
+                    {renderSpeciesFish(652, 716 - podBobB * 0.5, 'DiDi FOOD', 'DELIVERY', COLORS.layerPhysical, 1.42, true)}
+                  </g>
+
+                  {/* Bottom Multi-Reef Same-Species & Self-Contained Vital Structure */}
+                  <g opacity={easeOutCubic(clamp01((p - 0.48) / 0.24))}>
+                    <rect x={64} y={838} width={784} height={192} rx={22} fill="rgba(45, 212, 191, 0.12)" stroke={COLORS.layerBioTeal} strokeWidth={2.5} />
+                    <text x={cx} y={880} textAnchor="middle" fontFamily={FONTS.mono} fontSize={18} fontWeight={900} fill={COLORS.layerCommerce}>
+                      MISMA ESPECIE EN MÚLTIPLES ARRECIFES · ORGANISMO VIVO
+                    </text>
+
+                    {/* 3 Multi-Reef Ecosystem Chips */}
+                    {[
+                      { r: 'ARRECIFE MOVILIDAD', s: 'DiDi · Uber', x: 196, c: COLORS.layerPhysical },
+                      { r: 'ARRECIFE CONSUMO', s: 'Coca-Cola · Retail', x: 456, c: COLORS.layerAlert },
+                      { r: 'ARRECIFE LOCAL', s: 'Coca-Cola · DiDi', x: 716, c: COLORS.layerMatrix },
+                    ].map((reef) => (
+                      <g key={reef.r}>
+                        <rect x={reef.x - 116} y={898} width={232} height={68} rx={14} fill="rgba(3, 16, 30, 0.94)" stroke={reef.c} strokeWidth={2} />
+                        <text x={reef.x} y={926} textAnchor="middle" fontFamily={FONTS.mono} fontSize={14} fontWeight={800} fill={reef.c}>
+                          {reef.r}
+                        </text>
+                        <text x={reef.x} y={952} textAnchor="middle" fontFamily={FONTS.body} fontSize={16} fontWeight={700} fill={COLORS.textPrimary}>
+                          {reef.s}
+                        </text>
+                      </g>
+                    ))}
+
+                    <text x={cx} y={1006} textAnchor="middle" fontFamily={FONTS.display} fontSize={20} fontWeight={800} fill={COLORS.textPrimary}>
+                      Internet se hace visible y se autocontiene en una estructura vital
+                    </text>
+                  </g>
+                </>
+              );
+            })()}
+          </svg>
+        )}
+
+        {/* 3D: STAR DIDACTIC ANIMATION — 64-char SHA3-256 -> 2-Char Extractor (96.87% Discarded) */}
         {currentId === 's3_two_char' && (
           <svg
             width={STAGE_W}

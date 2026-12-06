@@ -70,15 +70,19 @@ def main() -> int:
     if fps != 30:
         errors.append(f"Expected fps=30, got {fps}")
 
+    target_sec = float(narration.get("targetDurationSec", 360.0))
+    min_sec, max_sec = target_sec - 2.0, target_sec + 2.0
+    min_frames, max_frames = int(min_sec * 30), int(max_sec * 30)
+
     total_seconds = float(timeline.get("totalSeconds", 0))
     total_frames = int(timeline.get("totalFrames", 0))
-    if not (358.0 <= total_seconds <= 362.0):
+    if not (min_sec <= total_seconds <= max_sec):
         errors.append(
-            f"totalSeconds={total_seconds:.3f} out of target range [358.0, 362.0]"
+            f"totalSeconds={total_seconds:.3f} out of target range [{min_sec:.1f}, {max_sec:.1f}]"
         )
-    if not (10740 <= total_frames <= 10860):
+    if not (min_frames <= total_frames <= max_frames):
         errors.append(
-            f"totalFrames={total_frames} out of target range [10740, 10860]"
+            f"totalFrames={total_frames} out of target range [{min_frames}, {max_frames}]"
         )
 
     prev_end_frame = 0

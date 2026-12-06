@@ -201,6 +201,10 @@ def build_sfx_stem(timeline: dict, total_samples: int) -> None:
             elif sfx in ("data_stream", "api_connect"):
                 for k, freq in enumerate([440.0, 587.33, 659.25]):
                     add_tone(left, right, t0 + 0.2 + k * 0.16, 0.45, freq, freq, 0.12, -0.2 + 0.2 * k, 3.8)
+            elif sfx == "symbiont_harmony":
+                # Dual complementary marine harmonic chords + delicate symbiont sparkles
+                for k, (freq, pan) in enumerate([(293.66, -0.35), (440.0, -0.15), (329.63, 0.35), (493.88, 0.15), (587.33, 0.0)]):
+                    add_tone(left, right, t0 + 0.35 + k * 0.32, 1.1, freq, freq, 0.11, pan, 2.4)
             elif sfx == "laser_cut":
                 add_tone(left, right, t0 + dur * 0.36, 0.65, 1680.0, 620.0, 0.20, 0.0, 3.2)
                 add_tone(left, right, t0 + dur * 0.46, 0.85, 880.0, 880.0, 0.14, 0.2, 2.8)

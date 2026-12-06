@@ -283,8 +283,8 @@ export const Scene05ProductsDepths: React.FC = () => {
                     );
                   })}
 
-                  <text x={cx} y={576} textAnchor="middle" fontFamily={FONTS.mono} fontSize={17} fontWeight={700} fill={COLORS.layerCommerce}>
-                    FIBRA SUBMARINA + RUTAS BGP + CONSTELACIONES DE SITIOS WEB
+                  <text x={cx} y={576} textAnchor="middle" fontFamily={FONTS.mono} fontSize={16} fontWeight={800} fill={COLORS.layerCommerce}>
+                    FIBRA SUBMARINA + WEBHOOKS/GET/POST VERIFICADOS + AUTO-ENLACES
                   </text>
 
                   {/* 2x2 Marine Biology Strata Cards */}

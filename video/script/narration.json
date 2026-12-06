@@ -4,7 +4,7 @@
   "domain": "digitalterrakey.com",
   "architectVersion": "ARCHITECT:v1.0.0",
   "voice": "es-MX-DaliaNeural",
-  "targetDurationSec": 360.0,
+  "targetDurationSec": 400.0,
   "fps": 30,
   "scenes": [
     {
@@ -114,10 +114,17 @@
         },
         {
           "id": "s3_brands_api",
-          "text": "Además, exponemos una API para que las marcas se registren y conecten sus datos digitales, sumándose al flujo vivo del ecosistema de forma estructurada.",
-          "footerLabel": "API DE REGISTRO PARA MARCAS",
-          "footerValue": "Onboarding API → Ingesta viva → Stream digital verificado",
+          "text": "Además, exponemos una API para que marcas, aplicaciones, páginas web y bases de datos se comuniquen por webhooks y peticiones GET y POST verificadas entre sí: ellas mismas generan sus propios enlaces vivos en el ecosistema.",
+          "footerLabel": "MARCAS · WEBHOOKS · GET/POST VERIFICADOS",
+          "footerValue": "Apps, Webs y DBs verificadas entre sí → auto-generan enlaces + stream",
           "sfx": "api_connect"
+        },
+        {
+          "id": "s3_symbionts",
+          "text": "Así surgen grupos marítimos de especies que se complementan, como Uber y Uber Eats frente a DiDi y DiDi Food, con simbiontes que dependen entre sí. Incluso una misma especie —como DiDi o Coca-Cola— habita diferentes arrecifes; poco a poco, internet entero se hace visible y se autocontiene en una estructura vital.",
+          "footerLabel": "ESPECIES, SIMBIONTES Y ESTRUCTURA VITAL",
+          "footerValue": "Misma especie en varios arrecifes (DiDi, Coca-Cola) → internet visible y autocontenido",
+          "sfx": "symbiont_harmony"
         },
         {
           "id": "s3_two_char",

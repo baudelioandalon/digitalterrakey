@@ -1,0 +1,1024 @@
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use criptokey_crypto::{verify_merkle_proof, verify_public_pulse};
+use criptokey_domain::*;
+use criptokey_server::build_router;
+use criptokey_server::state::{sha256_hex, AppConfig, AppState};
+use criptokey_server::ticker::run_single_tick;
+use hmac::{Hmac, Mac};
+use serde_json::Value;
+use sha2::Sha256;
+use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tower::ServiceExt;
+
+async fn body_json(resp: axum::response::Response) -> Value {
+    let bytes = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+        .await
+        .unwrap();
+    serde_json::from_slice(&bytes).unwrap()
+}
+
+fn sign_facecheck(secret: &str, ts_sec: i64, body: &str) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+    mac.update(ts_sec.to_string().as_bytes());
+    mac.update(b".");
+    mac.update(body.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+#[tokio::test]
+async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let tick_msg = run_single_tick(&state, 1_700_000_010).await;
+    let app = build_router(state.clone());
+
+    // 1. Discovery & OpenAPI 3.1
+    let well_known = app
+        .clone()
+        .oneshot(
+            Request::get("/.well-known/criptokey.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(well_known.status(), StatusCode::OK);
+    let wk_json = body_json(well_known).await;
+    assert_eq!(wk_json["architect_version"], ARCHITECT_VERSION);
+    let pub_key_hex = wk_json["beacon_public_key_hex"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let openapi = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(openapi.status(), StatusCode::OK);
+
+    // 2. Latest beacon + Ed25519 signature + Merkle inclusion proof
+    let latest = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/latest")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(latest.status(), StatusCode::OK);
+    let pulse: PublicPulse = serde_json::from_value(body_json(latest).await).unwrap();
+    verify_public_pulse(&pulse, &pub_key_hex).unwrap();
+
+    let buoy_id = &tick_msg.buoys[0].buoy_id;
+    let proof_resp = app
+        .clone()
+        .oneshot(
+            Request::get(format!(
+                "/v1/beacon/{}/proof/{}",
+                pulse.tick_unix_sec, buoy_id
+            ))
+            .body(Body::empty())
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(proof_resp.status(), StatusCode::OK);
+    let proof: MerkleInclusionProof = serde_json::from_value(body_json(proof_resp).await).unwrap();
+    assert!(verify_merkle_proof(&proof));
+
+    // 3. Programmatic key derivation (T4 face-to-face 512-bit + auth enforcement)
+    let unauth = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"lat":20.65,"lon":-103.35,"zoom":26.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unauth.status(), StatusCode::UNAUTHORIZED);
+
+    let derived = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":26.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(derived.status(), StatusCode::OK);
+    let env: DerivedKeyEnvelope = serde_json::from_value(body_json(derived).await).unwrap();
+    assert_eq!(env.security_tier, SecurityTier::T4FaceToFace);
+    assert_eq!(env.output_bits, 512);
+
+    // 4. Interactive second-by-second forge flow
+    let sess_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess_resp.status(), StatusCode::CREATED);
+    let sess_json = body_json(sess_resp).await;
+    let sid = sess_json["session_id"].as_str().unwrap();
+    let token = sess_json["session_token"].as_str().unwrap();
+
+    let pick_resp = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"lat":20.6597,"lon":-103.3496,"zoom":15.5}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pick_resp.status(), StatusCode::OK);
+
+    let fin_resp = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/finalize"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"format":"bip39"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fin_resp.status(), StatusCode::OK);
+    let forged: DerivedKeyEnvelope = serde_json::from_value(body_json(fin_resp).await).unwrap();
+    assert_eq!(forged.security_tier, SecurityTier::T3Reef);
+    assert_eq!(forged.secret_material.split_whitespace().count(), 24);
+
+    // 5. FaceCheck HMAC webhook + snapshot receipt lookup by fish_id, date range, and kyc_id_verified tier
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let fish_id = "a".repeat(64);
+    let fc_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"birth","identity_tier":"kyc_id_verified","event_hash":"fc-e2e-1","occurred_at_ms":{}}}"#,
+        fish_id,
+        now * 1000
+    );
+    let sig = sign_facecheck("test-fc-secret", now, &fc_body);
+
+    let fc_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now.to_string())
+                .header("x-facecheck-signature", sig)
+                .body(Body::from(fc_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(fc_resp.status(), StatusCode::ACCEPTED);
+
+    // 5b. Lighthouse maritime/customs docking + arrival history
+    let dock_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/lighthouses/LH-MXZLO/dock")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"vessel_ref":"MMSI-345001234","drop_kind":"customs_clearance","customs_ref_hash":"aaaa1111","payload_digest_hex":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(dock_resp.status(), StatusCode::ACCEPTED);
+
+    // Drain ingest channel into wave engine and advance a tick to persist receipts & arrivals
+    if let Some(mut rx) = state.ingest_rx.lock().await.take() {
+        while let Ok(msg) = rx.try_recv() {
+            let mut w = state.wave.lock().await;
+            match msg {
+                criptokey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
+                criptokey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
+                criptokey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
+                criptokey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),
+                criptokey_ingestors::IngestMessage::Kraken(k) => w.push_kraken_alert(k),
+                criptokey_ingestors::IngestMessage::PingCurrent(_) => {}
+            }
+        }
+    }
+    let _ = run_single_tick(&state, now + 1).await;
+
+    let arrivals = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/lighthouses/LH-MXZLO/arrivals")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(arrivals.status(), StatusCode::OK);
+    assert_eq!(body_json(arrivals).await.as_array().unwrap().len(), 1);
+
+    let snaps = app
+        .clone()
+        .oneshot(
+            Request::get(format!(
+                "/v1/fish/{fish_id}/snapshots?from_ms={}&to_ms={}&identity_tier=kyc_id_verified",
+                (now - 10) * 1000,
+                (now + 10) * 1000
+            ))
+            .body(Body::empty())
+            .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(snaps.status(), StatusCode::OK);
+    assert_eq!(body_json(snaps).await.as_array().unwrap().len(), 1);
+
+    // 5c. Fish consumption ("un pez se come a otro pez": Master younger absorbs older non-master)
+    let master_fish = "b".repeat(64);
+    let consume_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"consume","identity_tier":"kyc_id_verified","is_master":true,"consumed_fish_id":"{}","peer_is_master":false,"peer_born_at_ms":{},"event_hash":"fc-e2e-consume-1","occurred_at_ms":{}}}"#,
+        master_fish,
+        fish_id,
+        (now - 500) * 1000,
+        (now + 1) * 1000
+    );
+    let sig2 = sign_facecheck("test-fc-secret", now, &consume_body);
+    let consume_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now.to_string())
+                .header("x-facecheck-signature", sig2)
+                .body(Body::from(consume_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(consume_resp.status(), StatusCode::ACCEPTED);
+    // Note: in this test ingest_rx was moved earlier, so push directly via wave engine for deterministic tick check
+    {
+        let mut w = state.wave.lock().await;
+        w.push_bio_event(BioPulseTickEvent {
+            fish_id: master_fish.clone(),
+            event_kind: FaceCheckEventKind::Consume,
+            identity_tier: IdentityTier::KycIdVerified,
+            is_master: true,
+            consumed_fish_id: Some(fish_id.clone()),
+            peer_is_master: Some(false),
+            peer_born_at_ms: Some((now - 500) * 1000),
+            fragment: TwoCharFragment::new('5', 'e').unwrap(),
+            coarse_region: None,
+            occurred_at_ms: (now + 1) * 1000,
+        });
+    }
+    let _ = run_single_tick(&state, now + 2).await;
+
+    let prof_resp = app
+        .clone()
+        .oneshot(
+            Request::get(format!("/v1/fish/{fish_id}/profile?window=day"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(prof_resp.status(), StatusCode::OK);
+    let prof: FishProfile = serde_json::from_value(body_json(prof_resp).await).unwrap();
+    assert_eq!(prof.fish_id, master_fish);
+    assert_eq!(prof.consumed_fish.len(), 1);
+    assert_eq!(prof.consumed_fish[0].win_reason, FishWinReason::MasterPrecedence);
+    assert!(prof.diet.total_verifications >= 2);
+
+    // 5d. In-game player probe scanning nearby businesses (both without FaceCheck and logged-in with FaceCheck)
+    let probe_anon = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"lat":20.6597,"lon":-103.3496,"zoom":22.0,"radius_m":500,"discovered_places":[{"place_id":"poi-cafe-gdl-1","name":"Cafe Sin Web","lat":20.6598,"lon":-103.3495,"has_website":false,"has_app":false}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_anon.status(), StatusCode::OK);
+    let scan_anon: ProbeScanResponse = serde_json::from_value(body_json(probe_anon).await).unwrap();
+    assert_eq!(
+        scan_anon.probe_identity_state,
+        ProbeIdentityState::AnonymousDigital
+    );
+    assert_eq!(scan_anon.places.len(), 1);
+    assert!(scan_anon.places[0].niche_alert);
+    criptokey_crypto::verify_place_signature(
+        &scan_anon.places[0].place_hash_hex,
+        &scan_anon.places[0].signature_hex,
+        &pub_key_hex,
+    )
+    .unwrap();
+
+    let probe_fc = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/probe/scan")
+                .header("content-type", "application/json")
+                .body(Body::from(format!(
+                    r#"{{"lat":20.6597,"lon":-103.3496,"zoom":22.0,"radius_m":500,"actor_fish_id":"{fish_id}"}}"#
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(probe_fc.status(), StatusCode::OK);
+    let scan_fc: ProbeScanResponse = serde_json::from_value(body_json(probe_fc).await).unwrap();
+    assert_eq!(
+        scan_fc.probe_identity_state,
+        ProbeIdentityState::FacecheckKycVerified
+    );
+    assert_eq!(scan_fc.resolved_fish_id.as_deref(), Some(master_fish.as_str()));
+
+    // 5e. Defensive honeypot event + simulated Kraken outage drill + alerts feed
+    let hp_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/honeypot")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"sensor_id":"fc-hp-gdl-01","region_name":"MX-West","lat":20.66,"lon":-103.35,"attack_vector":"credential_stuffing","source_asn":"AS64512","payload_digest_hex":"abcd1234","severity":"high"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hp_resp.status(), StatusCode::ACCEPTED);
+
+    let sim_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/threat/kraken/simulate")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"region_name":"North-Atlantic-Cable","lat":45.0,"lon":-30.0,"radius_km":1200,"severity":"critical","summary":"Simulated BGP outage drill"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sim_resp.status(), StatusCode::ACCEPTED);
+
+    let alerts_real_only = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/threat/alerts?include_simulations=false")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(alerts_real_only.status(), StatusCode::OK);
+    assert_eq!(body_json(alerts_real_only).await.as_array().unwrap().len(), 1);
+
+    // 5f. Scoped commercial Data API Key + Heatmap & Top-5 Places Insights
+    let key_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"client_name":"VallartaAnalytics","scopes":["heatmap_insights"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(key_resp.status(), StatusCode::CREATED);
+    let issued: IssuedApiKeyResponse = serde_json::from_value(body_json(key_resp).await).unwrap();
+
+    let top_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/top-places?lat=20.6597&lon=-103.3496&radius_km=10&limit=5")
+                .header("x-api-key", &issued.api_key_once)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(top_resp.status(), StatusCode::OK);
+    assert_eq!(body_json(top_resp).await.as_array().unwrap().len(), 1);
+
+    let hm_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/heatmap?zoom=14")
+                .header("x-api-key", &issued.api_key_once)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(hm_resp.status(), StatusCode::OK);
+    assert!(!body_json(hm_resp).await.as_array().unwrap().is_empty());
+
+    // 6. Fail-closed 503 when EntropyHealth is Halted
+    state.wave.lock().await.set_os_rng_ok(false);
+    let _ = run_single_tick(&state, now + 3).await;
+    let halted = app
+        .oneshot(
+            Request::post("/v1/keys/derive")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"lat":20.65,"lon":-103.35,"zoom":10.0,"format":"raw_seed"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(halted.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let err = body_json(halted).await;
+    assert_eq!(err["error_code"], "ENTROPY_HALTED");
+}
+
+#[tokio::test]
+async fn openapi_spec_exposes_all_documented_paths() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let app = build_router(state);
+
+    let resp = app
+        .oneshot(
+            Request::get("/v1/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let doc = body_json(resp).await;
+    assert!(doc["openapi"].as_str().unwrap().starts_with("3.1."));
+    assert_eq!(doc["info"]["title"], "CRIPTOKEY Core API");
+    assert_eq!(doc["info"]["version"], "1.0.0");
+
+    let expected_paths = [
+        ("/.well-known/criptokey.json", "get"),
+        ("/v1/architect/versions", "get"),
+        ("/v1/health", "get"),
+        ("/v1/buoys", "get"),
+        ("/v1/beacon/latest", "get"),
+        ("/v1/beacon/{tick}", "get"),
+        ("/v1/beacon/{tick}/proof/{buoy_id}", "get"),
+        ("/v1/reefs", "get"),
+        ("/v1/probe/scan", "post"),
+        ("/v1/fish/{fish_id}/snapshots", "get"),
+        ("/v1/fish/{fish_id}/profile", "get"),
+        ("/v1/lighthouses", "get"),
+        ("/v1/lighthouses/{lighthouse_id}/dock", "post"),
+        ("/v1/lighthouses/{lighthouse_id}/arrivals", "get"),
+        ("/v1/threat/honeypot", "post"),
+        ("/v1/threat/kraken/simulate", "post"),
+        ("/v1/threat/alerts", "get"),
+        ("/v1/ping/currents", "get"),
+        ("/v1/insights/heatmap", "get"),
+        ("/v1/insights/top-places", "get"),
+        ("/v1/data/api-keys", "post"),
+        ("/v1/keys/derive", "post"),
+        ("/v1/forge/session", "post"),
+        ("/v1/forge/{id}/pick", "post"),
+        ("/v1/forge/{id}/finalize", "post"),
+        ("/v1/accounts/events", "post"),
+        ("/v1/ingest/facecheck/pulse", "post"),
+    ];
+    for (path, method) in expected_paths {
+        assert!(
+            doc["paths"][path][method].is_object(),
+            "missing OpenAPI operation {method} {path}"
+        );
+    }
+    assert!(!doc["components"]["schemas"]
+        .as_object()
+        .unwrap()
+        .is_empty());
+}
+
+#[tokio::test]
+async fn ws_stream_upgrades_and_delivers_live_tick_messages() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let app = build_router(state.clone());
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server_handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "GET /v1/stream HTTP/1.1\r\nHost: {addr}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+    );
+    stream.write_all(req.as_bytes()).await.unwrap();
+
+    let mut buf = Vec::new();
+    let mut tmp = [0u8; 1024];
+    let header_end = tokio::time::timeout(Duration::from_secs(2), async {
+        loop {
+            let n = stream.read(&mut tmp).await.unwrap();
+            assert!(n > 0, "EOF before WebSocket upgrade headers");
+            buf.extend_from_slice(&tmp[..n]);
+            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                return pos + 4;
+            }
+        }
+    })
+    .await
+    .expect("timeout waiting for WebSocket handshake");
+
+    let headers_str = String::from_utf8_lossy(&buf[..header_end]);
+    assert!(headers_str.starts_with("HTTP/1.1 101 "));
+    assert!(headers_str
+        .to_ascii_lowercase()
+        .contains("sec-websocket-accept: s3pplmbitxaq9kygzzhzrbk+xoo="));
+
+    let mut leftover = buf.split_off(header_end);
+
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while state.stream_tx.receiver_count() == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("WebSocket handler subscribed to stream_tx");
+
+    let expected_tick = 1_700_000_055;
+    let _ = run_single_tick(&state, expected_tick).await;
+
+    let frame_payload = tokio::time::timeout(Duration::from_secs(2), async {
+        while leftover.len() < 2 {
+            let n = stream.read(&mut tmp).await.unwrap();
+            assert!(n > 0, "EOF waiting for WS frame header");
+            leftover.extend_from_slice(&tmp[..n]);
+        }
+        let b0 = leftover[0];
+        let b1 = leftover[1];
+        assert_eq!(b0 & 0x80, 0x80, "expected FIN frame");
+        assert_eq!(b0 & 0x0f, 0x01, "expected text opcode");
+        assert_eq!(b1 & 0x80, 0x00, "server frames must be unmasked");
+
+        let mut offset = 2usize;
+        let len_code = (b1 & 0x7f) as usize;
+        let payload_len = match len_code {
+            126 => {
+                while leftover.len() < offset + 2 {
+                    let n = stream.read(&mut tmp).await.unwrap();
+                    leftover.extend_from_slice(&tmp[..n]);
+                }
+                let len = u16::from_be_bytes([leftover[offset], leftover[offset + 1]]) as usize;
+                offset += 2;
+                len
+            }
+            127 => {
+                while leftover.len() < offset + 8 {
+                    let n = stream.read(&mut tmp).await.unwrap();
+                    leftover.extend_from_slice(&tmp[..n]);
+                }
+                let mut arr = [0u8; 8];
+                arr.copy_from_slice(&leftover[offset..offset + 8]);
+                offset += 8;
+                u64::from_be_bytes(arr) as usize
+            }
+            n => n,
+        };
+
+        while leftover.len() < offset + payload_len {
+            let n = stream.read(&mut tmp).await.unwrap();
+            assert!(n > 0, "EOF waiting for WS frame payload");
+            leftover.extend_from_slice(&tmp[..n]);
+        }
+        leftover[offset..offset + payload_len].to_vec()
+    })
+    .await
+    .expect("timeout reading WS tick frame");
+
+    let tick_msg: StreamTickMessage = serde_json::from_slice(&frame_payload).unwrap();
+    assert_eq!(tick_msg.pulse.tick_unix_sec, expected_tick);
+    verify_public_pulse(&tick_msg.pulse, &state.signer.public_key_hex()).unwrap();
+
+    server_handle.abort();
+}
+
+#[tokio::test]
+async fn secondary_endpoints_and_error_handling_paths() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    {
+        let store = state.store.lock().await;
+        store
+            .upsert_geographic_account(
+                "acct-gdl-1",
+                "Guadalajara Plaza",
+                20.6597,
+                -103.3496,
+                &sha256_hex("acct-secret-1"),
+            )
+            .unwrap();
+        store
+            .upsert_ping_current(&PingCurrent {
+                target_id: "PING-GDL".into(),
+                org_group: "CoreMesh".into(),
+                url: "https://1.1.1.1".into(),
+                lat: 20.6597,
+                lon: -103.3496,
+                is_up: true,
+                rtt_ms: 14.2,
+                tide_height_index: 0.142,
+                current_knots: 0.568,
+                fragment: TwoCharFragment::new('3', 'c').unwrap(),
+                probed_at_ms: 1_700_000_000_000,
+            })
+            .unwrap();
+    }
+    let _ = run_single_tick(&state, 1_700_000_020).await;
+    let app = build_router(state);
+
+    // Architect versions, health, buoys, beacon by tick, missing tick & missing buoy
+    let vers = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/architect/versions")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(vers.status(), StatusCode::OK);
+    assert_eq!(body_json(vers).await[0]["version"], ARCHITECT_VERSION);
+
+    let health = app
+        .clone()
+        .oneshot(Request::get("/v1/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(health.status(), StatusCode::OK);
+    let h_json = body_json(health).await;
+    assert_eq!(h_json["last_tick_unix_sec"], 1_700_000_020);
+    assert!(h_json["active_buoys"].as_u64().unwrap() >= 8);
+
+    let buoys = app
+        .clone()
+        .oneshot(Request::get("/v1/buoys").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(buoys.status(), StatusCode::OK);
+    assert!(body_json(buoys).await.as_array().unwrap().len() >= 8);
+
+    let by_tick = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/1700000020")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(by_tick.status(), StatusCode::OK);
+
+    let missing_tick = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/9999999999")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing_tick.status(), StatusCode::NOT_FOUND);
+
+    let missing_buoy = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/1700000020/proof/NOPE")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing_buoy.status(), StatusCode::NOT_FOUND);
+
+    // Lighthouses & Reefs & Ping Currents & Geographic Account events
+    let lighthouses = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/lighthouses")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(lighthouses.status(), StatusCode::OK);
+    assert!(!body_json(lighthouses).await.as_array().unwrap().is_empty());
+
+    let bad_lh = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/lighthouses/LH-NONE/dock")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"vessel_ref":"MMSI-1","drop_kind":"vessel_arrival","payload_digest_hex":"abcd"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_lh.status(), StatusCode::NOT_FOUND);
+
+    let currents = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/ping/currents")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(currents.status(), StatusCode::OK);
+    assert_eq!(body_json(currents).await.as_array().unwrap().len(), 1);
+
+    let acct_unauth = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/accounts/events")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"media_url_or_title":"cam-1","payload_digest_hex":"deadbeef"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(acct_unauth.status(), StatusCode::UNAUTHORIZED);
+
+    let acct_ok = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/accounts/events")
+                .header("content-type", "application/json")
+                .header("x-account-key", "acct-secret-1")
+                .body(Body::from(
+                    r#"{"media_url_or_title":"cam-1","payload_digest_hex":"deadbeef"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(acct_ok.status(), StatusCode::ACCEPTED);
+    assert_eq!(body_json(acct_ok).await["accepted"], true);
+
+    // Reefs listing & Fish validation/404 & Insights auth
+    let reefs = app
+        .clone()
+        .oneshot(Request::get("/v1/reefs").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(reefs.status(), StatusCode::OK);
+
+    let bad_fish = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/fish/not-64-hex/snapshots")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_fish.status(), StatusCode::BAD_REQUEST);
+
+    let missing_fish = app
+        .clone()
+        .oneshot(
+            Request::get(format!("/v1/fish/{}/profile", "c".repeat(64)))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(missing_fish.status(), StatusCode::NOT_FOUND);
+
+    let unauth_heatmap = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/heatmap")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unauth_heatmap.status(), StatusCode::UNAUTHORIZED);
+
+    // Wrong-scope commercial API key rejected on insights
+    let wrong_scope_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/data/api-keys")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    r#"{"client_name":"LimitedClient","scopes":["other_scope"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(wrong_scope_resp.status(), StatusCode::CREATED);
+    let wrong_scope_key: IssuedApiKeyResponse =
+        serde_json::from_value(body_json(wrong_scope_resp).await).unwrap();
+
+    let denied_top = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/insights/top-places?lat=20.6597&lon=-103.3496")
+                .header("x-api-key", &wrong_scope_key.api_key_once)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(denied_top.status(), StatusCode::UNAUTHORIZED);
+
+    // Forge pick by buoy_id, invalid token rejection, unknown buoy 404, and SLIP-0010 Ed25519 finalize
+    let sess = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/forge/session")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(sess.status(), StatusCode::CREATED);
+    let sess_json = body_json(sess).await;
+    let sid = sess_json["session_id"].as_str().unwrap();
+    let token = sess_json["session_token"].as_str().unwrap();
+
+    let bad_tok = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", "wrong-token")
+                .body(Body::from(r#"{"buoy_id":"NDBC-46026"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_tok.status(), StatusCode::UNAUTHORIZED);
+
+    let unknown_buoy = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"buoy_id":"NDBC-DOES-NOT-EXIST"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unknown_buoy.status(), StatusCode::NOT_FOUND);
+
+    let buoy_pick = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/pick"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(r#"{"buoy_id":"NDBC-46026"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(buoy_pick.status(), StatusCode::OK);
+    assert_eq!(body_json(buoy_pick).await["total_picks"], 1);
+
+    let ed_fin = app
+        .clone()
+        .oneshot(
+            Request::post(format!("/v1/forge/{sid}/finalize"))
+                .header("content-type", "application/json")
+                .header("x-forge-token", token)
+                .body(Body::from(
+                    r#"{"format":"ed25519","derivation_path":"m/44'/0'/0'"}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ed_fin.status(), StatusCode::OK);
+    let ed_env: DerivedKeyEnvelope = serde_json::from_value(body_json(ed_fin).await).unwrap();
+    assert_eq!(ed_env.format, KeyFormat::Ed25519);
+    assert!(ed_env.public_key_hex.is_some());
+
+    // FaceCheck error paths: bad HMAC (401), replay (409), PII rejection (422)
+    let now_fc = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let valid_fc_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"heartbeat","event_hash":"fc-sec-1","occurred_at_ms":{}}}"#,
+        "d".repeat(64),
+        now_fc * 1000
+    );
+    let bad_sig_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", "00".repeat(32))
+                .body(Body::from(valid_fc_body.clone()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_sig_resp.status(), StatusCode::UNAUTHORIZED);
+
+    let ok_sig = sign_facecheck("test-fc-secret", now_fc, &valid_fc_body);
+    let first_fc = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", ok_sig.clone())
+                .body(Body::from(valid_fc_body.clone()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(first_fc.status(), StatusCode::ACCEPTED);
+
+    let replay_fc = app
+        .clone()
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", ok_sig)
+                .body(Body::from(valid_fc_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(replay_fc.status(), StatusCode::CONFLICT);
+
+    let pii_body = format!(
+        r#"{{"fish_id":"{}","event_kind":"heartbeat","event_hash":"fc-sec-pii","occurred_at_ms":{},"full_name":"Jane Doe"}}"#,
+        "d".repeat(64),
+        now_fc * 1000
+    );
+    let pii_sig = sign_facecheck("test-fc-secret", now_fc, &pii_body);
+    let pii_resp = app
+        .oneshot(
+            Request::post("/v1/ingest/facecheck/pulse")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", pii_sig)
+                .body(Body::from(pii_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pii_resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+}

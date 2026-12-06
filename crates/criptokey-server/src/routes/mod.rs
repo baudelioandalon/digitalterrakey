@@ -1,0 +1,201 @@
+pub mod forge;
+pub mod ingest;
+pub mod insights;
+pub mod keys;
+pub mod lighthouses;
+pub mod public;
+pub mod stream;
+pub mod threats;
+
+use crate::state::AppState;
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use criptokey_domain::{ApiErrorBody, ARCHITECT_VERSION};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tower_http::cors::CorsLayer;
+use utoipa::OpenApi;
+use uuid::Uuid;
+
+pub struct HttpError {
+    pub status: StatusCode,
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl HttpError {
+    pub fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            status,
+            code,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn db(err: impl std::fmt::Display) -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "DB_ERROR",
+            err.to_string(),
+        )
+    }
+}
+
+impl IntoResponse for HttpError {
+    fn into_response(self) -> Response {
+        let body = ApiErrorBody {
+            error_code: self.code.to_string(),
+            message: self.message,
+            architect_version: ARCHITECT_VERSION.to_string(),
+            request_id: Uuid::new_v4().to_string(),
+        };
+        (self.status, Json(body)).into_response()
+    }
+}
+
+pub(crate) fn now_sec() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+pub(crate) fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+pub(crate) fn now_ns() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0)
+}
+
+pub(crate) fn require_admin_api_key(
+    state: &AppState,
+    headers: &HeaderMap,
+    message: &str,
+) -> Result<(), HttpError> {
+    let api_key = headers.get("x-api-key").and_then(|v| v.to_str().ok());
+    if !state.verify_api_key(api_key) {
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "INVALID_SIGNATURE",
+            message,
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn parse_commitment_hex(hex_opt: Option<&str>) -> Result<Option<[u8; 32]>, HttpError> {
+    match hex_opt {
+        Some(hex_str) => {
+            let bytes = hex::decode(hex_str).map_err(|_| {
+                HttpError::new(
+                    StatusCode::BAD_REQUEST,
+                    "INVALID_COMMITMENT",
+                    "expected 64 hex chars",
+                )
+            })?;
+            let arr: [u8; 32] = bytes.try_into().map_err(|_| {
+                HttpError::new(
+                    StatusCode::BAD_REQUEST,
+                    "INVALID_COMMITMENT",
+                    "expected 32 bytes",
+                )
+            })?;
+            Ok(Some(arr))
+        }
+        None => Ok(None),
+    }
+}
+
+#[derive(OpenApi)]
+#[openapi(
+    info(title = "CRIPTOKEY Core API", version = "1.0.0"),
+    paths(
+        public::well_known,
+        public::architect_versions,
+        public::health,
+        public::buoys,
+        public::beacon_latest,
+        public::beacon_by_tick,
+        public::beacon_proof,
+        public::list_reefs,
+        public::probe_scan,
+        public::list_fish_snapshots,
+        public::get_fish_profile,
+        lighthouses::list_lighthouses,
+        lighthouses::dock_at_lighthouse,
+        lighthouses::list_lighthouse_arrivals,
+        threats::ingest_honeypot,
+        threats::simulate_kraken,
+        threats::list_threat_alerts,
+        insights::list_ping_currents,
+        insights::get_heatmap,
+        insights::get_top_places,
+        insights::issue_data_api_key,
+        keys::derive_key,
+        forge::create_session,
+        forge::pick_digit,
+        forge::finalize_session,
+        ingest::ingest_account_event,
+        ingest::ingest_facecheck_pulse,
+    )
+)]
+pub struct ApiDoc;
+
+pub fn build_router(state: Arc<AppState>) -> Router {
+    Router::new()
+        .route("/.well-known/criptokey.json", get(public::well_known))
+        .route("/v1/architect/versions", get(public::architect_versions))
+        .route("/v1/openapi.json", get(public::openapi_json))
+        .route("/v1/health", get(public::health))
+        .route("/v1/buoys", get(public::buoys))
+        .route("/v1/lighthouses", get(lighthouses::list_lighthouses))
+        .route(
+            "/v1/lighthouses/{lighthouse_id}/dock",
+            post(lighthouses::dock_at_lighthouse),
+        )
+        .route(
+            "/v1/lighthouses/{lighthouse_id}/arrivals",
+            get(lighthouses::list_lighthouse_arrivals),
+        )
+        .route("/v1/threat/honeypot", post(threats::ingest_honeypot))
+        .route("/v1/threat/kraken/simulate", post(threats::simulate_kraken))
+        .route("/v1/threat/alerts", get(threats::list_threat_alerts))
+        .route("/v1/ping/currents", get(insights::list_ping_currents))
+        .route("/v1/insights/heatmap", get(insights::get_heatmap))
+        .route("/v1/insights/top-places", get(insights::get_top_places))
+        .route("/v1/data/api-keys", post(insights::issue_data_api_key))
+        .route(
+            "/v1/fish/{fish_id}/snapshots",
+            get(public::list_fish_snapshots),
+        )
+        .route("/v1/fish/{fish_id}/profile", get(public::get_fish_profile))
+        .route("/v1/beacon/latest", get(public::beacon_latest))
+        .route("/v1/beacon/{tick}", get(public::beacon_by_tick))
+        .route(
+            "/v1/beacon/{tick}/proof/{buoy_id}",
+            get(public::beacon_proof),
+        )
+        .route("/v1/reefs", get(public::list_reefs))
+        .route("/v1/probe/scan", post(public::probe_scan))
+        .route("/v1/stream", get(stream::ws_stream))
+        .route("/v1/forge/session", post(forge::create_session))
+        .route("/v1/forge/{id}/pick", post(forge::pick_digit))
+        .route("/v1/forge/{id}/finalize", post(forge::finalize_session))
+        .route("/v1/keys/derive", post(keys::derive_key))
+        .route("/v1/accounts/events", post(ingest::ingest_account_event))
+        .route(
+            "/v1/ingest/facecheck/pulse",
+            post(ingest::ingest_facecheck_pulse),
+        )
+        .layer(CorsLayer::permissive())
+        .with_state(state)
+}

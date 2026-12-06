@@ -1,0 +1,266 @@
+use crate::routes::{now_sec, parse_commitment_hex, HttpError};
+use crate::state::{AppState, ForgeSession};
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::Json;
+use criptokey_crypto::{derive_key_material, extract_two_char_from_digest, KeyDerivationRequest};
+use criptokey_domain::{
+    DerivedKeyEnvelope, EntropyHealth, KeyFormat, SecurityTier, SpatialPointZoom, TwoCharFragment,
+};
+use rand_core::{OsRng, RngCore};
+use serde::{Deserialize, Serialize};
+use sha3::{Digest, Sha3_256};
+use std::sync::Arc;
+use subtle::ConstantTimeEq;
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+#[derive(Serialize, ToSchema)]
+pub struct CreateForgeSessionResponse {
+    pub session_id: String,
+    pub session_token: String,
+    pub expires_at_sec: i64,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ForgePickInput {
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+    pub zoom: Option<f64>,
+    pub buoy_id: Option<String>,
+    pub client_commitment_hex: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ForgePickResponse {
+    pub captured_fragment: TwoCharFragment,
+    pub total_picks: usize,
+    pub max_security_tier: SecurityTier,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct FinalizeForgeInput {
+    pub format: KeyFormat,
+    #[serde(default)]
+    pub derivation_path: Option<String>,
+}
+
+#[utoipa::path(post, path = "/v1/forge/session", responses((status = 201, body = CreateForgeSessionResponse)))]
+pub async fn create_session(
+    State(state): State<Arc<AppState>>,
+) -> (StatusCode, Json<CreateForgeSessionResponse>) {
+    let session_id = Uuid::new_v4().to_string();
+    let mut tok_bytes = [0u8; 24];
+    OsRng.fill_bytes(&mut tok_bytes);
+    let session_token = hex::encode(tok_bytes);
+    let expires_at_sec = now_sec() + 120;
+
+    state.forge_sessions.lock().await.insert(
+        session_id.clone(),
+        ForgeSession {
+            session_token: session_token.clone(),
+            expires_at_sec,
+            picks: Vec::new(),
+            max_tier: SecurityTier::T1Orbit,
+            last_point: None,
+            client_commitments: Vec::new(),
+        },
+    );
+
+    (
+        StatusCode::CREATED,
+        Json(CreateForgeSessionResponse {
+            session_id,
+            session_token,
+            expires_at_sec,
+        }),
+    )
+}
+
+#[utoipa::path(post, path = "/v1/forge/{id}/pick", request_body = ForgePickInput, responses((status = 200, body = ForgePickResponse)))]
+pub async fn pick_digit(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(input): Json<ForgePickInput>,
+) -> Result<Json<ForgePickResponse>, HttpError> {
+    let token = headers
+        .get("x-forge-token")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| {
+            HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_SIGNATURE",
+                "missing x-forge-token",
+            )
+        })?;
+
+    let point = if let (Some(lat), Some(lon), Some(zoom)) = (input.lat, input.lon, input.zoom) {
+        Some(SpatialPointZoom::new(lat, lon, zoom).map_err(|e| {
+            HttpError::new(
+                StatusCode::BAD_REQUEST,
+                "INVALID_COORDINATES",
+                e.to_string(),
+            )
+        })?)
+    } else {
+        None
+    };
+
+    let commitment = parse_commitment_hex(input.client_commitment_hex.as_deref())?;
+
+    let captured = {
+        let wave = state.wave.lock().await;
+        if let Some(ref buoy_id) = input.buoy_id {
+            wave.buoy_fragment(buoy_id).ok_or_else(|| {
+                HttpError::new(StatusCode::NOT_FOUND, "BUOY_NOT_FOUND", "unknown buoy_id")
+            })?
+        } else if let Some(pt) = point {
+            let (_, wf) = wave.sample_field(pt);
+            let digest: [u8; 32] = Sha3_256::digest(wf).into();
+            extract_two_char_from_digest(&digest)
+        } else {
+            return Err(HttpError::new(
+                StatusCode::BAD_REQUEST,
+                "INVALID_COORDINATES",
+                "provide either (lat, lon, zoom) or buoy_id",
+            ));
+        }
+    };
+
+    let mut sessions = state.forge_sessions.lock().await;
+    let sess = sessions.get_mut(&id).ok_or_else(|| {
+        HttpError::new(
+            StatusCode::NOT_FOUND,
+            "SESSION_NOT_FOUND",
+            "forge session not found",
+        )
+    })?;
+    if !bool::from(sess.session_token.as_bytes().ct_eq(token.as_bytes())) {
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "INVALID_SIGNATURE",
+            "invalid forge token",
+        ));
+    }
+    if sess.expires_at_sec < now_sec() {
+        sessions.remove(&id);
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "SESSION_EXPIRED",
+            "forge session expired",
+        ));
+    }
+
+    sess.picks.push(captured.clone());
+    if let Some(pt) = point {
+        let tier = pt.security_tier();
+        if tier > sess.max_tier {
+            sess.max_tier = tier;
+        }
+        sess.last_point = Some(pt);
+    }
+    if let Some(c) = commitment {
+        sess.client_commitments.push(c);
+    }
+
+    Ok(Json(ForgePickResponse {
+        captured_fragment: captured,
+        total_picks: sess.picks.len(),
+        max_security_tier: sess.max_tier,
+    }))
+}
+
+#[utoipa::path(post, path = "/v1/forge/{id}/finalize", request_body = FinalizeForgeInput, responses((status = 200, body = DerivedKeyEnvelope)))]
+pub async fn finalize_session(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    Json(input): Json<FinalizeForgeInput>,
+) -> Result<Json<DerivedKeyEnvelope>, HttpError> {
+    let token = headers
+        .get("x-forge-token")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| {
+            HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_SIGNATURE",
+                "missing x-forge-token",
+            )
+        })?;
+
+    let sess = {
+        let mut sessions = state.forge_sessions.lock().await;
+        let valid = sessions
+            .get(&id)
+            .map(|s| bool::from(s.session_token.as_bytes().ct_eq(token.as_bytes())))
+            .unwrap_or(false);
+        if !valid {
+            return Err(HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_SIGNATURE",
+                "invalid session or token",
+            ));
+        }
+        sessions.remove(&id).expect("verified session exists")
+    };
+
+    if sess.expires_at_sec < now_sec() {
+        return Err(HttpError::new(
+            StatusCode::UNAUTHORIZED,
+            "SESSION_EXPIRED",
+            "forge session expired",
+        ));
+    }
+
+    let point = sess
+        .last_point
+        .unwrap_or_else(|| SpatialPointZoom::new(0.0, 0.0, 10.0).expect("valid default"));
+
+    let (health, quadkey, wave_vec) = {
+        let wave = state.wave.lock().await;
+        let h = wave.current_health();
+        if h == EntropyHealth::Halted {
+            return Err(HttpError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "ENTROPY_HALTED",
+                "entropy source health halted",
+            ));
+        }
+        let (qk, wf) = wave.sample_field(point);
+        (h, qk, wf)
+    };
+
+    let client_entropy = if sess.client_commitments.is_empty() {
+        None
+    } else {
+        let mut h = blake3::Hasher::new();
+        for c in &sess.client_commitments {
+            h.update(c);
+        }
+        Some(*h.finalize().as_bytes())
+    };
+
+    let pulse_hash = *state.last_pulse_hash.lock().await;
+    let tick = *state.last_tick.lock().await;
+
+    let env = derive_key_material(
+        KeyDerivationRequest {
+            security_tier: sess.max_tier,
+            format: input.format,
+            tick_unix_sec: tick,
+            pulse_hash,
+            quadkey,
+            wave_field_vector: wave_vec,
+            interactive_picks: &sess.picks,
+            client_entropy,
+            derivation_path: input.derivation_path.as_deref(),
+            health_status: health,
+        },
+        &mut OsRng,
+    )
+    .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "DERIVATION_ERROR", e.to_string()))?;
+
+    // `sess` drops here and triggers ZeroizeOnDrop automatically
+    Ok(Json(env))
+}

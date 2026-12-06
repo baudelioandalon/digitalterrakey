@@ -1,0 +1,350 @@
+use crate::routes::{now_ms, now_ns, ApiDoc, HttpError};
+use crate::state::AppState;
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::Json;
+use criptokey_crypto::{architect_v1_spec_sha256_hex, BuoyMerkleTree};
+use criptokey_domain::{
+    ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
+    FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
+    ProbeIdentityState, ProbeScanResponse, ProbedPlaceInput, PublicPulse, ReefEcosystem,
+    SignedPlaceBeacon, SpatialPointZoom, TideEvent, TideSourceKind, WaterType, ARCHITECT_VERSION,
+};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use utoipa::{OpenApi, ToSchema};
+
+#[derive(Serialize, ToSchema)]
+pub struct WellKnownResponse {
+    pub architect_version: String,
+    pub spec_sha256: String,
+    pub beacon_public_key_hex: String,
+    pub stream_ws: String,
+    pub openapi: String,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct HealthResponse {
+    pub architect_version: String,
+    pub entropy_health: EntropyHealth,
+    pub active_buoys: usize,
+    pub last_tick_unix_sec: i64,
+}
+
+#[derive(Deserialize)]
+pub struct ReefQuery {
+    pub water_type: Option<WaterType>,
+    pub ecosystem_kind: Option<EcosystemKind>,
+    pub presence_state: Option<PresenceState>,
+}
+
+#[derive(Deserialize)]
+pub struct FishSnapshotQuery {
+    pub from_ms: Option<i64>,
+    pub to_ms: Option<i64>,
+    pub identity_tier: Option<IdentityTier>,
+}
+
+#[derive(Deserialize)]
+pub struct FishProfileQuery {
+    pub window: Option<FishDietWindow>,
+    pub from_ms: Option<i64>,
+    pub to_ms: Option<i64>,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct ProbeScanRequest {
+    pub lat: f64,
+    pub lon: f64,
+    pub zoom: f64,
+    #[serde(default = "default_radius_m")]
+    pub radius_m: f64,
+    #[serde(default)]
+    pub actor_fish_id: Option<String>,
+    #[serde(default)]
+    pub discovered_places: Vec<ProbedPlaceInput>,
+}
+
+fn default_radius_m() -> f64 {
+    500.0
+}
+
+fn is_valid_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn validate_fish_id(fish_id: &str) -> Result<(), HttpError> {
+    if !is_valid_hex64(fish_id) {
+        return Err(HttpError::new(
+            StatusCode::BAD_REQUEST,
+            "INVALID_FISH_ID",
+            "expected pseudonymized 64-char lowercase hex fish_id",
+        ));
+    }
+    Ok(())
+}
+
+#[utoipa::path(get, path = "/.well-known/criptokey.json", responses((status = 200, body = WellKnownResponse)))]
+pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownResponse> {
+    Json(WellKnownResponse {
+        architect_version: ARCHITECT_VERSION.to_string(),
+        spec_sha256: architect_v1_spec_sha256_hex(),
+        beacon_public_key_hex: state.signer.public_key_hex(),
+        stream_ws: "/v1/stream".into(),
+        openapi: "/v1/openapi.json".into(),
+    })
+}
+
+pub async fn openapi_json() -> Json<utoipa::openapi::OpenApi> {
+    Json(ApiDoc::openapi())
+}
+
+#[utoipa::path(get, path = "/v1/architect/versions", responses((status = 200, body = Vec<ArchitectVersionManifest>)))]
+pub async fn architect_versions(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<ArchitectVersionManifest>>, HttpError> {
+    let list = state
+        .store
+        .lock()
+        .await
+        .list_architect_versions()
+        .map_err(HttpError::db)?;
+    Ok(Json(list))
+}
+
+#[utoipa::path(get, path = "/v1/health", responses((status = 200, body = HealthResponse)))]
+pub async fn health(State(state): State<Arc<AppState>>) -> Json<HealthResponse> {
+    let wave = state.wave.lock().await;
+    let last_tick = *state.last_tick.lock().await;
+    Json(HealthResponse {
+        architect_version: ARCHITECT_VERSION.to_string(),
+        entropy_health: wave.current_health(),
+        active_buoys: wave.buoy_states().len(),
+        last_tick_unix_sec: last_tick,
+    })
+}
+
+#[utoipa::path(get, path = "/v1/buoys", responses((status = 200, body = Vec<BuoyTickState>)))]
+pub async fn buoys(State(state): State<Arc<AppState>>) -> Json<Vec<BuoyTickState>> {
+    Json(state.wave.lock().await.buoy_states())
+}
+
+#[utoipa::path(get, path = "/v1/beacon/latest", responses((status = 200, body = PublicPulse)))]
+pub async fn beacon_latest(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<PublicPulse>, HttpError> {
+    let pulse = state
+        .store
+        .lock()
+        .await
+        .get_latest_pulse()
+        .map_err(HttpError::db)?
+        .ok_or_else(|| {
+            HttpError::new(
+                StatusCode::NOT_FOUND,
+                "NO_PULSE_YET",
+                "no public pulse emitted yet",
+            )
+        })?;
+    Ok(Json(pulse))
+}
+
+#[utoipa::path(get, path = "/v1/beacon/{tick}", responses((status = 200, body = PublicPulse)))]
+pub async fn beacon_by_tick(
+    State(state): State<Arc<AppState>>,
+    Path(tick): Path<i64>,
+) -> Result<Json<PublicPulse>, HttpError> {
+    let (pulse, _) = state
+        .store
+        .lock()
+        .await
+        .get_pulse_and_leaves(tick)
+        .map_err(HttpError::db)?
+        .ok_or_else(|| {
+            HttpError::new(StatusCode::NOT_FOUND, "PULSE_NOT_FOUND", "tick not found")
+        })?;
+    Ok(Json(pulse))
+}
+
+#[utoipa::path(get, path = "/v1/beacon/{tick}/proof/{buoy_id}", responses((status = 200, body = MerkleInclusionProof)))]
+pub async fn beacon_proof(
+    State(state): State<Arc<AppState>>,
+    Path((tick, buoy_id)): Path<(i64, String)>,
+) -> Result<Json<MerkleInclusionProof>, HttpError> {
+    let (_, leaves) = state
+        .store
+        .lock()
+        .await
+        .get_pulse_and_leaves(tick)
+        .map_err(HttpError::db)?
+        .ok_or_else(|| {
+            HttpError::new(StatusCode::NOT_FOUND, "PULSE_NOT_FOUND", "tick not found")
+        })?;
+    let tree = BuoyMerkleTree::from_buoy_states(&leaves);
+    let proof = tree.proof_for_buoy(tick, &buoy_id).ok_or_else(|| {
+        HttpError::new(
+            StatusCode::NOT_FOUND,
+            "BUOY_NOT_IN_TICK",
+            "buoy not in pulse",
+        )
+    })?;
+    Ok(Json(proof))
+}
+
+#[utoipa::path(get, path = "/v1/reefs", responses((status = 200, body = Vec<ReefEcosystem>)))]
+pub async fn list_reefs(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<ReefQuery>,
+) -> Result<Json<Vec<ReefEcosystem>>, HttpError> {
+    let reefs = state
+        .store
+        .lock()
+        .await
+        .list_reefs(q.water_type, q.ecosystem_kind, q.presence_state)
+        .map_err(HttpError::db)?;
+    Ok(Json(reefs))
+}
+
+#[utoipa::path(get, path = "/v1/fish/{fish_id}/snapshots", responses((status = 200, body = Vec<BioSnapshotReceipt>)))]
+pub async fn list_fish_snapshots(
+    State(state): State<Arc<AppState>>,
+    Path(fish_id): Path<String>,
+    Query(q): Query<FishSnapshotQuery>,
+) -> Result<Json<Vec<BioSnapshotReceipt>>, HttpError> {
+    validate_fish_id(&fish_id)?;
+    let snaps = state
+        .store
+        .lock()
+        .await
+        .list_fish_snapshots(&fish_id, q.from_ms, q.to_ms, q.identity_tier)
+        .map_err(HttpError::db)?;
+    Ok(Json(snaps))
+}
+
+#[utoipa::path(post, path = "/v1/probe/scan", request_body = ProbeScanRequest, responses((status = 200, body = ProbeScanResponse)))]
+pub async fn probe_scan(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<ProbeScanRequest>,
+) -> Result<Json<ProbeScanResponse>, HttpError> {
+    let pt = SpatialPointZoom::new(req.lat, req.lon, req.zoom)
+        .map_err(|e| HttpError::new(StatusCode::BAD_REQUEST, "INVALID_COORDINATES", e.to_string()))?;
+    let radius_m = req.radius_m.clamp(10.0, 50_000.0);
+    let ts_ms = now_ms();
+    let ts_ns = now_ns();
+
+    let (probe_identity_state, resolved_fish_id) = match req.actor_fish_id {
+        Some(ref fid) if is_valid_hex64(fid) => {
+            let store = state.store.lock().await;
+            match store.get_fish_profile(fid, FishDietWindow::Day, ts_ms, None, None) {
+                Ok(Some(prof)) => {
+                    let st = match prof.identity_tier {
+                        IdentityTier::KycIdVerified => ProbeIdentityState::FacecheckKycVerified,
+                        IdentityTier::BiometricOnly => ProbeIdentityState::FacecheckBiometric,
+                        IdentityTier::Unverified => ProbeIdentityState::AnonymousDigital,
+                    };
+                    (st, Some(prof.fish_id))
+                }
+                _ => (ProbeIdentityState::AnonymousDigital, None),
+            }
+        }
+        _ => (ProbeIdentityState::AnonymousDigital, None),
+    };
+
+    for p in &req.discovered_places {
+        let _ = SpatialPointZoom::new(p.lat, p.lon, pt.zoom).map_err(|e| {
+            HttpError::new(
+                StatusCode::BAD_REQUEST,
+                "INVALID_COORDINATES",
+                e.to_string(),
+            )
+        })?;
+    }
+
+    let reefs = {
+        let store = state.store.lock().await;
+        for p in &req.discovered_places {
+            let _ = store.upsert_probed_reef(
+                &p.place_id,
+                &p.name,
+                p.lat,
+                p.lon,
+                p.has_website,
+                p.has_app,
+                ts_ms,
+            );
+        }
+        store.list_reefs(None, None, None).map_err(HttpError::db)?
+    };
+    let tick = *state.last_tick.lock().await;
+    let pulse_hash = *state.last_pulse_hash.lock().await;
+
+    let mut out = Vec::new();
+    for r in reefs {
+        let dist_m = criptokey_wave::haversine_km(pt.lat, pt.lon, r.lat, r.lon) * 1000.0;
+        if dist_m > radius_m {
+            continue;
+        }
+        let qk = criptokey_wave::encode_quadkey(r.lat, r.lon, pt.zoom);
+        let (digest, frag, sig_hex) = state.signer.sign_place_probe(
+            &r.reef_id,
+            &r.name,
+            qk,
+            r.presence_state,
+            tick,
+            &pulse_hash,
+        );
+        let _ = state
+            .ingest_tx
+            .try_send(criptokey_ingestors::IngestMessage::Tide(TideEvent {
+                source_kind: TideSourceKind::PlayerProbe,
+                source_id: r.reef_id.clone(),
+                lat: Some(r.lat),
+                lon: Some(r.lon),
+                fetched_at_ns: ts_ns,
+                fragment: frag.clone(),
+            }));
+        out.push(SignedPlaceBeacon {
+            place_id: r.reef_id,
+            name: r.name,
+            lat: r.lat,
+            lon: r.lon,
+            distance_m: dist_m,
+            quadkey: qk,
+            presence_state: r.presence_state,
+            niche_alert: r.presence_state == PresenceState::PhysicalOnly,
+            architect_version: ARCHITECT_VERSION.to_string(),
+            tick_unix_sec: tick,
+            place_hash_hex: hex::encode(digest),
+            fragment: frag,
+            signature_hex: sig_hex,
+        });
+    }
+    out.sort_by(|a, b| a.distance_m.total_cmp(&b.distance_m));
+    Ok(Json(ProbeScanResponse {
+        probe_identity_state,
+        resolved_fish_id,
+        places: out,
+    }))
+}
+
+#[utoipa::path(get, path = "/v1/fish/{fish_id}/profile", responses((status = 200, body = FishProfile)))]
+pub async fn get_fish_profile(
+    State(state): State<Arc<AppState>>,
+    Path(fish_id): Path<String>,
+    Query(q): Query<FishProfileQuery>,
+) -> Result<Json<FishProfile>, HttpError> {
+    validate_fish_id(&fish_id)?;
+    let window = q.window.unwrap_or(FishDietWindow::Day);
+    let last_tick_ms = (*state.last_tick.lock().await).saturating_mul(1000);
+    let effective_now_ms = now_ms().max(last_tick_ms);
+    let profile = state
+        .store
+        .lock()
+        .await
+        .get_fish_profile(&fish_id, window, effective_now_ms, q.from_ms, q.to_ms)
+        .map_err(HttpError::db)?
+        .ok_or_else(|| {
+            HttpError::new(StatusCode::NOT_FOUND, "FISH_NOT_FOUND", "fish_id not found")
+        })?;
+    Ok(Json(profile))
+}

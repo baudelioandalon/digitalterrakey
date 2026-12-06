@@ -1,6 +1,9 @@
+pub mod routes;
 pub mod state;
 pub mod storage;
 pub mod ticker;
+
+pub use routes::build_router;
 
 #[cfg(test)]
 mod part1_tests {

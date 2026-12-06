@@ -1,8 +1,14 @@
 pub mod buoys;
 pub mod circuit;
+pub mod facecheck;
+pub mod maritime;
+pub mod tide;
 
 pub use buoys::*;
 pub use circuit::*;
+pub use facecheck::*;
+pub use maritime::*;
+pub use tide::*;
 
 use criptokey_domain::{
     BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, KrakenAlert,
@@ -142,5 +148,138 @@ mod part1_tests {
         assert!(fetch_coops_tide(&client, &format!("{}/err", server.uri()), "B2").await.is_err());
         assert!(fetch_open_meteo(&client, &format!("{}/err", server.uri()), "B3").await.is_err());
         assert!(fetch_usgs_seismic(&client, &format!("{}/err", server.uri()), "B4").await.is_err());
+    }
+}
+
+#[cfg(test)]
+mod part2_tests {
+    use super::*;
+    use hmac::{Hmac, Mac};
+    use sha2::Sha256;
+    use std::collections::HashMap;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    fn sign_fc(secret: &str, ts: i64, body: &[u8]) -> String {
+        let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+        mac.update(ts.to_string().as_bytes());
+        mac.update(b".");
+        mac.update(body);
+        hex::encode(mac.finalize().into_bytes())
+    }
+
+    #[test]
+    fn facecheck_verifier_accepts_valid_and_rejects_bad_hmac_replay_and_pii() {
+        let mut secrets = HashMap::new();
+        secrets.insert("fc-prod-1".to_string(), "super-secret-hmac-key".to_string());
+        let mut verifier = FaceCheckVerifier::new(secrets);
+
+        let body = br#"{"fish_id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","event_kind":"heartbeat","identity_tier":"kyc_id_verified","event_hash":"evt-hash-999","coarse_region":{"lat":20.66,"lon":-103.35,"precision_km":25.0},"occurred_at_ms":1700000000000}"#;
+        let now = 1_700_000_010_i64;
+        let sig = sign_fc("super-secret-hmac-key", now, body);
+
+        let bio = verifier.verify_and_extract("fc-prod-1", now, &sig, body, now).unwrap();
+        assert_eq!(bio.fragment.as_str().len(), 2);
+        assert_eq!(bio.identity_tier, criptokey_domain::IdentityTier::KycIdVerified);
+
+        // Replay same event_hash -> ReplayDetected
+        assert_eq!(
+            verifier.verify_and_extract("fc-prod-1", now, &sig, body, now).unwrap_err(),
+            FaceCheckRejectReason::ReplayDetected
+        );
+
+        // Expired timestamp (>60s) -> ReplayDetected
+        let old_ts = now - 120;
+        let old_sig = sign_fc("super-secret-hmac-key", old_ts, body);
+        assert_eq!(
+            verifier.verify_and_extract("fc-prod-1", old_ts, &old_sig, body, now).unwrap_err(),
+            FaceCheckRejectReason::ReplayDetected
+        );
+
+        // Invalid signature -> InvalidSignature
+        assert_eq!(
+            verifier.verify_and_extract("fc-prod-1", now, &"00".repeat(32), body, now).unwrap_err(),
+            FaceCheckRejectReason::InvalidSignature
+        );
+
+        // PII extra field -> PrivacyViolation
+        let pii_body = br#"{"fish_id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","event_kind":"birth","event_hash":"evt-pii","occurred_at_ms":1700000000000,"full_name":"Alice"}"#;
+        let pii_sig = sign_fc("super-secret-hmac-key", now, pii_body);
+        assert_eq!(
+            verifier.verify_and_extract("fc-prod-1", now, &pii_sig, pii_body, now).unwrap_err(),
+            FaceCheckRejectReason::PrivacyViolation
+        );
+    }
+
+    #[tokio::test]
+    async fn tide_parsers_extract_two_char_fragments_from_gdelt_wikimedia_and_rss() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET")).and(path("/gdelt"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(
+                r#"{"articles":[{"url":"https://example.org/a","title":"Ocean currents shift"},{"url":"https://example.org/b","title":"Solar flare detected"}]}"#
+            ))
+            .mount(&server).await;
+
+        let client = reqwest::Client::new();
+        let gdelt = fetch_gdelt_tide(&client, &format!("{}/gdelt", server.uri())).await.unwrap();
+        assert_eq!(gdelt.len(), 2);
+
+        let sse = "event: message\ndata: {\"id\":1,\"title\":\"Main_Page\"}\n\ndata: {\"id\":2,\"title\":\"Ocean\"}\n\n";
+        let wiki = parse_wikimedia_sse_chunk(sse);
+        assert_eq!(wiki.len(), 2);
+
+        let rss = "<rss><channel><item><title>Storm alert</title><link>https://news.test/1</link></item></channel></rss>";
+        let rss_events = parse_rss_items("rss-global", rss);
+        assert_eq!(rss_events.len(), 1);
+
+        Mock::given(method("GET")).and(path("/ais"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(
+                r#"{"features":[{"mmsi":230123456,"geometry":{"coordinates":[24.94,60.16]},"properties":{"sog":12.4,"cog":180.0,"timestampExternal":1700000000000}}]}"#
+            ))
+            .mount(&server).await;
+        let lhs = seed_default_lighthouses();
+        let drops = fetch_digitraffic_ais(&client, &format!("{}/ais", server.uri()), &lhs).await.unwrap();
+        assert_eq!(drops.len(), 1);
+        assert_eq!(drops[0].port_unlocode, "FIHEL");
+    }
+
+    #[tokio::test]
+    async fn ping_current_probe_reports_up_and_down_states_with_two_char_fragment() {
+        let server = MockServer::start().await;
+        Mock::given(method("HEAD")).and(path("/up"))
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&server).await;
+        Mock::given(method("HEAD")).and(path("/down"))
+            .respond_with(ResponseTemplate::new(503))
+            .mount(&server).await;
+
+        let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(5)).build().unwrap();
+        let up = probe_http_ping_current(
+            &client,
+            "PING-TEST-UP",
+            "TestOrg",
+            &format!("{}/up", server.uri()),
+            20.66,
+            -103.35,
+        ).await;
+        assert!(up.is_up);
+        assert!(up.rtt_ms >= 0.0);
+        assert!((0.1..=10.0).contains(&up.tide_height_index));
+        assert!((0.5..=40.0).contains(&up.current_knots));
+        assert_eq!(up.fragment.as_str().len(), 2);
+
+        let down = probe_http_ping_current(
+            &client,
+            "PING-TEST-DOWN",
+            "TestOrg",
+            &format!("{}/down", server.uri()),
+            20.66,
+            -103.35,
+        ).await;
+        assert!(!down.is_up);
+        assert!(down.rtt_ms >= 0.0);
+        assert!((0.1..=10.0).contains(&down.tide_height_index));
+        assert!((0.5..=40.0).contains(&down.current_knots));
+        assert_eq!(down.fragment.as_str().len(), 2);
     }
 }

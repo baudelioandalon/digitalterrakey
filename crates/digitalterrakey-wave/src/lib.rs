@@ -265,4 +265,126 @@ mod tests {
         let tick_still_degraded = engine.advance_tick(1_700_002_066, [0u8; 32]);
         assert_eq!(tick_still_degraded.health_status, EntropyHealth::Degraded);
     }
+
+    #[test]
+    fn dynamic_buoy_registration_accepts_new_buoys_enforces_cap_and_monotonic_time() {
+        let mut engine = WaveEngine::new(vec![]);
+        let origin = BuoyOrigin {
+            buoy_id: "NDBC-46059".into(),
+            name: "Pacific 46059".into(),
+            source_kind: BuoySourceKind::NoaaNdbc,
+            lat: 38.05,
+            lon: -129.97,
+        };
+        let t1 = BuoyTelemetry {
+            buoy_id: "NDBC-46059".into(),
+            observed_at_ms: 10_000,
+            wave_height_m: Some(2.1),
+            dominant_period_s: Some(11.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1014.0),
+            wind_speed_mps: Some(6.0),
+            temperature_c: Some(15.2),
+            raw_payload_bytes: b"sample-1".to_vec(),
+        };
+        assert!(engine.register_or_update_buoy(origin.clone(), t1));
+        assert_eq!(engine.buoy_states().len(), 1);
+
+        // Out-of-order stale telemetry must be rejected
+        let stale = BuoyTelemetry {
+            buoy_id: "NDBC-46059".into(),
+            observed_at_ms: 9_000,
+            wave_height_m: Some(1.0),
+            dominant_period_s: None,
+            tide_level_m: None,
+            pressure_hpa: None,
+            wind_speed_mps: None,
+            temperature_c: None,
+            raw_payload_bytes: b"stale".to_vec(),
+        };
+        assert!(!engine.register_or_update_buoy(origin, stale));
+        assert_eq!(engine.buoy_states()[0].last_observed_at_ms, 10_000);
+    }
+
+    #[test]
+    fn dynamic_buoy_registration_enforces_max_dynamic_buoys_cap() {
+        assert_eq!(MAX_DYNAMIC_BUOYS, 2048);
+        let mut engine = WaveEngine::new(vec![]);
+
+        for i in 0..MAX_DYNAMIC_BUOYS {
+            let id = format!("BUOY-{i:04}");
+            let origin = BuoyOrigin {
+                buoy_id: id.clone(),
+                name: format!("Buoy {i}"),
+                source_kind: BuoySourceKind::NoaaNdbc,
+                lat: 10.0 + (i as f64) * 0.001,
+                lon: -100.0,
+            };
+            let telemetry = BuoyTelemetry {
+                buoy_id: id,
+                observed_at_ms: 10_000,
+                wave_height_m: Some(1.5),
+                dominant_period_s: Some(9.0),
+                tide_level_m: None,
+                pressure_hpa: Some(1013.0),
+                wind_speed_mps: Some(4.0),
+                temperature_c: Some(20.0),
+                raw_payload_bytes: format!("payload-{i}").into_bytes(),
+            };
+            assert!(
+                engine.register_or_update_buoy(origin, telemetry),
+                "buoy {i} below cap should be accepted"
+            );
+        }
+        assert_eq!(engine.buoy_states().len(), MAX_DYNAMIC_BUOYS);
+
+        // 2,049th distinct buoy must be rejected
+        let overflow_origin = BuoyOrigin {
+            buoy_id: "BUOY-OVERFLOW".into(),
+            name: "Overflow Buoy".into(),
+            source_kind: BuoySourceKind::OpenMeteo,
+            lat: 25.0,
+            lon: -80.0,
+        };
+        let overflow_telemetry = BuoyTelemetry {
+            buoy_id: "BUOY-OVERFLOW".into(),
+            observed_at_ms: 20_000,
+            wave_height_m: Some(2.0),
+            dominant_period_s: Some(10.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1012.0),
+            wind_speed_mps: Some(5.0),
+            temperature_c: Some(22.0),
+            raw_payload_bytes: b"overflow".to_vec(),
+        };
+        assert!(!engine.register_or_update_buoy(overflow_origin, overflow_telemetry));
+        assert_eq!(engine.buoy_states().len(), MAX_DYNAMIC_BUOYS);
+
+        // Updating an already-registered buoy at capacity must still succeed
+        let existing_origin = BuoyOrigin {
+            buoy_id: "BUOY-0000".into(),
+            name: "Buoy 0".into(),
+            source_kind: BuoySourceKind::NoaaNdbc,
+            lat: 10.0,
+            lon: -100.0,
+        };
+        let existing_update = BuoyTelemetry {
+            buoy_id: "BUOY-0000".into(),
+            observed_at_ms: 25_000,
+            wave_height_m: Some(3.0),
+            dominant_period_s: Some(12.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1010.0),
+            wind_speed_mps: Some(8.0),
+            temperature_c: Some(21.0),
+            raw_payload_bytes: b"updated-0".to_vec(),
+        };
+        assert!(engine.register_or_update_buoy(existing_origin, existing_update));
+        let updated = engine
+            .buoy_states()
+            .into_iter()
+            .find(|b| b.buoy_id == "BUOY-0000")
+            .unwrap();
+        assert_eq!(updated.last_observed_at_ms, 25_000);
+    }
 }

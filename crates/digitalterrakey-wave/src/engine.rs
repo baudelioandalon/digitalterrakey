@@ -17,6 +17,22 @@ const RING_WINDOW_SEC: i64 = 60;
 const RING_MAX_ITEMS: usize = 4096;
 const BUOY_FRESH_MS: i64 = 30 * 60 * 1000;
 const HALT_TIMEOUT_SEC: i64 = 120;
+pub const MAX_DYNAMIC_BUOYS: usize = 2048;
+
+fn initial_buoy_state(origin: BuoyOrigin) -> BuoyTickState {
+    let init_root = compute_buoy_root(&origin.buoy_id, 0, origin.name.as_bytes());
+    let frag = extract_two_char_from_digest(&init_root);
+    BuoyTickState {
+        buoy_id: origin.buoy_id,
+        name: origin.name,
+        source_kind: origin.source_kind,
+        lat: origin.lat,
+        lon: origin.lon,
+        root_hex: hex::encode(init_root),
+        current_fragment: frag,
+        last_observed_at_ms: 0,
+    }
+}
 
 #[derive(Debug, Clone)]
 struct TimedFragment {
@@ -59,21 +75,7 @@ impl WaveEngine {
     pub fn new(origins: Vec<BuoyOrigin>) -> Self {
         let mut buoys = BTreeMap::new();
         for o in origins {
-            let init_root = compute_buoy_root(&o.buoy_id, 0, o.name.as_bytes());
-            let frag = extract_two_char_from_digest(&init_root);
-            buoys.insert(
-                o.buoy_id.clone(),
-                BuoyTickState {
-                    buoy_id: o.buoy_id,
-                    name: o.name,
-                    source_kind: o.source_kind,
-                    lat: o.lat,
-                    lon: o.lon,
-                    root_hex: hex::encode(init_root),
-                    current_fragment: frag,
-                    last_observed_at_ms: 0,
-                },
-            );
+            buoys.insert(o.buoy_id.clone(), initial_buoy_state(o));
         }
         Self {
             buoys,
@@ -115,6 +117,26 @@ impl WaveEngine {
             self.last_any_input_tick
                 .map_or(input_tick, |prev| prev.max(input_tick)),
         );
+    }
+
+    pub fn register_or_update_buoy(&mut self, origin: BuoyOrigin, telemetry: BuoyTelemetry) -> bool {
+        if !self.buoys.contains_key(&origin.buoy_id) {
+            if self.buoys.len() >= MAX_DYNAMIC_BUOYS {
+                return false;
+            }
+            self.buoys
+                .insert(origin.buoy_id.clone(), initial_buoy_state(origin));
+        }
+        let prev_obs = self
+            .buoys
+            .get(&telemetry.buoy_id)
+            .map(|b| b.last_observed_at_ms)
+            .unwrap_or(0);
+        if telemetry.observed_at_ms < prev_obs {
+            return false;
+        }
+        self.upsert_buoy_telemetry(telemetry);
+        true
     }
 
     pub fn push_tide_event(&mut self, event: TideEvent) {

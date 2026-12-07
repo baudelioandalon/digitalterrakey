@@ -1,5 +1,6 @@
 use crate::{
-    BioPulseTickEvent, BuoyTickState, EntropyHealth, KrakenAlert, LighthouseDropEvent, WaveFront,
+    BasinTickState, BioPulseTickEvent, BuoyTickState, EntropyHealth, KrakenAlert,
+    LighthouseDropEvent, WaveFront,
 };
 use serde::{Deserialize, Serialize};
 
@@ -47,4 +48,8 @@ pub struct StreamTickMessage {
     pub bio_events: Vec<BioPulseTickEvent>,
     pub maritime_events: Vec<LighthouseDropEvent>,
     pub kraken_alerts: Vec<KrakenAlert>,
+    #[serde(default)]
+    pub basins: Vec<BasinTickState>,
+    #[serde(default)]
+    pub basins_merkle_root: String,
 }

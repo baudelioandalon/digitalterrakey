@@ -11,6 +11,7 @@ digitalterrakey-domain = { path = "../digitalterrakey-domain" }
 digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
 digitalterrakey-wave = { path = "../digitalterrakey-wave" }
 digitalterrakey-ingestors = { path = "../digitalterrakey-ingestors" }
+digitalterrakey-mcp = { path = "../digitalterrakey-mcp" }
 tokio.workspace = true
 tokio-tungstenite.workspace = true
 futures-util.workspace = true

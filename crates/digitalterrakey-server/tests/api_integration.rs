@@ -497,6 +497,7 @@ async fn openapi_spec_exposes_all_documented_paths() {
         ("/v1/architect/versions", "get"),
         ("/v1/openapi.json", "get"),
         ("/v1/health", "get"),
+        ("/v1/health/metrics", "get"),
         ("/v1/buoys", "get"),
         ("/v1/genesis", "get"),
         ("/v1/catalog/v1", "get"),
@@ -2373,6 +2374,8 @@ async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_ta
         bio_events: vec![],
         maritime_events: vec![],
         kraken_alerts: vec![],
+        basins: vec![],
+        basins_merkle_root: String::new(),
     });
 
     // Emit legitimate tick 4 afterwards -> Relay must still chain smoothly from tick 3!
@@ -2549,6 +2552,62 @@ async fn relay_mode_enforces_503_before_sync_and_403_read_only_on_mutations() {
         assert_eq!(json["error_code"], "RELAY_READ_ONLY");
         assert_eq!(json["message"], "relay nodes are read-only verifying mirrors");
     }
+
+    // 4. POST /mcp allows discovery & read-only RPCs (gated by -32053 pre-sync) while blocking mutations (-32003)
+    let mcp_init = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(mcp_init.status(), StatusCode::OK);
+    assert_eq!(
+        body_json(mcp_init).await["result"]["protocolVersion"],
+        "2025-03-26"
+    );
+
+    let mcp_unsynced_read = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"dtk_get_earth_key_pulse","arguments":{}}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(mcp_unsynced_read.status(), StatusCode::OK);
+    assert_eq!(body_json(mcp_unsynced_read).await["error"]["code"], -32053);
+
+    let mcp_write_blocked = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"dtk_push_pulse","arguments":{"basin_id":"river:public-global","payload":"blocked"}}}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(mcp_write_blocked.status(), StatusCode::OK);
+    assert_eq!(body_json(mcp_write_blocked).await["error"]["code"], -32003);
+
+    // 5. GET /mcp SSE fails closed with 503 RELAY_NOT_SYNCED before initial upstream sync
+    let mcp_sse_unsynced = app
+        .oneshot(Request::get("/mcp").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(mcp_sse_unsynced.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[tokio::test]
@@ -2614,4 +2673,559 @@ async fn get_catalog_v1_serves_cached_manifest_from_ram_without_locking_sqlite_o
     let m3: SignedCatalogManifest = serde_json::from_value(body_json(r3).await).unwrap();
     assert_eq!(m3, refreshed);
     verify_signed_catalog(&m3, &pub_key_hex).unwrap();
+}
+
+#[tokio::test]
+async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_lifecycle() {
+    use axum::extract::ConnectInfo;
+    use digitalterrakey_crypto::{verify_bio_receipt, verify_stateless_token, BasinMerkleTree};
+    use digitalterrakey_server::mmdb::build_test_city_mmdb;
+    use digitalterrakey_server::routes::public::HealthMetricsResponse;
+    use digitalterrakey_server::ticker::process_priority_item;
+    use std::net::SocketAddr;
+
+    let mut cfg = AppConfig::in_memory_for_test();
+    cfg.trusted_proxies = vec!["10.0.0.1".parse().unwrap()];
+    let tmp_mmdb = std::env::temp_dir().join(format!("dtk-test-mcp-{}.mmdb", uuid::Uuid::new_v4()));
+    let mmdb_bytes = build_test_city_mmdb(&[(
+        "203.0.113.0/24",
+        "Guadalajara",
+        "MX",
+        20.6667,
+        -103.3333,
+    )]);
+    std::fs::write(&tmp_mmdb, &mmdb_bytes).unwrap();
+    cfg.mmdb_path = Some(tmp_mmdb.to_string_lossy().into_owned());
+
+    let state = AppState::new(cfg).unwrap();
+    let _ = std::fs::remove_file(&tmp_mmdb);
+    let _ = run_single_tick(&state, 1_796_600_000).await;
+    let app = build_router(state.clone());
+
+    // 1. POST /mcp > 64 KiB returns HTTP 413 Payload Too Large
+    let oversized_payload = "x".repeat(65 * 1024);
+    let oversized_body = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "dtk_push_pulse",
+            "arguments": { "basin_id": "river:public-global", "payload": oversized_payload }
+        }
+    })
+    .to_string();
+    assert!(oversized_body.len() > 64 * 1024);
+    let oversized_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(oversized_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(oversized_resp.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+    // 2. Public pulse to river:public-global attaches coarse MMDB geo, rate-limits after 10, and collapses to 1 leaf
+    let proxy_addr: SocketAddr = "10.0.0.1:44321".parse().unwrap();
+    for i in 0..10_u32 {
+        let mut req = Request::post("/mcp")
+            .header("content-type", "application/json")
+            .header("x-forwarded-for", "203.0.113.42, 10.0.0.1")
+            .body(Body::from(
+                serde_json::json!({
+                    "jsonrpc": "2.0",
+                    "id": 100 + i,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "dtk_push_pulse",
+                        "arguments": {
+                            "basin_id": "river:public-global",
+                            "payload": format!("public-entropy-{i}"),
+                            "occurred_at_ms": 1_796_600_001_000_i64 + i64::from(i)
+                        }
+                    }
+                })
+                .to_string(),
+            ))
+            .unwrap();
+        req.extensions_mut().insert(ConnectInfo(proxy_addr));
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let body = body_json(resp).await;
+        let sc = &body["result"]["structuredContent"];
+        assert_eq!(sc["accepted"], true);
+        assert_eq!(sc["queue_lane"], "public_mcp");
+        assert_eq!(sc["coarse_geo"]["approx_city"], "Guadalajara");
+        assert_eq!(sc["coarse_geo"]["approx_country"], "MX");
+        assert!((sc["coarse_geo"]["approx_lat"].as_f64().unwrap() - 20.7).abs() < 1e-6);
+        assert!((sc["coarse_geo"]["approx_lon"].as_f64().unwrap() - (-103.3)).abs() < 1e-6);
+    }
+
+    // 11th burst request from same IP window is rate-limited (-32029)
+    let mut limited_req = Request::post("/mcp")
+        .header("content-type", "application/json")
+        .header("x-forwarded-for", "203.0.113.42, 10.0.0.1")
+        .body(Body::from(
+            serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 111,
+                "method": "tools/call",
+                "params": {
+                    "name": "dtk_push_pulse",
+                    "arguments": { "basin_id": "river:public-global", "payload": "burst-11" }
+                }
+            })
+            .to_string(),
+        ))
+        .unwrap();
+    limited_req.extensions_mut().insert(ConnectInfo(proxy_addr));
+    let limited_resp = app.clone().oneshot(limited_req).await.unwrap();
+    assert_eq!(limited_resp.status(), StatusCode::OK);
+    assert_eq!(body_json(limited_resp).await["error"]["code"], -32029);
+
+    // Drain public_mcp_rx and verify 10 pushes collapse into 1 leaf in basins_merkle_root
+    if let Some(mut pub_rx) = state.public_mcp_rx.lock().await.take() {
+        while let Ok(item) = pub_rx.try_recv() {
+            process_priority_item(&state, item).await;
+        }
+    }
+    let _ = run_single_tick(&state, 1_796_600_001).await;
+    let snap_after_pub: StreamDeltaEnvelope = serde_json::from_value(
+        body_json(
+            app.clone()
+                .oneshot(Request::get("/v1/stream/snapshot").body(Body::empty()).unwrap())
+                .await
+                .unwrap(),
+        )
+        .await,
+    )
+    .unwrap();
+    assert_eq!(snap_after_pub.delta.active_basins_count, 1);
+    assert_eq!(snap_after_pub.delta.active_basins.len(), 1);
+    assert_eq!(
+        snap_after_pub.delta.active_basins[0].basin_id,
+        "river:public-global"
+    );
+    let expected_root = hex::encode(
+        BasinMerkleTree::from_basin_states(&snap_after_pub.delta.active_basins).root(),
+    );
+    assert_eq!(snap_after_pub.delta.basins_merkle_root, expected_root);
+
+    // 3. dtk_register_basin requires auth, issues dtk_stream_*, updates /v1/catalog/v1, routes to verified_tx, and supports revocation
+    let unauth_reg = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 200,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "dtk_register_basin",
+                            "arguments": {
+                                "basin_id": "lake:chapala-mcp",
+                                "display_name": "Lake Chapala MCP",
+                                "kind": "lake",
+                                "expected_hz": 2.0
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(body_json(unauth_reg).await["error"]["code"], -32001);
+
+    let reg_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .header("x-api-key", "test-api-key")
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 201,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "dtk_register_basin",
+                            "arguments": {
+                                "basin_id": "lake:chapala-mcp",
+                                "display_name": "Lake Chapala MCP",
+                                "kind": "lake",
+                                "expected_hz": 2.0,
+                                "approx_country": "MX",
+                                "approx_lat": 20.3,
+                                "approx_lon": -103.0
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(reg_resp.status(), StatusCode::OK);
+    let reg_json = body_json(reg_resp).await;
+    let reg_result: BasinRegistrationResult =
+        serde_json::from_value(reg_json["result"]["structuredContent"].clone()).unwrap();
+    assert!(reg_result.stream_token.starts_with(DTK_STREAM_TOKEN_PREFIX));
+    let (tok_prefix, tok_claims) = verify_stateless_token(
+        &reg_result.stream_token,
+        &state.signer.public_key_hex(),
+        1_796_600_002,
+    )
+    .unwrap();
+    assert_eq!(tok_prefix, DTK_STREAM_TOKEN_PREFIX);
+    assert_eq!(tok_claims.basin_id.as_deref(), Some("lake:chapala-mcp"));
+
+    let cat_resp = app
+        .clone()
+        .oneshot(Request::get("/v1/catalog/v1").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let catalog: SignedCatalogManifest = serde_json::from_value(body_json(cat_resp).await).unwrap();
+    assert!(catalog
+        .payload
+        .basins
+        .iter()
+        .any(|b| b.basin_id == "lake:chapala-mcp"));
+
+    let auth_push = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {}", reg_result.stream_token))
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 202,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "dtk_push_pulse",
+                            "arguments": {
+                                "basin_id": "lake:chapala-mcp",
+                                "payload": "lake-sample-1",
+                                "occurred_at_ms": 1_796_600_002_000_i64
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        body_json(auth_push).await["result"]["structuredContent"]["queue_lane"],
+        "verified"
+    );
+
+    assert!(state.revoke_access_key(&reg_result.key_id).await.unwrap());
+    let revoked_push = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {}", reg_result.stream_token))
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 203,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "dtk_push_pulse",
+                            "arguments": {
+                                "basin_id": "lake:chapala-mcp",
+                                "payload": "lake-sample-revoked"
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(body_json(revoked_push).await["error"]["code"], -32001);
+
+    // 4. dtk_push_facecheck_pulse accepts birth + pulse_end, returns Ed25519-signed receipt, updates ACTIVE -> FLATLINE
+    let now_fc = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let fish_id = "e".repeat(64);
+
+    let birth_args = serde_json::json!({
+        "fish_id": fish_id,
+        "event_kind": "birth",
+        "identity_tier": "kyc_id_verified",
+        "is_master": false,
+        "event_hash": "mcp-fc-birth-1",
+        "coarse_region": { "lat": 20.66, "lon": -103.35, "precision_km": 15.0 },
+        "occurred_at_ms": now_fc * 1000
+    });
+    let birth_sig = sign_facecheck("test-fc-secret", now_fc, &serde_json::to_string(&birth_args).unwrap());
+    let birth_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", birth_sig)
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 300,
+                        "method": "tools/call",
+                        "params": { "name": "dtk_push_facecheck_pulse", "arguments": birth_args }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(birth_resp.status(), StatusCode::OK);
+    let birth_receipt: SignedBioSnapshotReceipt = serde_json::from_value(
+        body_json(birth_resp).await["result"]["structuredContent"].clone(),
+    )
+    .unwrap();
+    verify_bio_receipt(&birth_receipt, &state.signer.public_key_hex()).unwrap();
+    assert_eq!(birth_receipt.receipt.event_kind, FaceCheckEventKind::Birth);
+
+    let mut verified_rx = state.verified_rx.lock().await.take().unwrap();
+    while let Ok(item) = verified_rx.try_recv() {
+        process_priority_item(&state, item).await;
+    }
+    let _ = run_single_tick(&state, 1_796_600_002).await;
+
+    let school_active_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 301,
+                        "method": "resources/read",
+                        "params": { "uri": "dtk://school/active" }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let school_active_text = body_json(school_active_resp).await["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let school_active_val: Value = serde_json::from_str(&school_active_text).unwrap();
+    assert_eq!(school_active_val["active_school_delta"][0]["pulse_state"], "active");
+    assert_eq!(school_active_val["active_school_delta"][0]["ecg_amplitude"], 1.0);
+
+    let end_args = serde_json::json!({
+        "fish_id": fish_id,
+        "event_kind": "pulse_end",
+        "identity_tier": "kyc_id_verified",
+        "event_hash": "mcp-fc-end-1",
+        "occurred_at_ms": (now_fc + 1) * 1000
+    });
+    let end_sig = sign_facecheck("test-fc-secret", now_fc, &serde_json::to_string(&end_args).unwrap());
+    let end_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .header("x-facecheck-key-id", "fc-test")
+                .header("x-facecheck-timestamp", now_fc.to_string())
+                .header("x-facecheck-signature", end_sig)
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 302,
+                        "method": "tools/call",
+                        "params": { "name": "dtk_push_facecheck_pulse", "arguments": end_args }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(end_resp.status(), StatusCode::OK);
+    let end_receipt: SignedBioSnapshotReceipt = serde_json::from_value(
+        body_json(end_resp).await["result"]["structuredContent"].clone(),
+    )
+    .unwrap();
+    verify_bio_receipt(&end_receipt, &state.signer.public_key_hex()).unwrap();
+    assert_eq!(end_receipt.receipt.event_kind, FaceCheckEventKind::PulseEnd);
+
+    while let Ok(item) = verified_rx.try_recv() {
+        process_priority_item(&state, item).await;
+    }
+    let _ = run_single_tick(&state, 1_796_600_003).await;
+
+    let school_flat_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 303,
+                        "method": "resources/read",
+                        "params": { "uri": "dtk://school/active" }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let school_flat_text = body_json(school_flat_resp).await["result"]["contents"][0]["text"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let school_flat_val: Value = serde_json::from_str(&school_flat_text).unwrap();
+    assert_eq!(school_flat_val["active_school_delta"][0]["pulse_state"], "flatline");
+    assert_eq!(school_flat_val["active_school_delta"][0]["ecg_amplitude"], 0.0);
+
+    let snap_flat: StreamDeltaEnvelope = serde_json::from_value(
+        body_json(
+            app.clone()
+                .oneshot(Request::get("/v1/stream/snapshot").body(Body::empty()).unwrap())
+                .await
+                .unwrap(),
+        )
+        .await,
+    )
+    .unwrap();
+    assert_eq!(
+        snap_flat.delta.active_school_delta[0].pulse_state,
+        FishPulseState::Flatline
+    );
+    assert_eq!(snap_flat.delta.active_school_delta[0].ecg_amplitude, 0.0);
+
+    // 5. GET /v1/health/metrics reports live drops, depths, and node mode
+    let metrics_resp = app
+        .oneshot(Request::get("/v1/health/metrics").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(metrics_resp.status(), StatusCode::OK);
+    let metrics: HealthMetricsResponse =
+        serde_json::from_value(body_json(metrics_resp).await).unwrap();
+    assert_eq!(metrics.existence_seq, 3);
+    assert_eq!(metrics.rate_limited_drops, 1);
+    assert_eq!(metrics.node_mode, "primary");
+    assert_eq!(metrics.active_basins, 2);
+}
+
+#[tokio::test]
+async fn health_metrics_and_explicit_cors_enforce_policy() {
+    // Default policy allows https://digitalterrakey.com and rejects unknown origin
+    let default_state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let default_app = build_router(default_state);
+
+    let allowed = default_app
+        .clone()
+        .oneshot(
+            Request::get("/v1/health/metrics")
+                .header("origin", "https://digitalterrakey.com")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(allowed.status(), StatusCode::OK);
+    assert_eq!(
+        allowed
+            .headers()
+            .get("access-control-allow-origin")
+            .and_then(|v| v.to_str().ok()),
+        Some("https://digitalterrakey.com")
+    );
+
+    let blocked = default_app
+        .oneshot(
+            Request::get("/v1/health/metrics")
+                .header("origin", "https://evil.example")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), StatusCode::OK);
+    assert!(
+        blocked.headers().get("access-control-allow-origin").is_none(),
+        "unknown origin must not receive access-control-allow-origin under default policy"
+    );
+
+    // Wildcard "*" permits any origin
+    let mut wild_cfg = AppConfig::in_memory_for_test();
+    wild_cfg.cors_origins = vec!["*".into()];
+    let wild_app = build_router(AppState::new(wild_cfg).unwrap());
+    let wild_resp = wild_app
+        .oneshot(
+            Request::get("/v1/health/metrics")
+                .header("origin", "https://custom-app.example")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        wild_resp
+            .headers()
+            .get("access-control-allow-origin")
+            .and_then(|v| v.to_str().ok()),
+        Some("*")
+    );
+
+    // Explicit configured origin list allows only configured origin
+    let mut custom_cfg = AppConfig::in_memory_for_test();
+    custom_cfg.cors_origins = vec!["https://app.example.org".into()];
+    let custom_app = build_router(AppState::new(custom_cfg).unwrap());
+    let custom_ok = custom_app
+        .clone()
+        .oneshot(
+            Request::get("/v1/health/metrics")
+                .header("origin", "https://app.example.org")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        custom_ok
+            .headers()
+            .get("access-control-allow-origin")
+            .and_then(|v| v.to_str().ok()),
+        Some("https://app.example.org")
+    );
+    let custom_denied = custom_app
+        .oneshot(
+            Request::get("/v1/health/metrics")
+                .header("origin", "https://digitalterrakey.com")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert!(custom_denied
+        .headers()
+        .get("access-control-allow-origin")
+        .is_none());
 }

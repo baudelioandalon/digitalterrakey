@@ -58,13 +58,22 @@ pub fn verify_and_ingest_relay_tick(
         }
     }
 
-    let empty_basins_merkle_hex = hex::encode(BasinMerkleTree::from_basin_states(&[]).root());
+    let computed_basins_root = hex::encode(BasinMerkleTree::from_basin_states(&msg.basins).root());
+    if (!msg.basins.is_empty() || !msg.basins_merkle_root.is_empty())
+        && computed_basins_root != msg.basins_merkle_root
+    {
+        return Err(format!(
+            "basins merkle root mismatch at tick {}: frame={}, computed={}",
+            msg.pulse.tick_unix_sec, msg.basins_merkle_root, computed_basins_root
+        ));
+    }
+
     Ok(ring.record_tick_with_basins(
         msg.pulse,
         msg.buoys,
         msg.bio_events,
-        Vec::new(),
-        empty_basins_merkle_hex,
+        msg.basins,
+        computed_basins_root,
     ))
 }
 
@@ -216,11 +225,24 @@ async fn ingest_verified_frame(
             msg.pulse.tick_unix_sec, msg.pulse.buoys_merkle_root, computed_merkle_root
         ));
     }
+    let computed_basins_root = hex::encode(BasinMerkleTree::from_basin_states(&msg.basins).root());
+    if (!msg.basins.is_empty() || !msg.basins_merkle_root.is_empty())
+        && computed_basins_root != msg.basins_merkle_root
+    {
+        return Err(format!(
+            "basins merkle root mismatch at tick {}: frame={}, computed={}",
+            msg.pulse.tick_unix_sec, msg.basins_merkle_root, computed_basins_root
+        ));
+    }
 
+    let mut ingested_envelope: Option<StreamDeltaEnvelope> = None;
     let gap_check = {
         let mut ring = state.ring.write().await;
         match verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring) {
-            Ok(_) => None,
+            Ok(env) => {
+                ingested_envelope = Some(env);
+                None
+            }
             Err(err) => {
                 if !first_frame_after_connect {
                     return Err(err);
@@ -268,22 +290,35 @@ async fn ingest_verified_frame(
                     bio_events: vec![],
                     maritime_events: vec![],
                     kraken_alerts: vec![],
+                    basins: vec![],
+                    basins_merkle_root: String::new(),
                 };
                 verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, empty_msg, &mut ring)?;
             }
-            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring)?;
+            ingested_envelope = Some(verify_and_ingest_relay_tick(
+                &genesis.beacon_pubkey_hex,
+                msg.clone(),
+                &mut ring,
+            )?);
         } else {
             tracing::warn!(
                 gap_secs,
                 "relay reconnect gap exceeded 60s ring window; resetting ring to verified genesis"
             );
             let mut reset_ring = InMemoryRingSink::new(genesis.clone());
-            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut reset_ring)?;
+            ingested_envelope = Some(verify_and_ingest_relay_tick(
+                &genesis.beacon_pubkey_hex,
+                msg.clone(),
+                &mut reset_ring,
+            )?);
             *state.ring.write().await = reset_ring;
         }
     }
 
     update_relay_head(state, &msg.pulse).await;
+    if let Some(envelope) = ingested_envelope {
+        let _ = state.delta_tx.send(envelope);
+    }
     let _ = state.stream_tx.send(msg);
     Ok(())
 }
@@ -481,6 +516,8 @@ mod tests {
             bio_events: vec![],
             maritime_events: vec![],
             kraken_alerts: vec![],
+            basins: vec![],
+            basins_merkle_root: String::new(),
         };
         let env1 = verify_and_ingest_relay_tick(&pubkey, valid_msg.clone(), &mut ring).unwrap();
         assert_eq!(env1.existence_seq, 0);
@@ -503,6 +540,8 @@ mod tests {
             bio_events: vec![],
             maritime_events: vec![],
             kraken_alerts: vec![],
+            basins: vec![],
+            basins_merkle_root: String::new(),
         };
         assert!(verify_and_ingest_relay_tick(&pubkey, tampered_msg, &mut ring).is_err());
         assert_eq!(ring.retained_pulse_count(), 1);
@@ -526,6 +565,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             &mut ring,
         )
@@ -556,6 +597,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             &mut ring,
         )
@@ -582,6 +625,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             &mut ring,
         )
@@ -610,6 +655,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             &mut ring,
         )
@@ -626,6 +673,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             &mut ring,
         )
@@ -825,6 +874,8 @@ mod tests {
             bio_events: vec![],
             maritime_events: vec![],
             kraken_alerts: vec![],
+            basins: vec![],
+            basins_merkle_root: String::new(),
         };
         let stripped_res = ingest_verified_frame(
             &state,
@@ -848,6 +899,8 @@ mod tests {
             bio_events: vec![],
             maritime_events: vec![],
             kraken_alerts: vec![],
+            basins: vec![],
+            basins_merkle_root: String::new(),
         };
         let altered_res = ingest_verified_frame(
             &state,
@@ -869,6 +922,8 @@ mod tests {
             bio_events: vec![],
             maritime_events: vec![],
             kraken_alerts: vec![],
+            basins: vec![],
+            basins_merkle_root: String::new(),
         };
         ingest_verified_frame(
             &state,
@@ -933,6 +988,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             false,
         )
@@ -971,6 +1028,8 @@ mod tests {
                 bio_events: vec![],
                 maritime_events: vec![],
                 kraken_alerts: vec![],
+                basins: vec![],
+                basins_merkle_root: String::new(),
             },
             true,
         )
@@ -1159,5 +1218,112 @@ mod tests {
         assert!(err.contains("ERR_BEACON_KEY_MISMATCH"));
 
         srv.abort();
+    }
+
+    #[tokio::test]
+    async fn ingest_verified_frame_verifies_basins_merkle_root_and_publishes_delta_tx() {
+        use digitalterrakey_crypto::compute_basin_leaf_digest;
+        use digitalterrakey_domain::{BasinTickState, TwoCharFragment, WaterBodyKind};
+
+        let signer = BeaconSigner::from_seed([71u8; 32]);
+        let pubkey = signer.public_key_hex();
+        let genesis = WorldGenesis {
+            world_id: "DTK-W01".into(),
+            architect_version: ARCHITECT_VERSION.into(),
+            catalog_version: DTK_CATALOG_VERSION.into(),
+            spec_sha256: architect_v1_spec_sha256_hex(),
+            genesis_unix_sec: 2_000,
+            beacon_pubkey_hex: pubkey,
+        };
+        let mut cfg = AppConfig::in_memory_for_test();
+        cfg.node_mode = NodeMode::Relay;
+        let state = AppState::new(cfg).unwrap();
+        *state.ring.write().await = InMemoryRingSink::new(genesis.clone());
+        let mut delta_rx = state.delta_tx.subscribe();
+
+        let basin = BasinTickState {
+            basin_id: "lake:chapala".into(),
+            display_name: "Chapala".into(),
+            kind: WaterBodyKind::Lake,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.3),
+            approx_lon: Some(-103.0),
+            observed_hz: 1.0,
+            expected_hz: 1.0,
+            current_fragment: TwoCharFragment::new('4', 'c').unwrap(),
+            leaf_hash_hex: hex::encode(compute_basin_leaf_digest(
+                "lake:chapala",
+                b"evt1",
+                2_001_000,
+            )),
+            last_event_at_ms: 2_001_000,
+        };
+        let basins_root = hex::encode(
+            BasinMerkleTree::from_basin_states(std::slice::from_ref(&basin)).root(),
+        );
+        let empty_buoy_root = BuoyMerkleTree::from_buoy_states(&[]).root();
+        let pulse = signer.sign_pulse(
+            2_001,
+            [0u8; 32],
+            empty_buoy_root,
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            0,
+            0,
+        );
+        let client = reqwest::Client::new();
+
+        // Tampered basins_merkle_root must be rejected before mutating ring or delta_tx
+        let bad_msg = StreamTickMessage {
+            pulse: pulse.clone(),
+            buoys: vec![],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+            basins: vec![basin.clone()],
+            basins_merkle_root: "ff".repeat(32),
+        };
+        assert!(ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &genesis,
+            bad_msg,
+            false,
+        )
+        .await
+        .is_err());
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 0);
+        assert!(delta_rx.try_recv().is_err());
+
+        // Valid basins_merkle_root succeeds and forwards StreamDeltaEnvelope on delta_tx
+        let valid_msg = StreamTickMessage {
+            pulse,
+            buoys: vec![],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+            basins: vec![basin],
+            basins_merkle_root: basins_root.clone(),
+        };
+        ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &genesis,
+            valid_msg,
+            false,
+        )
+        .await
+        .unwrap();
+
+        let env = delta_rx.try_recv().expect("delta_tx received verified envelope");
+        assert_eq!(env.delta.active_basins_count, 1);
+        assert_eq!(env.delta.active_basins[0].basin_id, "lake:chapala");
+        assert_eq!(env.delta.basins_merkle_root, basins_root);
     }
 }

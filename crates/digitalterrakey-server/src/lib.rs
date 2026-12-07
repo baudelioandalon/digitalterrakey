@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod mcp_adapter;
 pub mod mmdb;
 pub mod queues;
 pub mod relay;

@@ -458,6 +458,7 @@ dependencies = [
  "digitalterrakey-crypto",
  "digitalterrakey-domain",
  "digitalterrakey-ingestors",
+ "digitalterrakey-mcp",
  "digitalterrakey-wave",
  "futures-util",
  "hex",

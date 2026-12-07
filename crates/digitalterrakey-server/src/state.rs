@@ -11,7 +11,7 @@ use digitalterrakey_crypto::{
 use digitalterrakey_domain::{
     ArchitectVersionManifest, BasinRegistrationRequest, BasinRegistrationResult, SecurityTier,
     SignedCatalogManifest, SpatialPointZoom, StatelessTokenClaims, StreamBasinSpec,
-    StreamTickMessage, TwoCharFragment, ARCHITECT_VERSION, DEFAULT_WORLD_ID,
+    StreamDeltaEnvelope, StreamTickMessage, TwoCharFragment, ARCHITECT_VERSION, DEFAULT_WORLD_ID,
     DTK_STREAM_TOKEN_PREFIX,
 };
 use digitalterrakey_ingestors::{seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
@@ -21,6 +21,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::net::IpAddr;
+use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq;
@@ -405,6 +406,9 @@ pub struct AppState {
     pub mcp_rate_limiter: Mutex<RamIpTokenBucket>,
     pub revoked_key_ids: RwLock<HashSet<String>>,
     pub stream_tx: broadcast::Sender<StreamTickMessage>,
+    pub delta_tx: broadcast::Sender<StreamDeltaEnvelope>,
+    pub mcp_drop_count: AtomicU64,
+    pub rate_limit_drop_count: AtomicU64,
     pub facecheck: Mutex<FaceCheckVerifier>,
     pub forge_sessions: Mutex<HashMap<String, ForgeSession>>,
 }
@@ -476,6 +480,7 @@ impl AppState {
 
         let (queues, receivers) = PriorityIngestQueues::new();
         let (stream_tx, _) = broadcast::channel(64);
+        let (delta_tx, _) = broadcast::channel(64);
         let facecheck = FaceCheckVerifier::new(config.facecheck_secrets.clone());
 
         Ok(Arc::new(Self {
@@ -499,6 +504,9 @@ impl AppState {
             mcp_rate_limiter: Mutex::new(RamIpTokenBucket::new()),
             revoked_key_ids: RwLock::new(revoked_key_ids),
             stream_tx,
+            delta_tx,
+            mcp_drop_count: AtomicU64::new(0),
+            rate_limit_drop_count: AtomicU64::new(0),
             facecheck: Mutex::new(facecheck),
             forge_sessions: Mutex::new(HashMap::new()),
         }))
@@ -510,6 +518,10 @@ impl AppState {
             verified_tx: self.verified_tx.clone(),
             public_mcp_tx: self.public_mcp_tx.clone(),
         }
+    }
+
+    pub fn mcp_backend(self: &Arc<Self>) -> Arc<crate::mcp_adapter::AppMcpAdapter> {
+        Arc::new(crate::mcp_adapter::AppMcpAdapter::new(self.clone()))
     }
 
     pub async fn verify_stateless_stream_token(

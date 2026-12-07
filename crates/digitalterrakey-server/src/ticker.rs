@@ -60,16 +60,16 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
     }
     *state.last_tick.lock().await = tick_unix_sec;
 
-    {
+    let delta_envelope = {
         let mut ring = state.ring.write().await;
-        let _envelope = ring.record_tick_with_basins(
+        ring.record_tick_with_basins(
             pulse.clone(),
             tick_out.buoys.clone(),
             tick_out.bio_events.clone(),
             tick_out.basins.clone(),
-            basins_merkle_hex,
-        );
-    }
+            basins_merkle_hex.clone(),
+        )
+    };
 
     if state.config.archive_pulses_to_sqlite {
         let store = state.store.lock().await;
@@ -114,7 +114,10 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
         bio_events: tick_out.bio_events,
         maritime_events: tick_out.maritime_events,
         kraken_alerts: tick_out.kraken_alerts,
+        basins: tick_out.basins,
+        basins_merkle_root: basins_merkle_hex,
     };
+    let _ = state.delta_tx.send(delta_envelope);
     let _ = state.stream_tx.send(msg.clone());
     msg
 }

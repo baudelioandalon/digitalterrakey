@@ -16,7 +16,9 @@ use digitalterrakey_domain::{
     TideSourceKind, WaterType, WorldGenesis, ARCHITECT_VERSION,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use tokio::sync::mpsc::Sender;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
 #[derive(Serialize, ToSchema)]
@@ -34,6 +36,22 @@ pub struct HealthResponse {
     pub entropy_health: EntropyHealth,
     pub active_buoys: usize,
     pub last_tick_unix_sec: i64,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct HealthMetricsResponse {
+    pub existence_seq: u64,
+    pub elapsed_since_genesis_sec: u64,
+    pub active_buoys: usize,
+    pub active_basins: usize,
+    pub active_fish: usize,
+    pub physical_queue_depth: usize,
+    pub verified_queue_depth: usize,
+    pub public_mcp_queue_depth: usize,
+    pub rate_limited_drops: u64,
+    pub mcp_queue_drops: u64,
+    pub archive_pulses_to_sqlite: bool,
+    pub node_mode: String,
 }
 
 #[derive(Serialize, Deserialize, ToSchema)]
@@ -180,6 +198,65 @@ pub async fn health(State(state): State<Arc<AppState>>) -> Json<HealthResponse> 
         entropy_health: wave.current_health(),
         active_buoys: wave.buoy_states().len(),
         last_tick_unix_sec: last_tick,
+    })
+}
+
+fn channel_depth<T>(tx: &Sender<T>) -> usize {
+    if tx.is_closed() {
+        0
+    } else {
+        tx.max_capacity().saturating_sub(tx.capacity())
+    }
+}
+
+#[utoipa::path(get, path = "/v1/health/metrics", responses((status = 200, body = HealthMetricsResponse)))]
+pub async fn health_metrics(State(state): State<Arc<AppState>>) -> Json<HealthMetricsResponse> {
+    let (existence_seq, elapsed_since_genesis_sec, envelope_counts) = {
+        let ring = state.ring.read().await;
+        let genesis = ring.genesis();
+        let ref_tick = ring
+            .latest_pulse()
+            .map(|p| p.tick_unix_sec)
+            .unwrap_or_else(now_sec);
+        let elapsed = genesis.elapsed_since_genesis(ref_tick);
+        let counts = ring.latest_envelope().map(|env| {
+            (
+                env.delta.active_buoys_count,
+                env.delta.active_basins_count,
+                env.delta.active_fish_count,
+            )
+        });
+        (ring.existence_seq(), elapsed, counts)
+    };
+
+    let (active_buoys, active_basins, active_fish) = match envelope_counts {
+        Some(counts) => counts,
+        None if state.config.node_mode == NodeMode::Relay => (0, 0, 0),
+        None => {
+            let wave = state.wave.lock().await;
+            (wave.buoy_states().len(), wave.active_basins_len(), 0)
+        }
+    };
+
+    let node_mode = match state.config.node_mode {
+        NodeMode::Primary => "primary",
+        NodeMode::Relay => "relay",
+    }
+    .to_string();
+
+    Json(HealthMetricsResponse {
+        existence_seq,
+        elapsed_since_genesis_sec,
+        active_buoys,
+        active_basins,
+        active_fish,
+        physical_queue_depth: channel_depth(&state.ingest_tx),
+        verified_queue_depth: channel_depth(&state.verified_tx),
+        public_mcp_queue_depth: channel_depth(&state.public_mcp_tx),
+        rate_limited_drops: state.rate_limit_drop_count.load(Ordering::Relaxed),
+        mcp_queue_drops: state.mcp_drop_count.load(Ordering::Relaxed),
+        archive_pulses_to_sqlite: state.config.archive_pulses_to_sqlite,
+        node_mode,
     })
 }
 

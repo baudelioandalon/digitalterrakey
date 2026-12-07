@@ -3,6 +3,7 @@ use digitalterrakey_server::build_router;
 use digitalterrakey_server::relay::{derive_ws_stream_url, spawn_relay_loop};
 use digitalterrakey_server::state::{AppConfig, AppState, NodeMode};
 use digitalterrakey_server::ticker::spawn_priority_tick_loop;
+use std::net::SocketAddr;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -65,5 +66,10 @@ async fn main() {
         .await
         .expect("bind TCP listener");
     tracing::info!(bind_addr = %bind_addr, ?node_mode, "DigitalTerraKey Core listening");
-    axum::serve(listener, app).await.expect("serve HTTP");
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await
+    .expect("serve HTTP");
 }

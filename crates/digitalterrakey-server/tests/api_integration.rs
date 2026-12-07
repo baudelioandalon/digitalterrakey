@@ -3229,3 +3229,460 @@ async fn health_metrics_and_explicit_cors_enforce_policy() {
         .get("access-control-allow-origin")
         .is_none());
 }
+
+struct SseFrameReader {
+    resp: reqwest::Response,
+    buf: Vec<u8>,
+}
+
+impl SseFrameReader {
+    fn new(resp: reqwest::Response) -> Self {
+        Self {
+            resp,
+            buf: Vec::new(),
+        }
+    }
+
+    fn take_complete_frame(&mut self) -> Option<(String, String)> {
+        loop {
+            let split = self
+                .buf
+                .windows(2)
+                .position(|w| w == b"\n\n")
+                .map(|p| (p, 2))
+                .or_else(|| {
+                    self.buf
+                        .windows(4)
+                        .position(|w| w == b"\r\n\r\n")
+                        .map(|p| (p, 4))
+                });
+            let (end_pos, sep_len) = split?;
+            let raw = self.buf.drain(..end_pos + sep_len).collect::<Vec<u8>>();
+            let block = String::from_utf8_lossy(&raw[..end_pos]);
+
+            let mut event_name = String::new();
+            let mut data_lines = Vec::new();
+            for line in block.lines() {
+                let line = line.trim_end_matches('\r');
+                if line.is_empty() || line.starts_with(':') {
+                    continue;
+                }
+                if let Some(rest) = line.strip_prefix("event:") {
+                    event_name = rest.trim().to_string();
+                } else if let Some(rest) = line.strip_prefix("data:") {
+                    data_lines.push(rest.strip_prefix(' ').unwrap_or(rest).to_string());
+                }
+            }
+            if !data_lines.is_empty() {
+                return Some((event_name, data_lines.join("\n")));
+            }
+        }
+    }
+
+    async fn next_frame(&mut self) -> (String, String) {
+        loop {
+            if let Some(frame) = self.take_complete_frame() {
+                return frame;
+            }
+            let chunk = self
+                .resp
+                .chunk()
+                .await
+                .expect("SSE chunk read")
+                .expect("SSE stream ended unexpectedly");
+            self.buf.extend_from_slice(&chunk);
+        }
+    }
+
+    async fn next_tick_delta_matching<F>(&mut self, mut predicate: F) -> StreamDeltaEnvelope
+    where
+        F: FnMut(&StreamDeltaEnvelope) -> bool,
+    {
+        loop {
+            let (event, data) = self.next_frame().await;
+            assert_eq!(event, "tick_delta", "expected tick_delta event, got {event}");
+            let env: StreamDeltaEnvelope = serde_json::from_str(&data).unwrap();
+            if predicate(&env) {
+                return env;
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn live_tcp_mcp_sse_emits_catalog_sync_and_1hz_tick_delta_and_anti_bias() {
+    use digitalterrakey_crypto::BasinMerkleTree;
+    use digitalterrakey_mcp::McpCatalogAndLiveState;
+    use digitalterrakey_server::catalog::verify_signed_catalog;
+    use digitalterrakey_server::relay::spawn_relay_loop;
+    use digitalterrakey_server::ticker::spawn_priority_tick_loop;
+    use std::net::SocketAddr;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    let now_sec = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+
+    // 1. Start live Primary with 1 Hz priority tick loop on ephemeral TCP port
+    let mut primary_cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_WORLD_ID" => Some("DTK-W01".into()),
+        "DIGITALTERRAKEY_GENESIS_UNIX_SEC" => Some((now_sec - 10).to_string()),
+        "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("6b".repeat(32)),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        "DIGITALTERRAKEY_FACECHECK_SECRETS" => Some("fc-test:test-fc-secret".into()),
+        _ => None,
+    })
+    .unwrap();
+    primary_cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
+    let primary_state = AppState::new(primary_cfg).unwrap();
+    let primary_pubkey = primary_state.signer.public_key_hex();
+
+    let physical_rx = primary_state.ingest_rx.lock().await.take().unwrap();
+    let verified_rx = primary_state.verified_rx.lock().await.take().unwrap();
+    let public_mcp_rx = primary_state.public_mcp_rx.lock().await.take().unwrap();
+    let tick_loop = spawn_priority_tick_loop(
+        primary_state.clone(),
+        physical_rx,
+        verified_rx,
+        public_mcp_rx,
+    );
+
+    let primary_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let primary_addr = primary_listener.local_addr().unwrap();
+    let primary_base = format!("http://{primary_addr}");
+    let primary_srv = tokio::spawn({
+        let state = primary_state.clone();
+        async move {
+            let _ = axum::serve(
+                primary_listener,
+                build_router(state).into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await;
+        }
+    });
+
+    // 2. Start live Verifying Relay connected to Primary
+    let relay_cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+        "DIGITALTERRAKEY_UPSTREAM_URL" => Some(primary_base.clone()),
+        "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some(primary_pubkey.clone()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+        _ => None,
+    })
+    .unwrap();
+    let relay_state = AppState::new(relay_cfg).unwrap();
+    let relay_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let relay_addr = relay_listener.local_addr().unwrap();
+    let relay_base = format!("http://{relay_addr}");
+    let relay_srv = tokio::spawn({
+        let state = relay_state.clone();
+        async move {
+            let _ = axum::serve(
+                relay_listener,
+                build_router(state).into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await;
+        }
+    });
+    let relay_loop = spawn_relay_loop(relay_state.clone(), primary_base.clone());
+
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if relay_state.upstream_catalog.read().await.is_some()
+                && relay_state.ring.read().await.latest_envelope().is_some()
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("relay synced catalog and initial envelope from primary");
+
+    // 3. Connect GET /mcp SSE streams to BOTH Primary and Relay, verify initial catalog_sync frames
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .unwrap();
+
+    let primary_sse_resp = http
+        .get(format!("{primary_base}/mcp"))
+        .header("accept", "text/event-stream")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    assert!(primary_sse_resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .starts_with("text/event-stream"));
+
+    let relay_sse_resp = http
+        .get(format!("{relay_base}/mcp"))
+        .header("accept", "text/event-stream")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    assert!(relay_sse_resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .starts_with("text/event-stream"));
+
+    let mut primary_sse = SseFrameReader::new(primary_sse_resp);
+    let mut relay_sse = SseFrameReader::new(relay_sse_resp);
+
+    let (p_ev, p_data) = tokio::time::timeout(Duration::from_secs(3), primary_sse.next_frame())
+        .await
+        .expect("primary catalog_sync frame");
+    assert_eq!(p_ev, "catalog_sync");
+    let primary_sync: McpCatalogAndLiveState = serde_json::from_str(&p_data).unwrap();
+    verify_signed_catalog(&primary_sync.catalog, &primary_pubkey).unwrap();
+
+    let (r_ev, r_data) = tokio::time::timeout(Duration::from_secs(3), relay_sse.next_frame())
+        .await
+        .expect("relay catalog_sync frame");
+    assert_eq!(r_ev, "catalog_sync");
+    let relay_sync: McpCatalogAndLiveState = serde_json::from_str(&r_data).unwrap();
+    verify_signed_catalog(&relay_sync.catalog, &primary_pubkey).unwrap();
+    assert_eq!(
+        relay_sync.catalog.catalog_cid_blake3,
+        primary_sync.catalog.catalog_cid_blake3
+    );
+
+    // 4. Verify Relay blocks POST /mcp dtk_push_pulse with -32003 (RELAY_READ_ONLY)
+    let relay_blocked: Value = http
+        .post(format!("{relay_base}/mcp"))
+        .json(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 900,
+            "method": "tools/call",
+            "params": {
+                "name": "dtk_push_pulse",
+                "arguments": {
+                    "basin_id": "river:public-global",
+                    "payload": "blocked-on-relay"
+                }
+            }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(relay_blocked["error"]["code"], -32003);
+
+    // 5. Send rapid burst of 5 dtk_push_pulse calls into river:public-global + FaceCheck birth via POST /mcp
+    for i in 0..5_u32 {
+        let resp: Value = http
+            .post(format!("{primary_base}/mcp"))
+            .json(&serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": 1000 + i,
+                "method": "tools/call",
+                "params": {
+                    "name": "dtk_push_pulse",
+                    "arguments": {
+                        "basin_id": "river:public-global",
+                        "payload": format!("anti-bias-burst-{i}")
+                    }
+                }
+            }))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(resp["result"]["structuredContent"]["accepted"], true);
+    }
+
+    let now_fc = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let fish_id = "d".repeat(64);
+    let birth_args = serde_json::json!({
+        "fish_id": fish_id,
+        "event_kind": "birth",
+        "identity_tier": "kyc_id_verified",
+        "is_master": true,
+        "event_hash": "sse-fc-birth-1",
+        "coarse_region": { "lat": 20.66, "lon": -103.35, "precision_km": 15.0 },
+        "occurred_at_ms": now_fc * 1000
+    });
+    let birth_sig = sign_facecheck(
+        "test-fc-secret",
+        now_fc,
+        &serde_json::to_string(&birth_args).unwrap(),
+    );
+    let birth_resp: Value = http
+        .post(format!("{primary_base}/mcp"))
+        .header("x-facecheck-key-id", "fc-test")
+        .header("x-facecheck-timestamp", now_fc.to_string())
+        .header("x-facecheck-signature", birth_sig)
+        .json(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 2000,
+            "method": "tools/call",
+            "params": { "name": "dtk_push_facecheck_pulse", "arguments": birth_args }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        birth_resp["result"]["structuredContent"]["receipt"]["event_kind"],
+        "birth"
+    );
+
+    // 6. Verify 1 Hz tick_delta SSE frames on BOTH Primary and Relay show collapsed basin + Active fish
+    let is_active_birth = |env: &StreamDeltaEnvelope| {
+        env.delta.active_basins.len() == 1
+            && !env.delta.active_school_delta.is_empty()
+            && env.delta.active_school_delta[0].pulse_state == FishPulseState::Active
+    };
+
+    let primary_active = tokio::time::timeout(
+        Duration::from_secs(6),
+        primary_sse.next_tick_delta_matching(is_active_birth),
+    )
+    .await
+    .expect("primary tick_delta with collapsed basin and active fish");
+
+    let relay_active = tokio::time::timeout(
+        Duration::from_secs(6),
+        relay_sse.next_tick_delta_matching(is_active_birth),
+    )
+    .await
+    .expect("relay tick_delta with collapsed basin and active fish");
+
+    for (label, env) in [("primary", &primary_active), ("relay", &relay_active)] {
+        assert_eq!(env.stream_schema, DTK_STREAM_SCHEMA_VERSION, "{label} schema");
+        assert_eq!(env.delta.active_basins.len(), 1, "{label} anti-bias collapse");
+        assert_eq!(env.delta.active_basins[0].basin_id, "river:public-global");
+        let expected_root = hex::encode(
+            BasinMerkleTree::from_basin_states(&env.delta.active_basins).root(),
+        );
+        assert_eq!(env.delta.basins_merkle_root, expected_root, "{label} merkle root");
+        assert_eq!(env.delta.active_school_delta.len(), 1);
+        assert!(env.delta.active_school_delta[0].birth_existence_seq > 0);
+        assert_eq!(env.delta.active_school_delta[0].ecg_amplitude, 1.0);
+        verify_public_pulse(&env.pulse, &primary_pubkey).unwrap();
+    }
+    let primary_birth_seq = primary_active.delta.active_school_delta[0].birth_existence_seq;
+    let relay_birth_seq = relay_active.delta.active_school_delta[0].birth_existence_seq;
+    assert_eq!(
+        primary_active.pulse.pulse_hash, relay_active.pulse.pulse_hash,
+        "relay active tick_delta must match primary pulse_hash"
+    );
+
+    // 7. Send FaceCheck pulse_end and verify 1 Hz tick_delta transitions to Flatline (0.0) on Primary & Relay
+    let end_args = serde_json::json!({
+        "fish_id": fish_id,
+        "event_kind": "pulse_end",
+        "identity_tier": "kyc_id_verified",
+        "event_hash": "sse-fc-end-1",
+        "occurred_at_ms": (now_fc + 1) * 1000
+    });
+    let end_sig = sign_facecheck(
+        "test-fc-secret",
+        now_fc,
+        &serde_json::to_string(&end_args).unwrap(),
+    );
+    let end_resp: Value = http
+        .post(format!("{primary_base}/mcp"))
+        .header("x-facecheck-key-id", "fc-test")
+        .header("x-facecheck-timestamp", now_fc.to_string())
+        .header("x-facecheck-signature", end_sig)
+        .json(&serde_json::json!({
+            "jsonrpc": "2.0",
+            "id": 2001,
+            "method": "tools/call",
+            "params": { "name": "dtk_push_facecheck_pulse", "arguments": end_args }
+        }))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        end_resp["result"]["structuredContent"]["receipt"]["event_kind"],
+        "pulse_end"
+    );
+
+    let is_flatline = |env: &StreamDeltaEnvelope| {
+        !env.delta.active_school_delta.is_empty()
+            && env.delta.active_school_delta[0].pulse_state == FishPulseState::Flatline
+    };
+
+    let primary_flat = tokio::time::timeout(
+        Duration::from_secs(6),
+        primary_sse.next_tick_delta_matching(is_flatline),
+    )
+    .await
+    .expect("primary tick_delta with Flatline fish");
+
+    let relay_flat = tokio::time::timeout(
+        Duration::from_secs(6),
+        relay_sse.next_tick_delta_matching(is_flatline),
+    )
+    .await
+    .expect("relay tick_delta with Flatline fish");
+
+    for (label, env, expected_birth_seq) in [
+        ("primary", &primary_flat, primary_birth_seq),
+        ("relay", &relay_flat, relay_birth_seq),
+    ] {
+        assert_eq!(env.stream_schema, DTK_STREAM_SCHEMA_VERSION, "{label} schema");
+        assert_eq!(env.delta.active_basins.len(), 1);
+        assert_eq!(env.delta.active_basins[0].basin_id, "river:public-global");
+        let expected_root = hex::encode(
+            BasinMerkleTree::from_basin_states(&env.delta.active_basins).root(),
+        );
+        assert_eq!(env.delta.basins_merkle_root, expected_root);
+        assert_eq!(env.delta.active_school_delta.len(), 1);
+        assert_eq!(
+            env.delta.active_school_delta[0].birth_existence_seq,
+            expected_birth_seq
+        );
+        assert_eq!(
+            env.delta.active_school_delta[0].pulse_state,
+            FishPulseState::Flatline
+        );
+        assert_eq!(env.delta.active_school_delta[0].ecg_amplitude, 0.0);
+        verify_public_pulse(&env.pulse, &primary_pubkey).unwrap();
+    }
+    assert_eq!(
+        primary_flat.pulse.pulse_hash, relay_flat.pulse.pulse_hash,
+        "relay flatline tick_delta must match primary pulse_hash"
+    );
+
+    relay_loop.abort();
+    relay_srv.abort();
+    tick_loop.abort();
+    primary_srv.abort();
+}

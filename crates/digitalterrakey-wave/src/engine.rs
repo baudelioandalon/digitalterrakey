@@ -3,8 +3,8 @@ use digitalterrakey_crypto::{
     compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest,
 };
 use digitalterrakey_domain::{
-    BioPulseTickEvent, BuoyOrigin, BuoyTelemetry, BuoyTickState, EntropyHealth, KrakenAlert,
-    LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
+    BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, BuoyTickState, EntropyHealth,
+    KrakenAlert, LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
     ARCHITECT_DOMAIN_PREFIX,
 };
 use sha3::{Digest, Sha3_256};
@@ -57,6 +57,7 @@ pub struct TickOutput {
 
 pub struct WaveEngine {
     buoys: BTreeMap<String, BuoyTickState>,
+    seeded_buoy_ids: HashSet<String>,
     pending_tide: Vec<TideEvent>,
     pending_bio: Vec<BioPulseTickEvent>,
     pending_maritime: Vec<LighthouseDropEvent>,
@@ -74,11 +75,14 @@ pub struct WaveEngine {
 impl WaveEngine {
     pub fn new(origins: Vec<BuoyOrigin>) -> Self {
         let mut buoys = BTreeMap::new();
+        let mut seeded_buoy_ids = HashSet::new();
         for o in origins {
+            seeded_buoy_ids.insert(o.buoy_id.clone());
             buoys.insert(o.buoy_id.clone(), initial_buoy_state(o));
         }
         Self {
             buoys,
+            seeded_buoy_ids,
             pending_tide: Vec::new(),
             pending_bio: Vec::new(),
             pending_maritime: Vec::new(),
@@ -119,8 +123,64 @@ impl WaveEngine {
         );
     }
 
+    fn prune_expired_dynamic_usgs(&mut self, reference_ms: i64) {
+        self.buoys.retain(|id, b| {
+            self.seeded_buoy_ids.contains(id)
+                || b.source_kind != BuoySourceKind::UsgsSeismic
+                || b.last_observed_at_ms <= 0
+                || reference_ms.saturating_sub(b.last_observed_at_ms) <= BUOY_FRESH_MS
+        });
+    }
+
+    fn evict_for_new_buoy_if_full(&mut self, incoming_observed_at_ms: i64) -> bool {
+        if self.buoys.len() < MAX_DYNAMIC_BUOYS {
+            return true;
+        }
+        let reference_ms = incoming_observed_at_ms.max(self.last_tick.saturating_mul(1000));
+        let usgs_candidate = self
+            .buoys
+            .iter()
+            .filter(|(id, b)| {
+                !self.seeded_buoy_ids.contains(*id)
+                    && b.source_kind == BuoySourceKind::UsgsSeismic
+                    && b.last_observed_at_ms < incoming_observed_at_ms
+            })
+            .min_by(|(id_a, a), (id_b, b)| {
+                a.last_observed_at_ms
+                    .cmp(&b.last_observed_at_ms)
+                    .then_with(|| id_a.cmp(id_b))
+            })
+            .map(|(id, _)| id.clone());
+
+        if let Some(evict_id) = usgs_candidate {
+            self.buoys.remove(&evict_id);
+            return self.buoys.len() < MAX_DYNAMIC_BUOYS;
+        }
+
+        let expired_candidate = self
+            .buoys
+            .iter()
+            .filter(|(id, b)| {
+                !self.seeded_buoy_ids.contains(*id)
+                    && b.last_observed_at_ms > 0
+                    && b.last_observed_at_ms < incoming_observed_at_ms
+                    && reference_ms.saturating_sub(b.last_observed_at_ms) > BUOY_FRESH_MS
+            })
+            .min_by(|(id_a, a), (id_b, b)| {
+                a.last_observed_at_ms
+                    .cmp(&b.last_observed_at_ms)
+                    .then_with(|| id_a.cmp(id_b))
+            })
+            .map(|(id, _)| id.clone());
+
+        if let Some(evict_id) = expired_candidate {
+            self.buoys.remove(&evict_id);
+        }
+        self.buoys.len() < MAX_DYNAMIC_BUOYS
+    }
+
     pub fn register_or_update_buoy(&mut self, origin: BuoyOrigin, telemetry: BuoyTelemetry) -> bool {
-        if origin.buoy_id.is_empty() || origin.buoy_id != telemetry.buoy_id {
+        if origin.buoy_id.trim().is_empty() || origin.buoy_id != telemetry.buoy_id {
             return false;
         }
         if !origin.lat.is_finite()
@@ -138,7 +198,8 @@ impl WaveEngine {
                 return false;
             }
         } else {
-            if self.buoys.len() >= MAX_DYNAMIC_BUOYS {
+            self.prune_expired_dynamic_usgs(telemetry.observed_at_ms);
+            if !self.evict_for_new_buoy_if_full(telemetry.observed_at_ms) {
                 return false;
             }
             self.buoys
@@ -181,6 +242,7 @@ impl WaveEngine {
             self.started_tick = Some(tick_unix_sec);
         }
         self.last_tick = tick_unix_sec;
+        self.prune_expired_dynamic_usgs(tick_unix_sec.saturating_mul(1000));
 
         let tick_tide: Vec<TideEvent> = std::mem::take(&mut self.pending_tide);
         let tick_bio: Vec<BioPulseTickEvent> = std::mem::take(&mut self.pending_bio);

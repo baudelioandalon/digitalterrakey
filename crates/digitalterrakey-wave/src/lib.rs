@@ -411,10 +411,14 @@ mod tests {
             raw_payload_bytes: payload.to_vec(),
         };
 
-        // Empty buoy_id must be rejected without inserting
+        // Empty and whitespace-only buoy_id must be rejected without inserting
         assert!(!engine.register_or_update_buoy(
             make_origin("", 20.0, -100.0),
             make_telemetry("", 10_000, b"empty")
+        ));
+        assert!(!engine.register_or_update_buoy(
+            make_origin("   \t ", 20.0, -100.0),
+            make_telemetry("   \t ", 10_000, b"whitespace")
         ));
         assert_eq!(engine.buoy_states().len(), 0);
 
@@ -466,5 +470,138 @@ mod tests {
         ));
         assert_eq!(engine.buoy_states()[0].root_hex, initial_root);
         assert_eq!(engine.buoy_states()[0].last_observed_at_ms, 10_000);
+    }
+
+    #[test]
+    fn dynamic_buoy_registration_evicts_stalest_dynamic_usgs_without_evicting_seeded_buoys() {
+        let seeded = vec![
+            BuoyOrigin { buoy_id: "NDBC-46026".into(), name: "SF".into(), source_kind: BuoySourceKind::NoaaNdbc, lat: 37.755, lon: -122.839 },
+            BuoyOrigin { buoy_id: "NDBC-42001".into(), name: "Gulf".into(), source_kind: BuoySourceKind::NoaaNdbc, lat: 25.926, lon: -89.662 },
+            BuoyOrigin { buoy_id: "NDBC-41009".into(), name: "Canaveral".into(), source_kind: BuoySourceKind::NoaaNdbc, lat: 28.508, lon: -80.185 },
+            BuoyOrigin { buoy_id: "COOPS-9414290".into(), name: "Golden Gate".into(), source_kind: BuoySourceKind::NoaaCoOps, lat: 37.806, lon: -122.465 },
+            BuoyOrigin { buoy_id: "METEO-GDL".into(), name: "GDL".into(), source_kind: BuoySourceKind::OpenMeteo, lat: 20.6597, lon: -103.3496 },
+            BuoyOrigin { buoy_id: "METEO-TOKYO".into(), name: "Tokyo".into(), source_kind: BuoySourceKind::OpenMeteo, lat: 35.6762, lon: 139.6503 },
+            BuoyOrigin { buoy_id: "METEO-MADRID".into(), name: "Madrid".into(), source_kind: BuoySourceKind::OpenMeteo, lat: 40.4168, lon: -3.7038 },
+            BuoyOrigin { buoy_id: "USGS-RING-FIRE".into(), name: "Circum-Pacific Seismic Anchor".into(), source_kind: BuoySourceKind::UsgsSeismic, lat: 19.4326, lon: -99.1332 },
+        ];
+        let seeded_ids: Vec<String> = seeded.iter().map(|b| b.buoy_id.clone()).collect();
+        let mut engine = WaveEngine::new(seeded);
+
+        let dynamic_usgs_count = MAX_DYNAMIC_BUOYS - seeded_ids.len();
+        for i in 0..dynamic_usgs_count {
+            let id = format!("USGS-DYN-{i:04}");
+            let origin = BuoyOrigin {
+                buoy_id: id.clone(),
+                name: format!("Quake {i}"),
+                source_kind: BuoySourceKind::UsgsSeismic,
+                lat: 15.0 + (i as f64) * 0.001,
+                lon: -100.0,
+            };
+            let telemetry = BuoyTelemetry {
+                buoy_id: id,
+                observed_at_ms: 1_000_000 + (i as i64),
+                wave_height_m: None,
+                dominant_period_s: None,
+                tide_level_m: None,
+                pressure_hpa: None,
+                wind_speed_mps: None,
+                temperature_c: None,
+                raw_payload_bytes: format!("quake-{i}").into_bytes(),
+            };
+            assert!(engine.register_or_update_buoy(origin, telemetry));
+        }
+        assert_eq!(engine.buoy_states().len(), MAX_DYNAMIC_BUOYS);
+
+        // Out-of-order stale quake older than every registered dynamic buoy must be rejected
+        assert!(!engine.register_or_update_buoy(
+            BuoyOrigin {
+                buoy_id: "USGS-STALE-OLD".into(),
+                name: "Old Quake".into(),
+                source_kind: BuoySourceKind::UsgsSeismic,
+                lat: 10.0,
+                lon: -90.0,
+            },
+            BuoyTelemetry {
+                buoy_id: "USGS-STALE-OLD".into(),
+                observed_at_ms: 500_000,
+                wave_height_m: None,
+                dominant_period_s: None,
+                tide_level_m: None,
+                pressure_hpa: None,
+                wind_speed_mps: None,
+                temperature_c: None,
+                raw_payload_bytes: b"stale-quake".to_vec(),
+            }
+        ));
+
+        // Newer dynamic UsgsSeismic buoy succeeds by evicting stalest non-seeded UsgsSeismic (USGS-DYN-0000)
+        assert!(engine.register_or_update_buoy(
+            BuoyOrigin {
+                buoy_id: "USGS-NEW-1".into(),
+                name: "New Quake".into(),
+                source_kind: BuoySourceKind::UsgsSeismic,
+                lat: 12.0,
+                lon: -95.0,
+            },
+            BuoyTelemetry {
+                buoy_id: "USGS-NEW-1".into(),
+                observed_at_ms: 1_010_000,
+                wave_height_m: None,
+                dominant_period_s: None,
+                tide_level_m: None,
+                pressure_hpa: None,
+                wind_speed_mps: None,
+                temperature_c: None,
+                raw_payload_bytes: b"new-quake-1".to_vec(),
+            }
+        ));
+        assert_eq!(engine.buoy_states().len(), MAX_DYNAMIC_BUOYS);
+        assert!(engine.buoy_fragment("USGS-DYN-0000").is_none());
+        assert!(engine.buoy_fragment("USGS-NEW-1").is_some());
+
+        // Newer NoaaNdbc station also succeeds by evicting next stalest dynamic UsgsSeismic (USGS-DYN-0001)
+        assert!(engine.register_or_update_buoy(
+            BuoyOrigin {
+                buoy_id: "NDBC-NEW-STATION".into(),
+                name: "New NDBC Station".into(),
+                source_kind: BuoySourceKind::NoaaNdbc,
+                lat: 33.0,
+                lon: -120.0,
+            },
+            BuoyTelemetry {
+                buoy_id: "NDBC-NEW-STATION".into(),
+                observed_at_ms: 1_020_000,
+                wave_height_m: Some(1.8),
+                dominant_period_s: Some(9.0),
+                tide_level_m: None,
+                pressure_hpa: Some(1013.0),
+                wind_speed_mps: Some(5.0),
+                temperature_c: Some(17.0),
+                raw_payload_bytes: b"ndbc-new".to_vec(),
+            }
+        ));
+        assert_eq!(engine.buoy_states().len(), MAX_DYNAMIC_BUOYS);
+        assert!(engine.buoy_fragment("USGS-DYN-0001").is_none());
+        assert!(engine.buoy_fragment("NDBC-NEW-STATION").is_some());
+
+        // All 8 seeded buoys (including USGS-RING-FIRE) must still be present
+        for seeded_id in &seeded_ids {
+            assert!(
+                engine.buoy_fragment(seeded_id).is_some(),
+                "seeded buoy {seeded_id} must never be evicted"
+            );
+        }
+
+        // Advancing tick > BUOY_FRESH_MS (30 min) prunes expired dynamic UsgsSeismic buoys while preserving seeded & NDBC
+        let future_tick_sec = (1_020_000 + 31 * 60 * 1000) / 1000;
+        let tick_out = engine.advance_tick(future_tick_sec, [0u8; 32]);
+        assert_eq!(tick_out.buoys.len(), seeded_ids.len() + 1);
+        assert!(engine.buoy_fragment("NDBC-NEW-STATION").is_some());
+        for seeded_id in &seeded_ids {
+            assert!(
+                engine.buoy_fragment(seeded_id).is_some(),
+                "seeded buoy {seeded_id} must survive tick expiry pruning"
+            );
+        }
     }
 }

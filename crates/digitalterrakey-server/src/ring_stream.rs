@@ -217,19 +217,21 @@ impl InMemoryRingSink {
         if bio.event_kind == FaceCheckEventKind::Consume {
             if let Some(ref peer_id) = bio.consumed_fish_id {
                 if peer_id != &bio.fish_id {
-                    let _ = self.upsert_fish_from_bio(bio, occurred_sec);
-                    let actor_entry = self.fish_map.get(&bio.fish_id).cloned();
-                    let peer_entry = self.fish_map.get(peer_id).cloned();
-
-                    let (actor_master, actor_born) = actor_entry
-                        .as_ref()
-                        .map_or((bio.is_master, bio.occurred_at_ms), |e| {
-                            (e.is_master, e.born_at_ms)
+                    let occurred_ms = if bio.occurred_at_ms > 0 {
+                        bio.occurred_at_ms
+                    } else {
+                        occurred_sec.saturating_mul(1000)
+                    };
+                    let (actor_master, actor_born) = self
+                        .fish_map
+                        .get(&bio.fish_id)
+                        .map_or((bio.is_master, occurred_ms), |e| {
+                            (e.is_master || bio.is_master, e.born_at_ms.min(occurred_ms))
                         });
-                    let (peer_master, peer_born) = peer_entry.as_ref().map_or(
+                    let (peer_master, peer_born) = self.fish_map.get(peer_id).map_or(
                         (
                             bio.peer_is_master.unwrap_or(false),
-                            bio.peer_born_at_ms.unwrap_or(bio.occurred_at_ms),
+                            bio.peer_born_at_ms.unwrap_or(occurred_ms),
                         ),
                         |e| {
                             (
@@ -245,9 +247,26 @@ impl InMemoryRingSink {
                     );
                     let winner_owned = winner_id.to_string();
                     let loser_owned = loser_id.to_string();
+                    let actor_won = winner_owned == bio.fish_id;
+                    let winner_is_master = if actor_won { actor_master } else { peer_master };
+                    let winner_born_at_ms = if actor_won { actor_born } else { peer_born };
 
                     self.fish_map.remove(&loser_owned);
                     if let Some(winner_entry) = self.fish_map.get_mut(&winner_owned) {
+                        winner_entry.is_master |= winner_is_master;
+                        if actor_won {
+                            winner_entry.identity_tier = bio.identity_tier;
+                            winner_entry.born_at_ms = winner_entry.born_at_ms.min(occurred_ms);
+                            if let Some(region) = bio.coarse_region {
+                                let (school_id, lat, lon) =
+                                    resolve_fish_location(&winner_owned, Some(region));
+                                winner_entry.school_id = school_id;
+                                winner_entry.lat = lat;
+                                winner_entry.lon = lon;
+                            }
+                        }
+                        winner_entry.species_id =
+                            species_for_bio(winner_entry.is_master, winner_entry.identity_tier);
                         winner_entry.last_heartbeat_sec =
                             winner_entry.last_heartbeat_sec.max(occurred_sec);
                         winner_entry.last_fragment = bio.fragment.clone();
@@ -258,20 +277,26 @@ impl InMemoryRingSink {
                         );
                     }
 
-                    // Winner was peer_id and wasn't in RAM yet -> materialize winner in RAM
-                    let (school_id, lat, lon) = resolve_fish_location(&winner_owned, None);
+                    // Winner was not in RAM yet -> materialize after loser removal without premature eviction
+                    self.evict_stalest_fish_if_full(&winner_owned);
+                    let (identity_tier, coarse_region) = if actor_won {
+                        (bio.identity_tier, bio.coarse_region)
+                    } else {
+                        (IdentityTier::Unverified, None)
+                    };
+                    let (school_id, lat, lon) = resolve_fish_location(&winner_owned, coarse_region);
                     let fish_id_short = short_fish_id(&winner_owned);
                     let entry = ActiveFishEntry {
                         fish_id_short: fish_id_short.clone(),
-                        species_id: species_for_bio(peer_master, IdentityTier::Unverified),
+                        species_id: species_for_bio(winner_is_master, identity_tier),
                         school_id,
-                        is_master: peer_master,
-                        identity_tier: IdentityTier::Unverified,
+                        is_master: winner_is_master,
+                        identity_tier,
                         pulse_state: FishPulseState::Active,
                         lat,
                         lon,
                         last_fragment: bio.fragment.clone(),
-                        born_at_ms: peer_born,
+                        born_at_ms: winner_born_at_ms,
                         last_heartbeat_sec: occurred_sec,
                     };
                     self.fish_map.insert(winner_owned, entry);
@@ -646,5 +671,246 @@ mod tests {
         assert_eq!(MAX_ACTIVE_FISH_RAM, 2048);
         assert_eq!(env_cap.delta.active_fish_count, MAX_ACTIVE_FISH_RAM);
         assert!(ring.active_fish_len() <= MAX_ACTIVE_FISH_RAM);
+    }
+
+    #[test]
+    fn consume_promotes_existing_ram_peer_to_master_and_avoids_premature_eviction_at_capacity() {
+        let mut ring = InMemoryRingSink::new(test_genesis(1_000));
+        let signer = BeaconSigner::from_seed([12u8; 32]);
+        let frag = TwoCharFragment::new('5', 'e').unwrap();
+
+        // Part (a): existing non-master KYC peer in RAM wins via peer_is_master = Some(true)
+        let peer_id = "1".repeat(64);
+        let actor_id = "2".repeat(64);
+        let challenger_id = "3".repeat(64);
+
+        let p0 = signer.sign_pulse(
+            1_000,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            1,
+            0,
+        );
+        let env0 = ring.record_tick(
+            p0,
+            vec![],
+            vec![BioPulseTickEvent {
+                fish_id: peer_id.clone(),
+                event_kind: FaceCheckEventKind::Birth,
+                identity_tier: IdentityTier::KycIdVerified,
+                is_master: false,
+                consumed_fish_id: None,
+                peer_is_master: None,
+                peer_born_at_ms: None,
+                fragment: frag.clone(),
+                coarse_region: None,
+                occurred_at_ms: 1_000_000,
+            }],
+        );
+        assert!(!env0.delta.active_school_delta[0].is_master);
+        assert_eq!(
+            env0.delta.active_school_delta[0].species_id,
+            "facecheck_kyc_verified"
+        );
+
+        let p1 = signer.sign_pulse(
+            1_001,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            1,
+            0,
+        );
+        let env1 = ring.record_tick(
+            p1,
+            vec![],
+            vec![BioPulseTickEvent {
+                fish_id: actor_id,
+                event_kind: FaceCheckEventKind::Consume,
+                identity_tier: IdentityTier::BiometricOnly,
+                is_master: false,
+                consumed_fish_id: Some(peer_id.clone()),
+                peer_is_master: Some(true),
+                peer_born_at_ms: Some(1_000_000),
+                fragment: frag.clone(),
+                coarse_region: None,
+                occurred_at_ms: 1_001_000,
+            }],
+        );
+        assert_eq!(env1.delta.active_school_delta.len(), 1);
+        assert_eq!(
+            env1.delta.active_school_delta[0].fish_id_short,
+            short_fish_id(&peer_id)
+        );
+        assert!(
+            env1.delta.active_school_delta[0].is_master,
+            "existing RAM peer promoted via peer_is_master=Some(true) must become master"
+        );
+        assert_eq!(
+            env1.delta.active_school_delta[0].species_id,
+            "facecheck_master"
+        );
+        assert!(env1.delta.active_school_delta[0].kyc_id_verified);
+
+        // Subsequent Consume where an older non-master fish interacts with peer_id without peer_is_master:
+        // peer_id MUST still win via MasterPrecedence because RAM is_master was promoted.
+        let p2 = signer.sign_pulse(
+            1_002,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            2,
+            0,
+        );
+        let env2 = ring.record_tick(
+            p2,
+            vec![],
+            vec![
+                BioPulseTickEvent {
+                    fish_id: challenger_id.clone(),
+                    event_kind: FaceCheckEventKind::Birth,
+                    identity_tier: IdentityTier::BiometricOnly,
+                    is_master: false,
+                    consumed_fish_id: None,
+                    peer_is_master: None,
+                    peer_born_at_ms: None,
+                    fragment: frag.clone(),
+                    coarse_region: None,
+                    occurred_at_ms: 500_000,
+                },
+                BioPulseTickEvent {
+                    fish_id: challenger_id,
+                    event_kind: FaceCheckEventKind::Consume,
+                    identity_tier: IdentityTier::BiometricOnly,
+                    is_master: false,
+                    consumed_fish_id: Some(peer_id.clone()),
+                    peer_is_master: None,
+                    peer_born_at_ms: None,
+                    fragment: frag.clone(),
+                    coarse_region: None,
+                    occurred_at_ms: 1_002_000,
+                },
+            ],
+        );
+        assert_eq!(env2.delta.active_school_delta.len(), 1);
+        assert_eq!(
+            env2.delta.active_school_delta[0].fish_id_short,
+            short_fish_id(&peer_id)
+        );
+        assert!(env2.delta.active_school_delta[0].is_master);
+
+        // Part (b): Consume at MAX_ACTIVE_FISH_RAM capacity must NOT evict an unrelated third fish
+        // when either bio.fish_id or peer_id is removed as loser.
+        let mut full_ring = InMemoryRingSink::new(test_genesis(2_000));
+        let mut births = Vec::with_capacity(MAX_ACTIVE_FISH_RAM);
+        for idx in 0..MAX_ACTIVE_FISH_RAM {
+            births.push(BioPulseTickEvent {
+                fish_id: format!("{idx:064x}"),
+                event_kind: FaceCheckEventKind::Birth,
+                identity_tier: IdentityTier::BiometricOnly,
+                is_master: false,
+                consumed_fish_id: None,
+                peer_is_master: None,
+                peer_born_at_ms: None,
+                fragment: frag.clone(),
+                coarse_region: None,
+                occurred_at_ms: 2_000_000 + (idx as i64) * 1_000,
+            });
+        }
+        let pf0 = signer.sign_pulse(
+            4_048,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            births.len() as u32,
+            0,
+        );
+        let _ = full_ring.record_tick(pf0, vec![], births);
+        assert_eq!(full_ring.active_fish_len(), MAX_ACTIVE_FISH_RAM);
+        let stalest_third = format!("{:064x}", 0usize);
+        let victim_peer = format!("{:064x}", MAX_ACTIVE_FISH_RAM - 1);
+        let victim_actor = format!("{:064x}", MAX_ACTIVE_FISH_RAM - 2);
+        assert!(full_ring.fish_map.contains_key(&stalest_third));
+
+        // Case 1: New master actor consumes existing victim_peer -> victim_peer removed, stalest_third survives!
+        let new_master_actor = "d".repeat(64);
+        let pf1 = signer.sign_pulse(
+            4_049,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            1,
+            0,
+        );
+        let _ = full_ring.record_tick(
+            pf1,
+            vec![],
+            vec![BioPulseTickEvent {
+                fish_id: new_master_actor.clone(),
+                event_kind: FaceCheckEventKind::Consume,
+                identity_tier: IdentityTier::KycIdVerified,
+                is_master: true,
+                consumed_fish_id: Some(victim_peer.clone()),
+                peer_is_master: Some(false),
+                peer_born_at_ms: None,
+                fragment: frag.clone(),
+                coarse_region: None,
+                occurred_at_ms: 4_049_000,
+            }],
+        );
+        assert_eq!(full_ring.active_fish_len(), MAX_ACTIVE_FISH_RAM);
+        assert!(!full_ring.fish_map.contains_key(&victim_peer));
+        assert!(full_ring.fish_map.contains_key(&new_master_actor));
+        assert!(
+            full_ring.fish_map.contains_key(&stalest_third),
+            "unrelated stalest fish must not be evicted when peer_id is absorbed"
+        );
+
+        // Case 2: Existing victim_actor consumes/loses to new master peer -> victim_actor removed, stalest_third survives!
+        let new_master_peer = "e".repeat(64);
+        let pf2 = signer.sign_pulse(
+            4_050,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            1,
+            0,
+        );
+        let _ = full_ring.record_tick(
+            pf2,
+            vec![],
+            vec![BioPulseTickEvent {
+                fish_id: victim_actor.clone(),
+                event_kind: FaceCheckEventKind::Consume,
+                identity_tier: IdentityTier::BiometricOnly,
+                is_master: false,
+                consumed_fish_id: Some(new_master_peer.clone()),
+                peer_is_master: Some(true),
+                peer_born_at_ms: Some(4_050_000),
+                fragment: frag,
+                coarse_region: None,
+                occurred_at_ms: 4_050_000,
+            }],
+        );
+        assert_eq!(full_ring.active_fish_len(), MAX_ACTIVE_FISH_RAM);
+        assert!(!full_ring.fish_map.contains_key(&victim_actor));
+        assert!(full_ring.fish_map.contains_key(&new_master_peer));
+        assert!(
+            full_ring.fish_map.contains_key(&stalest_third),
+            "unrelated stalest fish must not be evicted when bio.fish_id is absorbed"
+        );
     }
 }

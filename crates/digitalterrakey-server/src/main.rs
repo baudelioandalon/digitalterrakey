@@ -14,7 +14,7 @@ async fn main() {
         .json()
         .init();
 
-    let mut cfg = AppConfig::from_env();
+    let mut cfg = AppConfig::from_env().expect("parse DigitalTerraKey environment configuration");
     cfg.apply_cli_args(std::env::args().skip(1))
         .expect("parse DigitalTerraKey CLI arguments");
 

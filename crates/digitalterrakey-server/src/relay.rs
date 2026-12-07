@@ -87,19 +87,6 @@ pub fn derive_ws_stream_url(upstream_http_base: &str) -> Result<String, String> 
     Ok(format!("{ws_base}/v1/stream"))
 }
 
-fn resolve_expected_pubkey(state: &AppState) -> Option<String> {
-    state
-        .config
-        .expected_beacon_pubkey_hex
-        .clone()
-        .or_else(|| {
-            std::env::var("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX")
-                .ok()
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-        })
-}
-
 async fn fetch_and_verify_upstream_metadata(
     state: &AppState,
     client: &reqwest::Client,
@@ -118,8 +105,8 @@ async fn fetch_and_verify_upstream_metadata(
         .map_err(|e| format!("decode {genesis_url} JSON failed: {e}"))?;
 
     let genesis = genesis_resp.genesis;
-    if let Some(expected_pin) = resolve_expected_pubkey(state) {
-        if genesis.beacon_pubkey_hex != expected_pin {
+    if let Some(expected_pin) = state.config.expected_beacon_pubkey_hex.as_deref() {
+        if !genesis.beacon_pubkey_hex.eq_ignore_ascii_case(expected_pin) {
             return Err(format!(
                 "ERR_BEACON_KEY_MISMATCH: expected pinned pubkey {expected_pin}, upstream returned {}",
                 genesis.beacon_pubkey_hex
@@ -665,7 +652,7 @@ mod tests {
 
     #[test]
     fn app_config_parses_relay_mode_upstream_and_cli_args() {
-        let default_cfg = AppConfig::from_lookup(|_| None);
+        let default_cfg = AppConfig::from_lookup(|_| None).unwrap();
         assert_eq!(default_cfg.node_mode, NodeMode::Primary);
         assert!(default_cfg.upstream_url.is_none());
         assert!(default_cfg.expected_beacon_pubkey_hex.is_none());
@@ -675,7 +662,8 @@ mod tests {
             "DIGITALTERRAKEY_UPSTREAM_URL" => Some("https://beacon.example.com/".into()),
             "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("ab".repeat(32)),
             _ => None,
-        });
+        })
+        .unwrap();
         assert_eq!(env_cfg.node_mode, NodeMode::Relay);
         assert_eq!(
             env_cfg.upstream_url.as_deref(),
@@ -702,6 +690,81 @@ mod tests {
         assert!(env_cfg
             .apply_cli_args(["--mode".to_string(), "invalid".to_string()])
             .is_err());
+
+        // Uppercase 64-hex CLI pin must normalize to lowercase; invalid length/hex must fail
+        env_cfg
+            .apply_cli_args([format!("--expected-pubkey={}", "CD".repeat(32))])
+            .unwrap();
+        assert_eq!(
+            env_cfg.expected_beacon_pubkey_hex.as_deref(),
+            Some("cd".repeat(32).as_str())
+        );
+        assert!(env_cfg
+            .apply_cli_args(["--expected-pubkey".into(), "ab".repeat(31)])
+            .is_err());
+        assert!(env_cfg
+            .apply_cli_args(["--expected-pubkey".into(), "zz".repeat(32)])
+            .is_err());
+        assert!(env_cfg
+            .apply_cli_args(["--expected-pubkey".into(), "   ".into()])
+            .is_err());
+    }
+
+    #[test]
+    fn app_config_validates_node_mode_and_normalizes_expected_pubkey_from_env() {
+        // Blank and unset DIGITALTERRAKEY_NODE_MODE default to Primary
+        let blank_mode = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("   ".into()),
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("".into()),
+            _ => None,
+        })
+        .unwrap();
+        assert_eq!(blank_mode.node_mode, NodeMode::Primary);
+        assert!(blank_mode.expected_beacon_pubkey_hex.is_none());
+
+        // Case-insensitive primary / relay parse cleanly
+        let primary_upper = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("PRIMARY".into()),
+            _ => None,
+        })
+        .unwrap();
+        assert_eq!(primary_upper.node_mode, NodeMode::Primary);
+
+        let relay_upper = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("RELAY".into()),
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some(format!(" {} ", "EF".repeat(32))),
+            _ => None,
+        })
+        .unwrap();
+        assert_eq!(relay_upper.node_mode, NodeMode::Relay);
+        assert_eq!(
+            relay_upper.expected_beacon_pubkey_hex.as_deref(),
+            Some("ef".repeat(32).as_str())
+        );
+
+        // Unrecognized non-empty node mode (e.g. typo "realy") MUST fail closed
+        assert!(AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("realy".into()),
+            _ => None,
+        })
+        .is_err());
+
+        // Invalid length / non-hex DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX MUST fail closed
+        assert!(AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("ab".repeat(31)),
+            _ => None,
+        })
+        .is_err());
+        assert!(AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("ab".repeat(33)),
+            _ => None,
+        })
+        .is_err());
+        assert!(AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("zz".repeat(32)),
+            _ => None,
+        })
+        .is_err());
     }
 
     #[tokio::test]
@@ -926,7 +989,8 @@ mod tests {
             "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
             "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
             _ => None,
-        });
+        })
+        .unwrap();
         let primary_state = AppState::new(primary_cfg).unwrap();
         let primary_genesis = primary_state.ring.read().await.genesis().clone();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -943,7 +1007,8 @@ mod tests {
             "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
             "DIGITALTERRAKEY_UPSTREAM_URL" => Some(base.clone()),
             _ => None,
-        });
+        })
+        .unwrap();
         let relay_state = AppState::new(relay_cfg).unwrap();
         {
             let mut ring = relay_state.ring.write().await;
@@ -990,6 +1055,101 @@ mod tests {
             .expect("session exited cleanly on unbridgeable gap instead of looping forever")
             .unwrap();
         assert!(res.is_err());
+
+        srv.abort();
+    }
+
+    #[tokio::test]
+    async fn relay_uses_state_config_expected_pubkey_without_env_fallback() {
+        use crate::build_router;
+
+        struct EnvGuard(&'static str);
+        impl Drop for EnvGuard {
+            fn drop(&mut self) {
+                std::env::remove_var(self.0);
+            }
+        }
+
+        let mut primary_cfg = AppConfig::in_memory_for_test();
+        primary_cfg.beacon_seed = [0x88_u8; 32];
+        let primary_state = AppState::new(primary_cfg).unwrap();
+        let primary_pubkey = primary_state.signer.public_key_hex();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let base = format!("http://{addr}");
+        let srv = tokio::spawn({
+            let st = primary_state.clone();
+            async move {
+                let _ = axum::serve(listener, build_router(st)).await;
+            }
+        });
+
+        // Set a mismatched pubkey in process env; relay with expected_beacon_pubkey_hex=None must ignore env
+        let _guard = EnvGuard("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX");
+        std::env::set_var("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX", "00".repeat(32));
+
+        let mut relay_cfg = AppConfig::in_memory_for_test();
+        relay_cfg.node_mode = NodeMode::Relay;
+        relay_cfg.expected_beacon_pubkey_hex = None;
+        let relay_state = AppState::new(relay_cfg).unwrap();
+
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let res = fetch_and_verify_upstream_metadata(&relay_state, &client, &base).await;
+        assert!(
+            res.is_ok(),
+            "relay must read solely from state.config.expected_beacon_pubkey_hex without env fallback: {res:?}"
+        );
+
+        // Pinning via uppercase 64-hex env var via from_lookup normalizes and verifies cleanly
+        let env_pinned_cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => {
+                Some(primary_pubkey.to_ascii_uppercase())
+            }
+            "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+            "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+            _ => None,
+        })
+        .unwrap();
+        assert_eq!(
+            env_pinned_cfg.expected_beacon_pubkey_hex.as_deref(),
+            Some(primary_pubkey.as_str())
+        );
+        let env_pinned_state = AppState::new(env_pinned_cfg).unwrap();
+        assert!(
+            fetch_and_verify_upstream_metadata(&env_pinned_state, &client, &base)
+                .await
+                .is_ok()
+        );
+
+        // Pinning via CLI uppercase 64-hex normalizes and verifies cleanly
+        let mut pinned_cfg = AppConfig::in_memory_for_test();
+        pinned_cfg.node_mode = NodeMode::Relay;
+        pinned_cfg
+            .apply_cli_args([format!(
+                "--expected-pubkey={}",
+                primary_pubkey.to_ascii_uppercase()
+            )])
+            .unwrap();
+        let pinned_state = AppState::new(pinned_cfg).unwrap();
+        assert!(
+            fetch_and_verify_upstream_metadata(&pinned_state, &client, &base)
+                .await
+                .is_ok()
+        );
+
+        // Mismatched state.config pin still fails closed
+        let mut bad_cfg = AppConfig::in_memory_for_test();
+        bad_cfg.node_mode = NodeMode::Relay;
+        bad_cfg.expected_beacon_pubkey_hex = Some("ff".repeat(32));
+        let bad_state = AppState::new(bad_cfg).unwrap();
+        let err = fetch_and_verify_upstream_metadata(&bad_state, &client, &base)
+            .await
+            .unwrap_err();
+        assert!(err.contains("ERR_BEACON_KEY_MISMATCH"));
 
         srv.abort();
     }

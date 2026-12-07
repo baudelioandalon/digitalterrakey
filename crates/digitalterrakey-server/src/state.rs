@@ -35,10 +35,35 @@ fn normalize_key_sha256(raw: &str) -> String {
     }
 }
 
+fn parse_hex64_pubkey(raw: &str, source: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.len() != 64 || !trimmed.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(format!(
+            "invalid {source}: expected 64-char hex Ed25519 public key"
+        ));
+    }
+    Ok(trimmed.to_ascii_lowercase())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NodeMode {
     Primary,
     Relay,
+}
+
+impl NodeMode {
+    pub fn parse(raw: &str) -> Result<Self, String> {
+        let trimmed = raw.trim();
+        if trimmed.eq_ignore_ascii_case("primary") {
+            Ok(Self::Primary)
+        } else if trimmed.eq_ignore_ascii_case("relay") {
+            Ok(Self::Relay)
+        } else {
+            Err(format!(
+                "invalid node mode '{raw}', expected 'primary' or 'relay'"
+            ))
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -117,11 +142,11 @@ impl AppConfig {
         }
     }
 
-    pub fn from_env() -> Self {
+    pub fn from_env() -> Result<Self, String> {
         Self::from_lookup(|k| std::env::var(k).ok())
     }
 
-    pub fn from_lookup<F>(lookup: F) -> Self
+    pub fn from_lookup<F>(lookup: F) -> Result<Self, String>
     where
         F: Fn(&str) -> Option<String>,
     {
@@ -145,21 +170,22 @@ impl AppConfig {
                 t.eq_ignore_ascii_case("true") || t == "1"
             })
             .unwrap_or(false);
-        let node_mode = lookup("DIGITALTERRAKEY_NODE_MODE")
-            .map(|v| {
-                if v.trim().eq_ignore_ascii_case("relay") {
-                    NodeMode::Relay
-                } else {
-                    NodeMode::Primary
-                }
-            })
-            .unwrap_or(NodeMode::Primary);
+        let node_mode = match lookup("DIGITALTERRAKEY_NODE_MODE") {
+            Some(v) if !v.trim().is_empty() => {
+                NodeMode::parse(&v).map_err(|e| format!("DIGITALTERRAKEY_NODE_MODE: {e}"))?
+            }
+            _ => NodeMode::Primary,
+        };
         let upstream_url = lookup("DIGITALTERRAKEY_UPSTREAM_URL")
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
-        let expected_beacon_pubkey_hex = lookup("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX")
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty());
+        let expected_beacon_pubkey_hex = match lookup("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX") {
+            Some(raw) if !raw.trim().is_empty() => Some(parse_hex64_pubkey(
+                &raw,
+                "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX",
+            )?),
+            _ => None,
+        };
         let mut beacon_seed = [0u8; 32];
         if let Some(hex_seed) = lookup("DIGITALTERRAKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
@@ -196,7 +222,7 @@ impl AppConfig {
         let enable_live_ingestors = lookup("DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS")
             .map(|v| v != "false" && v != "0")
             .unwrap_or(true);
-        Self {
+        Ok(Self {
             bind_addr,
             db_path,
             catalog_path,
@@ -212,7 +238,7 @@ impl AppConfig {
             allow_anonymous_derive,
             facecheck_secrets,
             enable_live_ingestors,
-        }
+        })
     }
 
     pub fn apply_cli_args<I>(&mut self, args: I) -> Result<(), String>
@@ -250,18 +276,9 @@ impl AppConfig {
     }
 
     fn set_node_mode_str(&mut self, val: &str) -> Result<(), String> {
-        let trimmed = val.trim();
-        if trimmed.eq_ignore_ascii_case("primary") {
-            self.node_mode = NodeMode::Primary;
-            Ok(())
-        } else if trimmed.eq_ignore_ascii_case("relay") {
-            self.node_mode = NodeMode::Relay;
-            Ok(())
-        } else {
-            Err(format!(
-                "invalid --mode '{val}', expected 'primary' or 'relay'"
-            ))
-        }
+        self.node_mode = NodeMode::parse(val)
+            .map_err(|_| format!("invalid --mode '{val}', expected 'primary' or 'relay'"))?;
+        Ok(())
     }
 
     fn set_upstream_str(&mut self, val: &str) -> Result<(), String> {
@@ -278,7 +295,8 @@ impl AppConfig {
         if trimmed.is_empty() {
             return Err("--expected-pubkey must not be empty".to_string());
         }
-        self.expected_beacon_pubkey_hex = Some(trimmed.to_string());
+        let normalized = parse_hex64_pubkey(trimmed, "--expected-pubkey")?;
+        self.expected_beacon_pubkey_hex = Some(normalized);
         Ok(())
     }
 }
@@ -328,6 +346,7 @@ impl ZeroizeOnDrop for ForgeSession {}
 pub struct AppState {
     pub config: AppConfig,
     pub catalog: Mutex<DtkCatalogStore>,
+    pub cached_catalog: RwLock<SignedCatalogManifest>,
     pub upstream_catalog: RwLock<Option<SignedCatalogManifest>>,
     pub ring: RwLock<InMemoryRingSink>,
     pub store: Mutex<PublicStore>,
@@ -360,6 +379,7 @@ impl AppState {
             config.genesis_unix_sec,
             &signer,
         )?;
+        let cached_catalog = catalog.export_signed_manifest(&signer)?;
         let genesis = catalog.genesis()?;
         let buoys = catalog.list_buoy_origins()?;
         let ring = InMemoryRingSink::new(genesis);
@@ -405,6 +425,7 @@ impl AppState {
         Ok(Arc::new(Self {
             config,
             catalog: Mutex::new(catalog),
+            cached_catalog: RwLock::new(cached_catalog),
             upstream_catalog: RwLock::new(None),
             ring: RwLock::new(ring),
             store: Mutex::new(store),
@@ -418,6 +439,16 @@ impl AppState {
             facecheck: Mutex::new(facecheck),
             forge_sessions: Mutex::new(HashMap::new()),
         }))
+    }
+
+    pub async fn refresh_cached_catalog(&self) -> Result<SignedCatalogManifest, CatalogError> {
+        let manifest = self
+            .catalog
+            .lock()
+            .await
+            .export_signed_manifest(&self.signer)?;
+        *self.cached_catalog.write().await = manifest.clone();
+        Ok(manifest)
     }
 
     pub fn verify_api_key(&self, presented: Option<&str>) -> bool {

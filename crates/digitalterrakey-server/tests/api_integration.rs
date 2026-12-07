@@ -1906,7 +1906,7 @@ async fn zero_db_streaming_mode_serves_genesis_catalog_snapshot_and_beacons_with
     use digitalterrakey_server::routes::public::GenesisStatusResponse;
 
     // 1. Default AppConfig::from_lookup enforces zero-DB streaming (archive_pulses_to_sqlite = false)
-    let default_cfg = AppConfig::from_lookup(|_| None);
+    let default_cfg = AppConfig::from_lookup(|_| None).unwrap();
     assert_eq!(default_cfg.world_id, "DTK-W01");
     assert_eq!(default_cfg.catalog_path, "digitalterrakey_catalog.db");
     assert!(!default_cfg.archive_pulses_to_sqlite);
@@ -1923,7 +1923,8 @@ async fn zero_db_streaming_mode_serves_genesis_catalog_snapshot_and_beacons_with
         "DIGITALTERRAKEY_CATALOG_PATH" => Some(cat_path.to_string_lossy().into_owned()),
         "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
         _ => None,
-    });
+    })
+    .unwrap();
     assert!(!cfg.archive_pulses_to_sqlite);
     assert_eq!(cfg.genesis_unix_sec, 1_796_600_000);
     cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
@@ -2171,7 +2172,8 @@ async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_ta
         "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
         "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
         _ => None,
-    });
+    })
+    .unwrap();
     primary_cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
     assert_eq!(primary_cfg.node_mode, NodeMode::Primary);
 
@@ -2196,7 +2198,8 @@ async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_ta
         "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
         "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
         _ => None,
-    });
+    })
+    .unwrap();
     assert_eq!(relay_cfg.node_mode, NodeMode::Relay);
     assert_eq!(relay_cfg.upstream_url.as_deref(), Some(primary_base.as_str()));
 
@@ -2411,7 +2414,8 @@ async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_ta
         "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
         "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
         _ => None,
-    });
+    })
+    .unwrap();
     let bad_pin_state = AppState::new(bad_pin_cfg).unwrap();
     let bad_pin_loop = spawn_relay_loop(bad_pin_state.clone(), primary_base.clone());
     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -2454,7 +2458,8 @@ async fn relay_mode_enforces_503_before_sync_and_403_read_only_on_mutations() {
         "DIGITALTERRAKEY_CATALOG_PATH" => Some(bogus_cat.to_string_lossy().into_owned()),
         "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
         _ => None,
-    });
+    })
+    .unwrap();
     cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
     assert_eq!(cfg.node_mode, NodeMode::Relay);
 
@@ -2544,4 +2549,69 @@ async fn relay_mode_enforces_503_before_sync_and_403_read_only_on_mutations() {
         assert_eq!(json["error_code"], "RELAY_READ_ONLY");
         assert_eq!(json["message"], "relay nodes are read-only verifying mirrors");
     }
+}
+
+#[tokio::test]
+async fn get_catalog_v1_serves_cached_manifest_from_ram_without_locking_sqlite_or_drifting() {
+    use digitalterrakey_server::catalog::verify_signed_catalog;
+
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let app = build_router(state.clone());
+    let pub_key_hex = state.signer.public_key_hex();
+
+    // Hold SQLite catalog mutex to prove GET /v1/catalog/v1 serves directly from RAM
+    let _catalog_guard = state.catalog.lock().await;
+
+    let r1 = tokio::time::timeout(
+        std::time::Duration::from_secs(1),
+        app.clone()
+            .oneshot(Request::get("/v1/catalog/v1").body(Body::empty()).unwrap()),
+    )
+    .await
+    .expect("GET /v1/catalog/v1 must not block on SQLite catalog mutex")
+    .unwrap();
+    assert_eq!(r1.status(), StatusCode::OK);
+    let m1: SignedCatalogManifest = serde_json::from_value(body_json(r1).await).unwrap();
+
+    let r2 = tokio::time::timeout(
+        std::time::Duration::from_secs(1),
+        app.clone()
+            .oneshot(Request::get("/v1/catalog/v1").body(Body::empty()).unwrap()),
+    )
+    .await
+    .expect("second GET /v1/catalog/v1 must not block on SQLite catalog mutex")
+    .unwrap();
+    assert_eq!(r2.status(), StatusCode::OK);
+    let m2: SignedCatalogManifest = serde_json::from_value(body_json(r2).await).unwrap();
+
+    assert_eq!(m1.catalog_cid_blake3, m2.catalog_cid_blake3);
+    assert_eq!(m1.signature_hex, m2.signature_hex);
+    assert_eq!(m1.payload, m2.payload);
+    verify_signed_catalog(&m1, &pub_key_hex).unwrap();
+
+    // Releasing SQLite lock, mutating catalog, and calling refresh_cached_catalog updates RAM cache
+    drop(_catalog_guard);
+    state
+        .catalog
+        .lock()
+        .await
+        .upsert_buoy_origin(&BuoyOrigin {
+            buoy_id: "NDBC-46059".into(),
+            name: "California Offshore".into(),
+            source_kind: BuoySourceKind::NoaaNdbc,
+            lat: 38.05,
+            lon: -129.97,
+        })
+        .unwrap();
+    let refreshed = state.refresh_cached_catalog().await.unwrap();
+    assert_eq!(refreshed.payload.buoys.len(), m1.payload.buoys.len() + 1);
+
+    let r3 = app
+        .oneshot(Request::get("/v1/catalog/v1").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(r3.status(), StatusCode::OK);
+    let m3: SignedCatalogManifest = serde_json::from_value(body_json(r3).await).unwrap();
+    assert_eq!(m3, refreshed);
+    verify_signed_catalog(&m3, &pub_key_hex).unwrap();
 }

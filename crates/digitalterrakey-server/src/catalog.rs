@@ -113,6 +113,10 @@ pub enum CatalogError {
         expected_sha256: String,
         actual_sha256: String,
     },
+    UnsupportedSchemaVersion {
+        found: i64,
+        max_supported: i64,
+    },
     BeaconKeyMismatch {
         expected_world_id: String,
         stored_world_id: String,
@@ -134,6 +138,13 @@ impl fmt::Display for CatalogError {
             } => write!(
                 f,
                 "catalog migration checksum mismatch for v{version} ({name}): expected {expected_sha256}, found {actual_sha256}"
+            ),
+            Self::UnsupportedSchemaVersion {
+                found,
+                max_supported,
+            } => write!(
+                f,
+                "unsupported catalog schema version v{found} (max supported: v{max_supported})"
             ),
             Self::BeaconKeyMismatch {
                 expected_world_id,
@@ -446,6 +457,19 @@ impl DtkCatalogStore {
                 applied_at_ms INTEGER NOT NULL
             );",
         )?;
+
+        let max_supported = MIGRATIONS.iter().map(|&(v, _, _)| v).max().unwrap_or(0);
+        let max_applied: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM dtk_catalog_migrations",
+            [],
+            |r| r.get(0),
+        )?;
+        if max_applied > max_supported {
+            return Err(CatalogError::UnsupportedSchemaVersion {
+                found: max_applied,
+                max_supported,
+            });
+        }
 
         for &(version, name, sql) in MIGRATIONS {
             let expected_sha256 = sha256_hex(sql);
@@ -1222,5 +1246,72 @@ mod tests {
             verify_signed_catalog(&bad_species, &signer_a.public_key_hex()),
             Err(CatalogError::InvalidSignature(_))
         ));
+    }
+
+    #[test]
+    fn catalog_rejects_unknown_higher_schema_version_fail_closed() {
+        let dir = std::env::temp_dir().join(format!("dtk-cat-v99-{}.db", uuid::Uuid::new_v4()));
+        let path = dir.to_string_lossy().to_string();
+        let signer = BeaconSigner::from_seed([77u8; 32]);
+
+        let store = DtkCatalogStore::open_and_migrate(&path, "DTK-W01", 1_796_600_000, &signer)
+            .expect("initial v1 migration");
+        drop(store);
+
+        let conn = rusqlite::Connection::open(&path).expect("open raw sqlite");
+        conn.execute(
+            "INSERT INTO dtk_catalog_migrations (version, name, sha256, applied_at_ms)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![99_i64, "0099_future_schema", "aa".repeat(32), 1_796_600_000_000_i64],
+        )
+        .unwrap();
+        drop(conn);
+
+        let res = DtkCatalogStore::open_and_migrate(&path, "DTK-W01", 1_796_600_000, &signer);
+        assert!(
+            matches!(
+                res,
+                Err(CatalogError::UnsupportedSchemaVersion {
+                    found: 99,
+                    max_supported: 1
+                })
+            ),
+            "older binary must fail closed when DB has higher schema version 99"
+        );
+
+        let _ = std::fs::remove_file(&dir);
+        let _ = std::fs::remove_file(format!("{path}-wal"));
+        let _ = std::fs::remove_file(format!("{path}-shm"));
+
+        // Also fail closed when a DB contains ONLY an unknown higher schema version row (no v1 row)
+        let dir2 = std::env::temp_dir().join(format!("dtk-cat-only-v99-{}.db", uuid::Uuid::new_v4()));
+        let path2 = dir2.to_string_lossy().to_string();
+        let conn2 = rusqlite::Connection::open(&path2).unwrap();
+        conn2
+            .execute_batch(
+                "CREATE TABLE dtk_catalog_migrations (
+                    version INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    sha256 TEXT NOT NULL,
+                    applied_at_ms INTEGER NOT NULL
+                );
+                INSERT INTO dtk_catalog_migrations (version, name, sha256, applied_at_ms)
+                VALUES (99, '0099_future_schema', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 1796600000000);",
+            )
+            .unwrap();
+        drop(conn2);
+
+        let res2 = DtkCatalogStore::open_and_migrate(&path2, "DTK-W01", 1_796_600_000, &signer);
+        assert!(matches!(
+            res2,
+            Err(CatalogError::UnsupportedSchemaVersion {
+                found: 99,
+                max_supported: 1
+            })
+        ));
+
+        let _ = std::fs::remove_file(&dir2);
+        let _ = std::fs::remove_file(format!("{path2}-wal"));
+        let _ = std::fs::remove_file(format!("{path2}-shm"));
     }
 }

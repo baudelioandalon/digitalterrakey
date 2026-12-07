@@ -235,13 +235,7 @@ pub async fn get_catalog_v1(
             })?;
         return Ok(Json(manifest));
     }
-    let manifest = state
-        .catalog
-        .lock()
-        .await
-        .export_signed_manifest(&state.signer)
-        .map_err(HttpError::db)?;
-    Ok(Json(manifest))
+    Ok(Json(state.cached_catalog.read().await.clone()))
 }
 
 #[utoipa::path(get, path = "/v1/stream/snapshot", responses((status = 200, body = StreamDeltaEnvelope)))]

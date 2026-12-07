@@ -697,7 +697,8 @@ mod part1_tests {
             "DIGITALTERRAKEY_FACECHECK_SECRETS" => Some("fc1:fc-secret-val".into()),
             "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("ab".repeat(32)),
             _ => None,
-        });
+        })
+        .unwrap();
         assert_eq!(
             cfg.admin_key_sha256.as_deref(),
             Some(sha256_hex("super-admin-secret").as_str())
@@ -765,7 +766,8 @@ mod part1_tests {
             "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("11".repeat(32)),
             "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
             _ => None,
-        });
+        })
+        .unwrap();
         assert!(!cfg.archive_pulses_to_sqlite);
         assert_eq!(cfg.world_id, "DTK-W01");
         assert_eq!(cfg.genesis_unix_sec, 1_796_600_000);

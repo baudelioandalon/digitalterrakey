@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod mmdb;
 pub mod relay;
 pub mod ring_stream;
 pub mod routes;

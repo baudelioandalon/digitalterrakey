@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 pub const DTK_CATALOG_VERSION: &str = "DTK_CATALOG:v1.0.0";
 pub const DTK_STREAM_SCHEMA_VERSION: &str = "DTK_STREAM:v1.0.0";
 pub const DEFAULT_WORLD_ID: &str = "DTK-W01";
+pub const DTK_STREAM_TOKEN_PREFIX: &str = "dtk_stream_";
+pub const DTK_LIVE_TOKEN_PREFIX: &str = "dtk_live_";
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -144,6 +146,74 @@ pub struct TravelingFragmentDelta {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct BasinTickState {
+    pub basin_id: String,
+    pub display_name: String,
+    pub kind: WaterBodyKind,
+    pub approx_city: Option<String>,
+    pub approx_country: Option<String>,
+    pub approx_lat: Option<f64>,
+    pub approx_lon: Option<f64>,
+    pub observed_hz: f64,
+    pub expected_hz: f64,
+    pub current_fragment: TwoCharFragment,
+    pub leaf_hash_hex: String,
+    pub last_event_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
+pub struct BasinRegistrationRequest {
+    pub basin_id: String,
+    pub display_name: String,
+    pub kind: WaterBodyKind,
+    pub expected_hz: f64,
+    #[serde(default)]
+    pub approx_city: Option<String>,
+    #[serde(default)]
+    pub approx_country: Option<String>,
+    #[serde(default)]
+    pub approx_lat: Option<f64>,
+    #[serde(default)]
+    pub approx_lon: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct StatelessTokenClaims {
+    pub key_id: String,
+    pub client_name: String,
+    pub basin_id: Option<String>,
+    pub scopes: Vec<String>,
+    pub issued_at_sec: i64,
+    pub expires_at_sec: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct BasinRegistrationResult {
+    pub basin: StreamBasinSpec,
+    pub stream_token: String,
+    pub key_id: String,
+    pub beacon_pubkey_hex: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct SignedBioSnapshotReceipt {
+    pub receipt: crate::BioSnapshotReceipt,
+    pub beacon_pubkey_hex: String,
+    pub receipt_hash_hex: String,
+    pub signature_hex: String,
+}
+
+fn default_ecg_amplitude() -> f64 {
+    1.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct ActiveFishDelta {
     pub fish_id_short: String,
     pub species_id: String,
@@ -155,6 +225,10 @@ pub struct ActiveFishDelta {
     pub lon: f64,
     pub last_fragment: TwoCharFragment,
     pub last_heartbeat_sec: i64,
+    #[serde(default)]
+    pub birth_existence_seq: u64,
+    #[serde(default = "default_ecg_amplitude")]
+    pub ecg_amplitude: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -165,6 +239,10 @@ pub struct StreamDeltaPayload {
     pub active_fish_count: usize,
     pub traveling_fragments: Vec<TravelingFragmentDelta>,
     pub active_school_delta: Vec<ActiveFishDelta>,
+    #[serde(default)]
+    pub basins_merkle_root: String,
+    #[serde(default)]
+    pub active_basins: Vec<BasinTickState>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -354,7 +432,11 @@ mod tests {
                     lon: -68.4,
                     last_fragment: frag,
                     last_heartbeat_sec: 1_796_599_900,
+                    birth_existence_seq: 1,
+                    ecg_amplitude: 0.75,
                 }],
+                basins_merkle_root: "4".repeat(64),
+                active_basins: Vec::new(),
             },
         };
 
@@ -363,5 +445,76 @@ mod tests {
         assert!(json.contains("\"pulse_state\":\"fading\""));
         let decoded: StreamDeltaEnvelope = serde_json::from_str(&json).unwrap();
         assert_eq!(decoded, envelope);
+    }
+
+    #[test]
+    fn basin_state_and_token_claims_roundtrip_with_pulse_end() {
+        let pulse_json = serde_json::to_string(&crate::FaceCheckEventKind::PulseEnd).unwrap();
+        assert_eq!(pulse_json, "\"pulse_end\"");
+
+        let claim = StatelessTokenClaims {
+            key_id: "key-basin-01".to_string(),
+            client_name: "mx-river-agent".to_string(),
+            basin_id: Some("river:mx-lerma".to_string()),
+            scopes: vec!["mcp:push".to_string(), "stream:read".to_string()],
+            issued_at_sec: 1_796_600_000,
+            expires_at_sec: Some(1_896_600_000),
+        };
+        let encoded = serde_json::to_string(&claim).unwrap();
+        let decoded: StatelessTokenClaims = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded, claim);
+
+        let legacy_fish_json = r#"{
+            "fish_id_short": "f001",
+            "species_id": "koi_master",
+            "school_id": "atlantic_north",
+            "is_master": true,
+            "kyc_id_verified": true,
+            "pulse_state": "active",
+            "lat": 20.7,
+            "lon": -103.3,
+            "last_fragment": "4c",
+            "last_heartbeat_sec": 1796600000
+        }"#;
+        let legacy_fish: ActiveFishDelta = serde_json::from_str(legacy_fish_json).unwrap();
+        assert_eq!(legacy_fish.birth_existence_seq, 0);
+        assert_eq!(legacy_fish.ecg_amplitude, 1.0);
+
+        let legacy_delta_json = r#"{
+            "active_buoys_count": 5,
+            "active_basins_count": 1,
+            "active_fish_count": 1,
+            "traveling_fragments": [],
+            "active_school_delta": []
+        }"#;
+        let legacy_delta: StreamDeltaPayload = serde_json::from_str(legacy_delta_json).unwrap();
+        assert_eq!(legacy_delta.basins_merkle_root, "");
+        assert!(legacy_delta.active_basins.is_empty());
+
+        let unknown_reg = r#"{
+            "basin_id": "river:test",
+            "display_name": "Test River",
+            "kind": "river",
+            "expected_hz": 1.0,
+            "secret_ip": "1.2.3.4"
+        }"#;
+        assert!(serde_json::from_str::<BasinRegistrationRequest>(unknown_reg).is_err());
+
+        let pulse_input = crate::BasinPulseInput {
+            basin_id: "river:test".into(),
+            display_name: "Test River".into(),
+            kind: WaterBodyKind::River,
+            expected_hz: 1.0,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.7),
+            approx_lon: Some(-103.3),
+            leaf_digest: [7u8; 32],
+            fragment: TwoCharFragment::new('4', 'c').unwrap(),
+            occurred_at_ms: 1_796_600_000_000,
+        };
+        let pulse_roundtrip: crate::BasinPulseInput =
+            serde_json::from_str(&serde_json::to_string(&pulse_input).unwrap()).unwrap();
+        assert_eq!(pulse_roundtrip, pulse_input);
     }
 }

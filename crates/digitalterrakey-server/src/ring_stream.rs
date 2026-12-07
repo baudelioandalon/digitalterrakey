@@ -363,6 +363,8 @@ impl InMemoryRingSink {
                 lon: f.lon,
                 last_fragment: f.last_fragment.clone(),
                 last_heartbeat_sec: f.last_heartbeat_sec,
+                birth_existence_seq: 0,
+                ecg_amplitude: 1.0,
             })
             .collect();
         active_school_delta.sort_by(|a, b| {
@@ -421,6 +423,8 @@ impl InMemoryRingSink {
                 active_fish_count,
                 traveling_fragments,
                 active_school_delta,
+                basins_merkle_root: String::new(),
+                active_basins: Vec::new(),
             },
         };
         self.latest_envelope = Some(envelope.clone());

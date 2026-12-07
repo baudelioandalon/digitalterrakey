@@ -30,6 +30,7 @@ pub enum FaceCheckEventKind {
     Birth,
     Heartbeat,
     Consume,
+    PulseEnd,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -211,6 +212,26 @@ pub struct BioSnapshotReceipt {
     pub extracted_fragment: TwoCharFragment,
     pub tick_unix_sec: i64,
     pub pulse_hash: String,
+    pub occurred_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct BasinPulseInput {
+    pub basin_id: String,
+    pub display_name: String,
+    pub kind: crate::WaterBodyKind,
+    pub expected_hz: f64,
+    #[serde(default)]
+    pub approx_city: Option<String>,
+    #[serde(default)]
+    pub approx_country: Option<String>,
+    #[serde(default)]
+    pub approx_lat: Option<f64>,
+    #[serde(default)]
+    pub approx_lon: Option<f64>,
+    pub leaf_digest: [u8; 32],
+    pub fragment: TwoCharFragment,
     pub occurred_at_ms: i64,
 }
 

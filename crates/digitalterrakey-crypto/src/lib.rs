@@ -28,6 +28,12 @@ pub enum CryptoError {
     InvalidDerivationPath(String),
     #[error("kdf failure: {0}")]
     KdfFailed(String),
+    #[error("invalid token: {0}")]
+    InvalidToken(String),
+    #[error("stateless token expired")]
+    TokenExpired,
+    #[error("serialization failure: {0}")]
+    Serialization(String),
 }
 
 #[cfg(test)]
@@ -276,5 +282,114 @@ mod part1_tests {
             verify_catalog_bytes(payload, "zzzz", &sig_hex, &signer.public_key_hex()),
             Err(CryptoError::InvalidHex(_))
         ));
+    }
+
+    #[test]
+    fn basin_merkle_tree_enforces_one_leaf_per_basin_per_tick() {
+        let f1 = TwoCharFragment::new('1', 'a').unwrap();
+        let f2 = TwoCharFragment::new('2', 'b').unwrap();
+        let b1_first = BasinTickState {
+            basin_id: "river:public-global".into(),
+            display_name: "Global Public River".into(),
+            kind: WaterBodyKind::River,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.7),
+            approx_lon: Some(-103.3),
+            observed_hz: 1.0,
+            expected_hz: 1.0,
+            current_fragment: f1.clone(),
+            leaf_hash_hex: hex::encode(compute_basin_leaf_digest("river:public-global", b"evt1", 1000)),
+            last_event_at_ms: 1000,
+        };
+        let b1_dup = BasinTickState {
+            observed_hz: 2.0,
+            current_fragment: f2,
+            leaf_hash_hex: hex::encode(compute_basin_leaf_digest("river:public-global", b"evt2", 1200)),
+            last_event_at_ms: 1200,
+            ..b1_first.clone()
+        };
+        let t_one = BasinMerkleTree::from_basin_states(std::slice::from_ref(&b1_dup));
+        let t_dedup = BasinMerkleTree::from_basin_states(&[b1_first, b1_dup]);
+        assert_eq!(
+            t_one.root(),
+            t_dedup.root(),
+            "duplicate basin_id within one tick must collapse to 1 leaf"
+        );
+        assert_eq!(t_dedup.leaf_count(), 1);
+
+        let empty = BasinMerkleTree::from_basin_states(&[]);
+        assert_eq!(empty.leaf_count(), 0);
+        assert_eq!(
+            empty.root(),
+            *blake3::hash(format!("{ARCHITECT_DOMAIN_PREFIX}:EMPTY_BASINS").as_bytes()).as_bytes()
+        );
+        assert_ne!(
+            hash_basin_batch_mix([1u8; 32], &t_dedup.root()),
+            hash_basin_batch_mix([1u8; 32], &empty.root())
+        );
+    }
+
+    #[test]
+    fn stateless_token_and_bio_receipt_sign_and_verify_fail_closed() {
+        let signer = BeaconSigner::from_seed([91u8; 32]);
+        let pk = signer.public_key_hex();
+        let claims = StatelessTokenClaims {
+            key_id: "k-stream-1".into(),
+            client_name: "hydro-node".into(),
+            basin_id: Some("lake:chapala".into()),
+            scopes: vec!["mcp:push".into()],
+            issued_at_sec: 1_796_600_000,
+            expires_at_sec: Some(1_796_603_600),
+        };
+        let token = signer.mint_stateless_token(DTK_STREAM_TOKEN_PREFIX, &claims).unwrap();
+        assert!(token.starts_with("dtk_stream_"));
+
+        let (prefix, verified) = verify_stateless_token(&token, &pk, 1_796_600_100).unwrap();
+        assert_eq!(prefix, "dtk_stream_");
+        assert_eq!(verified, claims);
+        assert!(verify_stateless_token(&token, &pk, 1_796_603_601).is_err(), "expired token must fail");
+        let mut tampered = token.clone();
+        let last = if tampered.ends_with('a') { 'b' } else { 'a' };
+        tampered.pop();
+        tampered.push(last);
+        assert!(verify_stateless_token(&tampered, &pk, 1_796_600_100).is_err());
+
+        let receipt = BioSnapshotReceipt {
+            receipt_id: "rcpt-1".into(),
+            fish_id: "a".repeat(64),
+            event_kind: FaceCheckEventKind::Birth,
+            identity_tier: IdentityTier::KycIdVerified,
+            extracted_fragment: TwoCharFragment::new('4', 'c').unwrap(),
+            tick_unix_sec: 1_796_600_010,
+            pulse_hash: "b".repeat(64),
+            occurred_at_ms: 1_796_600_010_000,
+        };
+        let mut signed = signer.sign_bio_receipt(&receipt).unwrap();
+        assert!(verify_bio_receipt(&signed, &pk).is_ok());
+        signed.receipt.occurred_at_ms += 1;
+        assert!(verify_bio_receipt(&signed, &pk).is_err());
+
+        let live_token = signer.mint_stateless_token(DTK_LIVE_TOKEN_PREFIX, &claims).unwrap();
+        assert!(live_token.starts_with(DTK_LIVE_TOKEN_PREFIX));
+        let (live_prefix, live_claims) =
+            verify_stateless_token(&live_token, &pk, 1_796_600_100).unwrap();
+        assert_eq!(live_prefix, DTK_LIVE_TOKEN_PREFIX);
+        assert_eq!(live_claims, claims);
+
+        let swapped_prefix = live_token.replacen(DTK_LIVE_TOKEN_PREFIX, DTK_STREAM_TOKEN_PREFIX, 1);
+        assert!(verify_stateless_token(&swapped_prefix, &pk, 1_796_600_100).is_err());
+
+        let other = BeaconSigner::from_seed([92u8; 32]);
+        assert!(verify_stateless_token(&live_token, &other.public_key_hex(), 1_796_600_100).is_err());
+
+        let pulse_end_frag = compute_bio_heartbeat_fragment(
+            &"a".repeat(64),
+            FaceCheckEventKind::PulseEnd,
+            IdentityTier::KycIdVerified,
+            "evt-end",
+            1_796_600_020_000,
+        );
+        assert_eq!(pulse_end_frag.as_str().len(), 2);
     }
 }

@@ -1,6 +1,9 @@
 use crate::{architect_v1_spec_sha256, CryptoError};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use digitalterrakey_domain::{
-    EntropyHealth, PublicPulse, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION, PROTOCOL_BINARY_VERSION,
+    BioSnapshotReceipt, EntropyHealth, FaceCheckEventKind, IdentityTier, PublicPulse,
+    SignedBioSnapshotReceipt, StatelessTokenClaims, ARCHITECT_DOMAIN_PREFIX, ARCHITECT_VERSION,
+    DTK_LIVE_TOKEN_PREFIX, DTK_STREAM_TOKEN_PREFIX, PROTOCOL_BINARY_VERSION,
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use sha3::{Digest, Sha3_256};
@@ -127,6 +130,163 @@ impl BeaconSigner {
         let sig: Signature = self.signing_key.sign(&cid);
         (hex::encode(cid), hex::encode(sig.to_bytes()))
     }
+
+    /// Mints a stateless Ed25519-signed token (`dtk_stream_*` or `dtk_live_*`).
+    pub fn mint_stateless_token(
+        &self,
+        prefix: &str,
+        claims: &StatelessTokenClaims,
+    ) -> Result<String, CryptoError> {
+        if prefix != DTK_STREAM_TOKEN_PREFIX && prefix != DTK_LIVE_TOKEN_PREFIX {
+            return Err(CryptoError::InvalidToken(
+                "unsupported stateless token prefix".to_string(),
+            ));
+        }
+        let payload_bytes =
+            serde_json::to_vec(claims).map_err(|e| CryptoError::Serialization(e.to_string()))?;
+        let digest = hash_stateless_token_payload(prefix, &payload_bytes);
+        let sig: Signature = self.signing_key.sign(&digest);
+        let payload_b64 = URL_SAFE_NO_PAD.encode(&payload_bytes);
+        let sig_b64 = URL_SAFE_NO_PAD.encode(sig.to_bytes());
+        Ok(format!("{prefix}{payload_b64}.{sig_b64}"))
+    }
+
+    /// Signs a `BioSnapshotReceipt` with domain-separated BLAKE3 and Ed25519.
+    pub fn sign_bio_receipt(
+        &self,
+        receipt: &BioSnapshotReceipt,
+    ) -> Result<SignedBioSnapshotReceipt, CryptoError> {
+        let digest = hash_bio_receipt(receipt);
+        let sig: Signature = self.signing_key.sign(&digest);
+        Ok(SignedBioSnapshotReceipt {
+            receipt: receipt.clone(),
+            beacon_pubkey_hex: self.public_key_hex(),
+            receipt_hash_hex: hex::encode(digest),
+            signature_hex: hex::encode(sig.to_bytes()),
+        })
+    }
+}
+
+fn hash_stateless_token_payload(prefix: &str, payload_bytes: &[u8]) -> [u8; 32] {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:STATELESS_TOKEN").as_bytes());
+    hasher.update(&(prefix.len() as u32).to_be_bytes());
+    hasher.update(prefix.as_bytes());
+    hasher.update(&(payload_bytes.len() as u64).to_be_bytes());
+    hasher.update(payload_bytes);
+    *hasher.finalize().as_bytes()
+}
+
+/// Verifies a stateless Ed25519 token (`dtk_stream_*` or `dtk_live_*`) and checks expiration.
+pub fn verify_stateless_token(
+    token: &str,
+    public_key_hex: &str,
+    now_sec: i64,
+) -> Result<(String, StatelessTokenClaims), CryptoError> {
+    let verifying_key = decode_verifying_key(public_key_hex)?;
+    let (prefix, rest) = if let Some(rest) = token.strip_prefix(DTK_STREAM_TOKEN_PREFIX) {
+        (DTK_STREAM_TOKEN_PREFIX, rest)
+    } else if let Some(rest) = token.strip_prefix(DTK_LIVE_TOKEN_PREFIX) {
+        (DTK_LIVE_TOKEN_PREFIX, rest)
+    } else {
+        return Err(CryptoError::InvalidToken(
+            "missing or unknown token prefix".to_string(),
+        ));
+    };
+
+    let (payload_b64, sig_b64) = rest
+        .split_once('.')
+        .ok_or_else(|| CryptoError::InvalidToken("malformed token structure".to_string()))?;
+    if payload_b64.is_empty() || sig_b64.is_empty() || sig_b64.contains('.') {
+        return Err(CryptoError::InvalidToken(
+            "malformed token segments".to_string(),
+        ));
+    }
+
+    let payload_bytes = URL_SAFE_NO_PAD
+        .decode(payload_b64)
+        .map_err(|e| CryptoError::InvalidToken(e.to_string()))?;
+    let sig_vec = URL_SAFE_NO_PAD
+        .decode(sig_b64)
+        .map_err(|e| CryptoError::InvalidToken(e.to_string()))?;
+    let sig_bytes: [u8; 64] = sig_vec
+        .try_into()
+        .map_err(|_| CryptoError::InvalidSignature)?;
+
+    let digest = hash_stateless_token_payload(prefix, &payload_bytes);
+    let sig = Signature::from_bytes(&sig_bytes);
+    verifying_key
+        .verify_strict(&digest, &sig)
+        .map_err(|_| CryptoError::InvalidSignature)?;
+
+    let claims: StatelessTokenClaims = serde_json::from_slice(&payload_bytes)
+        .map_err(|e| CryptoError::Serialization(e.to_string()))?;
+    if let Some(exp) = claims.expires_at_sec {
+        if now_sec > exp {
+            return Err(CryptoError::TokenExpired);
+        }
+    }
+
+    Ok((prefix.to_string(), claims))
+}
+
+fn hash_bio_receipt(receipt: &BioSnapshotReceipt) -> [u8; 32] {
+    let kind_tag: &[u8] = match receipt.event_kind {
+        FaceCheckEventKind::Birth => b"birth",
+        FaceCheckEventKind::Heartbeat => b"heartbeat",
+        FaceCheckEventKind::Consume => b"consume",
+        FaceCheckEventKind::PulseEnd => b"pulse_end",
+    };
+    let tier_tag: &[u8] = match receipt.identity_tier {
+        IdentityTier::Unverified => b"unverified",
+        IdentityTier::BiometricOnly => b"biometric_only",
+        IdentityTier::KycIdVerified => b"kyc_id_verified",
+    };
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:BIO_RECEIPT").as_bytes());
+    hasher.update(&(receipt.receipt_id.len() as u32).to_be_bytes());
+    hasher.update(receipt.receipt_id.as_bytes());
+    hasher.update(&(receipt.fish_id.len() as u32).to_be_bytes());
+    hasher.update(receipt.fish_id.as_bytes());
+    hasher.update(&(kind_tag.len() as u32).to_be_bytes());
+    hasher.update(kind_tag);
+    hasher.update(&(tier_tag.len() as u32).to_be_bytes());
+    hasher.update(tier_tag);
+    hasher.update(receipt.extracted_fragment.as_str().as_bytes());
+    hasher.update(&receipt.tick_unix_sec.to_be_bytes());
+    hasher.update(&(receipt.pulse_hash.len() as u32).to_be_bytes());
+    hasher.update(receipt.pulse_hash.as_bytes());
+    hasher.update(&receipt.occurred_at_ms.to_be_bytes());
+    *hasher.finalize().as_bytes()
+}
+
+/// Verifies a `SignedBioSnapshotReceipt` against `public_key_hex` (fail-closed).
+pub fn verify_bio_receipt(
+    signed: &SignedBioSnapshotReceipt,
+    public_key_hex: &str,
+) -> Result<(), CryptoError> {
+    let verifying_key = decode_verifying_key(public_key_hex)?;
+    if signed.beacon_pubkey_hex != hex::encode(verifying_key.to_bytes()) {
+        return Err(CryptoError::InvalidSignature);
+    }
+    let expected_hash: [u8; 32] = hex::decode(&signed.receipt_hash_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::PulseHashMismatch)?;
+    let actual_hash = hash_bio_receipt(&signed.receipt);
+    if !bool::from(actual_hash.ct_eq(&expected_hash))
+        || hex::encode(actual_hash) != signed.receipt_hash_hex
+    {
+        return Err(CryptoError::PulseHashMismatch);
+    }
+    let sig_bytes: [u8; 64] = hex::decode(&signed.signature_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::InvalidSignature)?;
+    let sig = Signature::from_bytes(&sig_bytes);
+    verifying_key
+        .verify_strict(&actual_hash, &sig)
+        .map_err(|_| CryptoError::InvalidSignature)
 }
 
 /// Computes the domain-separated BLAKE3 CID (`DIGITALTERRAKEY:ARCH:v1:CATALOG_MANIFEST`)

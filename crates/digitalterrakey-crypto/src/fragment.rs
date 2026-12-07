@@ -72,6 +72,7 @@ pub fn compute_bio_heartbeat_fragment(
         FaceCheckEventKind::Birth => b"birth",
         FaceCheckEventKind::Heartbeat => b"heartbeat",
         FaceCheckEventKind::Consume => b"consume",
+        FaceCheckEventKind::PulseEnd => b"pulse_end",
     };
     let tier_tag: &[u8] = match identity_tier {
         IdentityTier::Unverified => b"unverified",
@@ -184,6 +185,22 @@ pub fn compute_ping_current_fragment(
 ) -> TwoCharFragment {
     let digest = compute_ping_current_digest(target_id, org_group, rtt_ms, is_up, probed_at_ms);
     extract_two_char_from_digest(&digest)
+}
+
+pub fn compute_basin_leaf_digest(
+    basin_id: &str,
+    payload_hash: &[u8],
+    occurred_at_ms: i64,
+) -> [u8; 32] {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(ARCHITECT_DOMAIN_PREFIX.as_bytes());
+    hasher.update(b":BASIN_PULSE");
+    hasher.update(&(basin_id.len() as u32).to_be_bytes());
+    hasher.update(basin_id.as_bytes());
+    hasher.update(&(payload_hash.len() as u64).to_be_bytes());
+    hasher.update(payload_hash);
+    hasher.update(&occurred_at_ms.to_be_bytes());
+    *hasher.finalize().as_bytes()
 }
 
 pub fn compute_tide_batch_hash(

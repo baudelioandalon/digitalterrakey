@@ -10,7 +10,7 @@
 
 # DigitalTerraKey Core (`ARCHITECT:v1.0.0`)
 
-**Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Repository:** [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey) · **License:** [Apache-2.0](LICENSE)
+**Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Contact:** [hello@digitalterrakey.com](mailto:hello@digitalterrakey.com) · **Security:** [security@digitalterrakey.com](mailto:security@digitalterrakey.com) · **Repository:** [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey) · **License:** [Apache-2.0](LICENSE)
 
 **DigitalTerraKey** is a cyber-physical cryptographic entropy engine, live geospatial internet-mapping platform, defensive telemetry hub, and real-time Data-as-a-Service (`DaaS`) backend written in **Rust** with **WebAssembly (`wasm32-unknown-unknown`)** core crates.
 

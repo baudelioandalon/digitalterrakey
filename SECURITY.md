@@ -15,7 +15,7 @@ Security-sensitive components include:
 
 **Do not open a public GitHub issue for suspected security or cryptographic vulnerabilities.**
 
-Instead, please report vulnerabilities privately via **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab) or contact `@baudelioandalon` directly with:
+Instead, please report vulnerabilities privately via **GitHub Security Advisories** ("Report a vulnerability" under the repository's **Security** tab), email **[security@digitalterrakey.com](mailto:security@digitalterrakey.com)**, or contact `@baudelioandalon` directly with:
 
 1. A clear description of the vulnerability and affected crate(s) or endpoint(s).
 2. Steps to reproduce or a minimal proof of concept.
@@ -28,4 +28,4 @@ We will acknowledge receipt promptly, coordinate remediation privately, and cred
 - Never commit real `DIGITALTERRAKEY_BEACON_SEED_HEX`, `DIGITALTERRAKEY_API_KEYS`, `DIGITALTERRAKEY_ADMIN_KEY`, or `DIGITALTERRAKEY_FACECHECK_SECRETS` values.
 - Keep `DIGITALTERRAKEY_ALLOW_ANONYMOUS_DERIVE=false` in production deployments.
 - Ensure `EntropyHealth::Halted` always fails closed (`HTTP 503`) on key derivation and forge finalization.
-- Official project domain: [https://digitalterrakey.com](https://digitalterrakey.com) · Repository: [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey).
+- Official project domain: [https://digitalterrakey.com](https://digitalterrakey.com) · Security contact: [security@digitalterrakey.com](mailto:security@digitalterrakey.com) · General contact: [hello@digitalterrakey.com](mailto:hello@digitalterrakey.com) · Repository: [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey).

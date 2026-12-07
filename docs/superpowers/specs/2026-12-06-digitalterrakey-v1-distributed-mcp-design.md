@@ -1,152 +1,135 @@
-# DigitalTerraKey v1.0.0 (MVP) — Arquitectura de Streaming Distribuido en Tiempo Real (Cero Base de Datos en el Núcleo)
+# DigitalTerraKey v1.0.0 (MVP) — Especificación Definitiva: Catálogo Estructural Distribuido (`< 5 MB`), Streaming Puro `1 Hz`, MCP y Navegación Tipo Pez en 1ª Persona
 
-- **Estado:** Propuesta arquitectónica para revisión y aprobación
+- **Estado:** Lista para aprobación final antes del Plan de Implementación
 - **Versión base del protocolo:** `ARCHITECT:v1.0.0` (compatible hacia adelante con `v2.0.0` → `v4.0.0`)
-- **Versión del esquema de stream:** `DTK_STREAM:v1.0.0` (versionado de eventos en lugar de migraciones SQL)
+- **Versionado dual desacoplado:**
+  - **Estructura persistente distribuida:** `DTK_CATALOG:v1.0.0` (`< 5 MB`, firmado `Ed25519`, replicable vía Git / SQLite ligero / HTTP / IPFS)
+  - **Contenido vivo en tiempo real:** `DTK_STREAM:v1.0.0` (`0` bytes de contenido en disco, 100% RAM ring buffers `< 128 MB` + malla distribuida de relays)
 - **Licencia:** `Apache-2.0` (100% código abierto)
-- **Naturaleza del núcleo:** **Motor puro de streaming ciberfísico en tiempo real — SIN base de datos en el camino crítico (`0` tablas SQLite/Postgres en producción, 100% RAM + ring buffers acotados + malla distribuida de streaming).**
 
 ---
 
-## 1. Por qué "Cero Base de Datos, Solo Streaming" Resuelve los Mayores Hoyos de Golpe
+## 1. Principio Central: Esqueleto Estructural (`< 5 MB`) + Contenido 100% Streaming (`0` bytes en disco)
 
-Al eliminar la base de datos del núcleo de DigitalTerraKey y tratar todo el sistema como un **flujo oceánico vivo en RAM**:
-
-1. **Explosión de disco eliminada (`0 bytes/día`):** con ~1,000+ boyas reales a `1 Hz`, una DB relacional acumulaba ~15.5 GB/día (~5.6 TB/año). En modo *streaming puro* el consumo de disco es **cero** y la RAM permanece constante (`< 128 MB`) gracias a *ring buffers* de tamaño fijo.
-2. **Privacidad y Cero Retención por construcción física (`LFPDPPP` / `GDPR`):** no solo prometemos no guardar IPs públicas, payloads MCP, fotos, biometría, INE ni semillas privadas: **no existe ninguna base de datos donde pudieran quedar almacenados**. Todo dato entra a RAM, pasa por **Hash-and-Discard** (máximo 2 caracteres `0–9` + `a–f`) y se desvanece al terminar el segundo.
-3. **Latencia sub-milisegundo a `1 Hz`:** desaparece el cuello de botella `Mutex<PublicStore>` sobre `tokio`. El tick de `1 Hz` nunca espera a disco.
-4. **Escalabilidad distribuida open-source real:** cualquier nodo en cualquier país se conecta al stream firmado `Ed25519` (`WS /v1/stream`, `SSE /mcp` o malla P2P/NATS), verifica criptográficamente cada segundo en RAM y retransmite a sus propios usuarios sin administrar bases de datos ni migraciones.
-
----
-
-## 2. Arquitectura del Océano en Tiempo Real (Malla Distribuida 0-DB)
+DigitalTerraKey separa estrictamente **la anatomía del mundo** (que casi no crece y necesita coherencia estructurada en todos los nodos open-source) del **flujo vivo de información** (que corre a `1 Hz` en memoria y jamás se almacena en disco):
 
 ```mermaid
 flowchart LR
-    subgraph PHYS["Fuentes Físicas Reales (RAM Refresh)"]
-        NDBC["NOAA NDBC Bulk\n(~787 boyas / 5 min)"]
-        COOPS["NOAA CO-OPS\n(303 mareógrafos / 6 min)"]
-        USGS["USGS Sísmica\n(global / 60 s)"]
-        METEO["Open-Meteo Marine +\nDigitraffic AIS / 6 Faros"]
+    subgraph CAT["1. SÍ SE ALMACENA — Catálogo Estructural DTK (< 5 MB)\nDTK_CATALOG:v1.0.0 · Firmado Ed25519 · Replicable por cualquier nodo en < 1 s"]
+        C1["world_genesis + architect_versions\n(DTK-W01, Día 0 Seg 0, pubkey Ed25519)"]
+        C2["catalog_buoys (~1,100) + catalog_lighthouses (UN/LOCODE)"]
+        C3["taxonomy_ecosystems + taxonomy_reefs\n(agua salada/dulce/estuarios, arrecifes)"]
+        C4["taxonomy_fish_species + taxonomy_schools\n(especies de peces, reglas Master>Edad, cardúmenes)"]
+        C5["catalog_basins (cauces Ríos/Lagos MCP) + catalog_sensors + catalog_access_control"]
     end
 
-    subgraph INPUTS["Entradas Vivas al MCP Público (POST /mcp)"]
-        RIVERS["Ríos MCP (alta Hz)\nMMDB local en RAM -> ciudad (0 IP guardada)"]
-        LAKES["Lagos MCP (periódicos)\nFrecuencia propia + estado"]
-        FC["Backend FaceCheck\nCada enrolamiento/latido -> HMAC 64-hex (0 PII)"]
+    subgraph STR["2. NO SE ALMACENA — Streaming Puro en Tiempo Real (0 bytes de contenido en disco)\nDTK_STREAM:v1.0.0 · RAM Ring Buffers (< 128 MB) · Hash-and-Discard"]
+        T1["Lecturas físicas bulk en RAM (NOAA NDBC 787+, CO-OPS 303, USGS, Open-Meteo, AIS)"]
+        T2["Entradas MCP (/mcp): IP pública -> MMDB RAM -> ciudad -> descarte inmediato"]
+        T3["Peces FaceCheck vivos (1 Pez = 1 Cuenta)\nEnrolamientos/verificaciones = latidos y comida en su estela ECG DigitalPulseStream"]
+        T4["Motor 1 Hz: Letras viajeras 2-char + Llave Digital de la Tierra (Ed25519)"]
     end
 
-    subgraph CORE["DigitalTerraKey Stream Core — 0 DB / 100% RAM (1 Hz UTC)"]
-        Q["3 Colas por Prioridad\n1. physical_tx (protegida)\n2. verified_tx (FaceCheck + dtk_stream_*)\n3. public_mcp_tx (rate-limit por ip_hash RAM)"]
-        HAD["Hash-and-Discard RAM\n(max 2 chars 0-9 + a-f, 0 payload retenido)"]
-        RING["Ring Buffers Acotados en RAM\n• Catálogo vivo boyas (<=2048)\n• Ventana 60 s de pulsos 1 Hz\n• Cuencas activas (TTL 15 min)\n• Cardumen vivo FaceCheck (TTL activo)\n• Anti-replay HMAC (TTL 5 min)"]
-        SIGN["Motor 1 Hz (DTK-W01 · #existence_seq)\nBLAKE3 Buoy Root + BLAKE3 Basin Root\n-> Firma Ed25519 (Llave Digital de la Tierra)"]
+    subgraph EXP["3. Experiencias y Consumidores en Tiempo Real"]
+        MAP["Mapa Mundo Plano (Robinson)\nhttps://digitalterrakey.com"]
+        FPS["Navegación Tipo Pez en 1ª Persona\n(corrientes DigitalPulseStream + captura 2-char + forja WASM)"]
+        RELAY["Nodos Relay Comunitarios Open Source (0 DB)\nVerifican Ed25519 y retransmiten"]
+        FC["Backend FaceCheck\nEnvía enrolamientos/latidos al MCP y guarda sus propios recibos firmados"]
     end
 
-    subgraph MESH["Malla de Streaming Distribuido (Fan-Out Open Source)"]
-        EDGE["Nodos Relay / Edge Comunitarios (0 DB)\nVerifican Ed25519 en RAM y retransmiten"]
-        WEB["Mapa Mundo Plano en Vivo\n(https://digitalterrakey.com vía WSS)"]
-        MCP_OUT["Clientes Agentes IA / Apps\n(SSE GET /mcp + Tools JSON-RPC)"]
-        CON["Consumidores con su propia DB (Opcional)\n• FaceCheck guarda sus recibos firmados\n• Indexadores comunitarios graban épocas si desean"]
-    end
-
-    NDBC & COOPS & USGS & METEO --> Q
-    RIVERS & LAKES & FC --> Q
-    Q --> HAD --> RING --> SIGN
-    SIGN --> EDGE
-    EDGE --> WEB & MCP_OUT & CON
+    CAT -->|"Hidrata estructura en < 1 s"| STR
+    STR -->|"WS /v1/stream + SSE /mcp (1 Hz)"| MAP & FPS & RELAY & FC
 ```
 
----
+### Qué SÍ se almacena en el Catálogo Estructural (`DTK_CATALOG:v1.0.0`, `< 5 MB`)
 
-## 3. Los 12 Hoyos de Coherencia del Modelo "Solo Streaming" y su Solución Exacta (`v1.0.0`)
-
-Eliminar la base de datos resuelve disco y migraciones, pero abre **hoyos específicos de un sistema sin estado** que debemos resolver limpiamente desde `v1.0.0`:
-
-| # | Hoyo real sin base de datos | Fase | Solución exacta en DigitalTerraKey `v1.0.0` |
+| # | Entidad estructural | Contenido exacto almacenado | Lo que **NO** entra al catálogo (va solo por streaming) |
 |---|---|---|---|
-| **01** | **¿Cómo sobrevive `Día 0, Segundo 0` y el `Número de Existencia` a un reinicio sin DB?** | **Fase 1B** | **Génesis matemático + Sync desde peers:** `world_id = "DTK-W01"`, `DIGITALTERRAKEY_GENESIS_UNIX_SEC` (constante inmutable del instante cero) y `DIGITALTERRAKEY_BEACON_SEED_HEX` (llave fija). Así `elapsed_since_genesis_sec = now_utc - genesis_unix_sec` **nunca se reinicia a 0**. Para encadenar `prev_pulse_hash` y `existence_seq` tras un reinicio, el nodo consulta al arrancar a sus peers/relays vivos (`GET /v1/beacon/latest`) o, si todos arrancan desde frío, un archivo de estado mínimo de **256 bytes** (`last_head.json`, único puntero efímero opcional sin historial ni datos de usuarios). |
-| **02** | **¿Cómo autenticar API Keys (`dtk_live_*`) y tokens de Ríos/Lagos (`dtk_stream_*`) sin DB?** | **Fase 1C** | **Tokens Criptográficos Stateless (auto-verificables en RAM):** en lugar de guardar llaves en SQLite, `dtk_stream_*` y `dtk_live_*` son tokens firmados con `Ed25519` (formato compacto `dtk1.<payload_b64>.<sig_b64>`) que contienen `{ sub, basin_id, kind, scopes, rpm, exp_unix }`. Cualquier nodo DTK o relay los verifica en **nanosegundos en RAM** con la clave pública del emisor y una lista compacta en RAM/env de revocaciones si hiciera falta. **Cero consultas a DB.** |
-| **03** | **¿Dónde vive el historial largo de un Pez FaceCheck (`born_at`, dieta `h/d/s/m`, absorciones `Master > Edad`) si DTK no tiene DB?** | **Fase 1C–1D** | **Separación limpia de responsabilidades (Stateful Consumer / Stateless Stream):** DigitalTerraKey solo mantiene en RAM el **cardumen activo** (peces que latieron en las últimas `24 h` para pintarlos nadando en el mapa) y emite en cada evento un **`BioSnapshotReceipt` firmado `Ed25519`** con el `existence_seq` exacto. **FaceCheck** (que ya tiene su propia DB de cuentas) guarda sus recibos firmados y envía en cada pulso el resumen anónimo firmado (`is_master`, `born_unix_sec`, `recent_counts`) cuando quiera proyectar su tamaño/dieta en el mapa vivo. |
-| **04** | **¿Cómo detectar `ACTIVE → FADING → FLATLINE` de `DigitalPulseStream` sin historial de meses en DTK?** | **Fase 1C** | En el stream vivo de DTK, la transición visual en el mapa usa una ventana RAM configurable (`ACTIVE` si latió recientemente, `FADING` al enfriarse su frecuencia, `FLATLINE` al expirar la ventana o al recibir evento explícito `pulse_end` firmado por FaceCheck). La continuidad patrimonial a largo plazo (meses/años) la evalúa **FaceCheck o un nodo Indexador Comunitario** verificando la última marca firmada `Ed25519` emitida por DTK. |
-| **05** | **Anti-replay de FaceCheck en RAM si el nodo reinicia** | **Fase 1B** | Ventana temporal estricta (`±60 s` respecto a `now_utc`) + anillo `seen_hashes` en RAM de `120 s` (TTL automático) + en despliegues con múltiples nodos, los pulsos FaceCheck llevan `nonce` firmado y se deduplican por `event_hash` en la capa de entrada antes de emitir el recibo. |
-| **06** | **Anti-sesgo y DoS en el MCP público abierto (`POST /mcp`)** | **Fase 1C** | **3 colas aisladas en RAM** (`physical_tx` reservada para boyas reales, `verified_tx` para FaceCheck + `dtk_stream_*`, `public_mcp_tx` con *token bucket* por `ip_window_hash` en RAM) + **máximo 1 hoja `BLAKE3` por cuenca (`basin_id`) por segundo**, mezclada con ~1,000+ boyas oceánicas físicas incontrolables. |
-| **07** | **Catálogo global real de ~1,000+ boyas en RAM (no solo 8 fijas)** | **Fase 1B** | Ingestores *bulk* en segundo plano refrescando un `Arc<RwLock<BuoyCatalog>>` acotado (`MAX_BUOYS = 2048`): NOAA NDBC `latest_obs.txt` (~787 estaciones en 1 GET cada 5 min), NOAA CO-OPS `stations.json` (303 / 6 min), USGS `all_hour.geojson` (60 s), Open-Meteo Marine (Hemisferio Sur y costas MX) y Digitraffic AIS / 6 Faros `UN/LOCODE`. |
-| **08** | **Geolocalización por IP pública para Ríos/Lagos MCP sin guardar IPs** | **Fase 1C** | Base offline **DB-IP Lite / MaxMind GeoLite2-City `.mmdb`** mapeada en RAM (`<0.1 ms`), lista `DIGITALTERRAKEY_TRUSTED_PROXIES`, cuantización a centroide de ciudad (`~0.1°` / `Quadkey z=9`), prohibición de loguear IPs en `tracing`, y prueba en `zero_retention_audit.rs`. |
-| **09** | **Versionado evolutivo del sistema sin migraciones SQL (`v1.0.0 → v4.0.0`)** | **Fase 1B** | **Versionado de Envolventes de Stream (`StreamEnvelope<T>`):** cada mensaje JSON/binario en `WS /v1/stream`, `SSE /mcp` y la malla P2P declara `stream_schema: "DTK_STREAM:v1.0.0"`, `architect_version: "ARCHITECT:v1.0.0"` y `world_id: "DTK-W01"`. Nuevos campos en `v1.1.0` son estrictamente aditivos; cambios mayores abren tópico/canal `/v2/stream` en paralelo sin romper clientes `v1`. |
-| **10** | **Escalar a miles de espectadores simultáneos en `https://digitalterrakey.com`** | **Fase 1D** | **Nodos Relay sin DB (`--mode relay --upstream wss://api.digitalterrakey.com/v1/stream`):** un único nodo Faro emite `1` stream a `1 Hz`; `N` nodos Relay open-source (o Cloudflare/VPS regionales) verifican cada firma `Ed25519` en RAM y hacen *fan-out* a decenas de miles de navegadores y agentes MCP. |
-| **11** | **¿Qué pasa con el SQLite actual de `storage.rs` y los 52 tests existentes?** | **Fase 1B** | Se abstrae detrás de `trait TelemetrySink`: implementación principal **`InMemoryRingSink` (0 DB, default de producción)** con ring buffers acotados (`60 s` pulsos, `1,000` recibos recientes en RAM, `2,048` boyas, `512` cuencas activas, `2,048` peces vivos) + adaptador **`OptionalArchiveSink` (feature opt-in `sqlite-archive`)** para quienes deseen correr un nodo indexador/archivo comunitario aparte. |
-| **12** | **Límites HTTP, CORS, observabilidad y CI reproducible** | **Fase 1C** | `RequestBodyLimitLayer` (`64 KiB` en `/mcp`), CORS explícito para `https://digitalterrakey.com`, `/v1/health/metrics` (jitter `1 Hz`, profundidad de las 3 colas, RAM usada, boyas vivas, ríos/lagos y peces activos) + `scripts/verify_all.sh` local reproducible. |
+| **1** | `world_genesis` y `architect_versions` | `world_id` (`DTK-W01`), `genesis_unix_sec` (`Día 0, Segundo 0`), `beacon_pubkey_hex` inmutable, `ARCHITECT:v1.0.0`, `spec_sha256`. | Las `86,400` llaves/pulsos diarios (solo anillo de `60 s` en RAM + puntero opcional de cabeza de `256 B`). |
+| **2** | `catalog_buoys` y `catalog_lighthouses` | Estación (`buoy_id`, `source_kind`, nombre, `(lat, lon)` reales) y puertos `UN/LOCODE` (`MXZLO`, `MXVER`, `USLAX`, `NLRTM`, `SGSIN`, `FIHEL`). | Series históricas de oleaje, mareas, viento, presión o rutas AIS. |
+| **3** | `taxonomy_ecosystems` y `taxonomy_reefs` | Tipos de agua (`agua_salada`, `agua_dulce`, `estuario`), regiones oceánicas y ficha estructural de arrecifes/nichos (`reef_id`, `quadkey`, categoría, `presence_state`). | Contenido web, tráfico de navegación o logs de usuarios. |
+| **4** | `taxonomy_fish_species` y `taxonomy_schools` | Tipos de peces (`anonymous_digital`, `facecheck_standard`, `facecheck_kyc_verified`, `facecheck_master`, simbiontes), silueta/color/velocidad, regla `Master > Edad` y definición de **cardúmenes / corredores oceánicos**. | Datos personales de usuarios FaceCheck, fotos, biometría, nombres, INE ni historial de latidos. |
+| **5** | `catalog_basins` | Ficha fija de cauces registrados en MCP (`basin_id`, `kind: river|lake`, nombre público, `expected_hz`, ciudad declarada, `token_sha256` o pubkey del emisor). | Payloads crudos enviados por agentes o direcciones IP públicas. |
+| **6** | `catalog_sensors` | Lista de targets Ping globales (`Microsoft`, `Disney`, `Cloudflare`, `Wikimedia`) y definición de sensores honeypot defensivos. | Historial de `rtt_ms` ni tráfico crudo de ataques. |
+| **7** | `catalog_access_control` | `key_id`, `client_name`, `key_sha256`, `scopes`, `enabled` y revocaciones de tokens stateless `dtk_stream_*` / `dtk_live_*`. | Credenciales, semillas o llaves privadas en claro. |
 
 ---
 
-## 4. Contrato del Stream Versionado (`DTK_STREAM:v1.0.0`)
+## 2. Ontología Definitiva de los Peces FaceCheck y Navegación en 1ª Persona
 
-Cada tick emitido a `1 Hz` por `WS /v1/stream`, `GET /mcp` (SSE) y relays distribuidos viaja como un paquete compacto, auto-verificable y sin estado:
+### 2.1 Regla de Identidad Única (`1 Pez = 1 Cuenta FaceCheck`)
+- **Un Pez = una cuenta persistente de FaceCheck** representada únicamente por `fish_id = HMAC-SHA256(clave_privada_facecheck, user_id)` (64 hex, **0 fotos, 0 biometría, 0 nombre, 0 INE**).
+- **Cada enrolamiento (`birth`)** hace nacer al pez en su cardumen oceánico, registra su segundo de nacimiento (`born_existence_seq`) y enciende su **`DigitalPulseStream`**.
+- **Cada verificación en FaceCheck (`heartbeat`)** **NO crea un pez nuevo**: es un **latido / comida** que alimenta a ese pez, hace brillar su **estela ECG `DigitalPulseStream`**, incrementa su contador de actividad (`hora / día / semana / mes` conservado en FaceCheck con recibos firmados `Ed25519` de DTK) y dispara un fragmento irreversible de 2 caracteres (`BIO_PULSE`) hacia la **Llave Digital de la Tierra (`1 Hz`)**.
+- **Ciclo vital `DigitalPulseStream`:**
+  - `ACTIVE`: latiendo dentro de la ventana activa.
+  - `FADING`: amplitud ECG atenuándose al bajar la frecuencia de verificaciones.
+  - `FLATLINE`: inactividad prolongada o cierre criptográfico emitido por FaceCheck (`PULSE ENDED · 0 PII`), listo para continuidad en Fase 4.
+- **Autoridad de absorción (`Master > Edad`):** el linaje oficial de absorciones solo lo confirman eventos `consume` firmados con `HMAC-SHA256` por FaceCheck (protegiendo integridad KYC); las interacciones lúdicas de 1ª persona emiten eventos de juego sin corromper registros KYC.
 
-```json
-{
-  "stream_schema": "DTK_STREAM:v1.0.0",
-  "architect_version": "ARCHITECT:v1.0.0",
-  "world_id": "DTK-W01",
-  "genesis_unix_sec": 1796600000,
-  "existence_seq": 42819,
-  "elapsed_since_genesis_sec": 42819,
-  "tick_unix_sec": 1796642819,
-  "health_status": "healthy",
-  "earth_key_pulse": {
-    "prev_pulse_hash": "8a3c...",
-    "buoys_merkle_root": "4f9e...",
-    "basins_merkle_root": "2b7d...",
-    "tide_batch_hash": "9c1a...",
-    "pulse_hash": "7c4f...",
-    "signature_hex": "d201..."
-  },
-  "delta": {
-    "active_buoys_count": 787,
-    "active_basins_count": 18,
-    "active_fish_count": 64,
-    "global_observed_hz": 31.4,
-    "traveling_fragments": [
-      { "kind": "buoy", "id": "46059", "lat": 38.05, "lon": -129.97, "frag": "4c" },
-      { "kind": "river", "id": "river:mx-pvr", "lat": 20.6, "lon": -103.4, "frag": "7b", "hz": 2.4 },
-      { "kind": "fish", "id": "fc_9f3a...4d7e", "lat": 19.6, "lon": -107.2, "frag": "9a", "state": "ACTIVE", "master": true }
-    ]
-  }
-}
-```
-
-- **Tráfico minúsculo:** cada frame `1 Hz` pesa solo ~2–6 KB en JSON (o <1 KB comprimido) porque las coordenadas de las ~1,000 boyas se envían una sola vez al conectar (`snapshot` inicial) y cada segundo solo viajan los **deltas** (ondas, letras viajeras `2-char`, ríos/lagos activos, peces que latieron y la **Llave Digital de la Tierra** firmada!).
+### 2.2 Contrato de Navegación Tipo Pez en Primera Persona (sobre `DTK_STREAM:v1.0.0`)
+Cualquier persona entra al océano en primera persona desde `https://digitalterrakey.com/#juego` (y en Fase 3 en WebGL 3D) **navegando como un Pez**:
+- **Identidad del jugador:**
+  - Sin FaceCheck: navega como pez `anonymous_digital` (especie base en `taxonomy_fish_species`, 0 registro).
+  - Con cuenta FaceCheck vinculada: navega con su propio pez `facecheck_kyc_verified` o `facecheck_master`, proyectando en vivo su estela ECG `DigitalPulseStream` al nadar.
+- **Qué recibe el cliente en primera persona del stream `1 Hz` (`WS /v1/stream`):**
+  1. **Corrientes `DigitalPulseStream` navegables:** vectores de corriente y estelas ECG activas de otros peces del cardumen cercano (`fish_id` truncado, especie, estado `ACTIVE/FADING/FLATLINE`, posición relativa, último pulso/comida de verificación y fragmento `2-char` en vuelo).
+  2. **Anclas espaciales del sector:** boyas reales cercanas (`NOAA NDBC/DART/CO-OPS`), faros `UN/LOCODE`, ríos/lagos MCP entrando desde ciudades vecinas, arrecifes y alertas Kraken (`is_simulation` explícito).
+  3. **Forja interactiva sin custodia:** mientras el jugador nada en primera persona y apunta/captura fragmentos `2-char` (`0–9` + `a–f`) de boyas, ríos MCP o pulsos `BIO_PULSE`, su navegador/WASM deriva la llave efímera localmente en RAM (`ZeroizeOnDrop`, zoom hasta `z=30` / `512 bits`) sin enviar jamás secretos al servidor.
 
 ---
 
-## 5. Contrato del Servidor MCP (`crates/digitalterrakey-mcp` — 0 DB)
+## 3. Resolución Integral de los 12 Hoyos de Coherencia y Escalabilidad (`v1.0.0`)
 
-Montado nativamente en `digitalterrakey-server` bajo `/mcp` (`POST` JSON-RPC 2.0 + `GET` SSE `1 Hz`):
-
-| Herramienta / Recurso | Autenticación (100% Stateless RAM) | Función en tiempo real |
-|---|---|---|
-| `dtk_push_pulse` | Anónimo al río `river:public-global` (rate-limit RAM) o token firmado `dtk_stream_*` | Aplica **Hash-and-Discard** en RAM, resuelve ciudad aproximada por MMDB local (0 IP guardada), actualiza `observed_hz` de la cuenca en RAM e inyecta el fragmento 2-char al próximo tick `1 Hz`. |
-| `dtk_push_facecheck_pulse` | Firma `HMAC-SHA256` FaceCheck + `deny_unknown_fields` (0 PII) | Enrolamiento (`birth`), latido (`heartbeat`), absorción (`consume`) o fin (`pulse_end`) → actualiza el pez vivo en RAM y devuelve `BioSnapshotReceipt` firmado `Ed25519` con `existence_seq`. |
-| `dtk_issue_stream_token` | Registro público gratuito (con rate-limit anti-abuso) | Emite un token stateless firmado `dtk_stream_*` para abrir un `river` o `lake` propio sin guardar tablas de usuarios. |
-| `dtk_get_earth_key_pulse` | Público | Devuelve el último pulso `1 Hz` firmado de la Llave Digital de la Tierra + `world_id` + reloj `Día 0, Segundo 0`. |
-| `dtk_get_live_map_snapshot` | Público | Entrega el catálogo vivo en RAM de boyas reales + ríos/lagos activos + cardumen FaceCheck activo para hidratar `https://digitalterrakey.com` al instante. |
-| `SSE GET /mcp` | Público | Suscripción continua `1 Hz` (`notifications/resources/updated`) para agentes de IA y nodos relay. |
+| # | Hoyo detectado | Fase | Solución definitiva en esta arquitectura |
+|---|---|---|---|
+| **01** | Explosión de disco (`15.5 GB/día` en `public_pulses`) | **Fase 1B** | **Eliminado:** solo se guarda el Catálogo Estructural (`< 5 MB`); los pulsos `1 Hz` viven en un ring buffer en RAM de `60 s` y se transmiten por streaming. |
+| **02** | Versionado evolutivo sin migraciones SQL pesadas | **Fase 1B** | Doble versionado limpio: `DTK_CATALOG:v1.0.0` (migraciones mínimas solo sobre las 7 tablas estructurales `< 5 MB`, verificadas con `SHA-256`) + `DTK_STREAM:v1.0.0` (envolventes de stream aditivos). |
+| **03** | Identidad génesis (`Día 0, Segundo 0` + `DTK-W01`) tras reinicio | **Fase 1B** | `world_genesis` vive en el Catálogo Estructural con `genesis_unix_sec` y `beacon_pubkey_hex` inmutables (arranque *fail-closed* `ERR_BEACON_KEY_MISMATCH`); `elapsed_since_genesis_sec` es matemático y `prev_pulse_hash` / `existence_seq` resincronizan desde peers vivos o un puntero de cabeza de `256 B`. |
+| **04** | Contención `Mutex<PublicStore>` bloqueando `tokio` a `1 Hz` | **Fase 1B** | El bucle `1 Hz` opera 100% en RAM lock-free / `RwLock` rápido (`InMemoryRingSink`); el Catálogo Estructural se carga en memoria al arrancar y solo escribe ante cambios administrativos infrecuentes. |
+| **05** | Solo 8 boyas estáticas en `seed_default_buoys()` | **Fase 1B** | Ingestores *bulk* reales en segundo plano refrescando las boyas del catálogo y sus lecturas en RAM: **NOAA NDBC `latest_obs.txt` (~787 estaciones / 5 min)**, **NOAA CO-OPS `stations.json` (303 / 6 min)**, **USGS `all_hour.geojson` (60 s)**, **Open-Meteo Marine** (Hemisferio Sur y costas MX) y **Digitraffic AIS** (tope `MAX_BUOYS = 2048`). |
+| **06** | Flooding / sesgo de entropía al abrir MCP público | **Fase 1C** | **3 colas aisladas por prioridad** (`physical_tx` protegida, `verified_tx` FaceCheck + `dtk_stream_*`, `public_mcp_tx` con *token-bucket* por `ip_window_hash` RAM) + **máximo 1 hoja `BLAKE3` por cuenca por tick** mezclada con ~1,000+ boyas oceánicas incontrolables. |
+| **07** | Ausencia de servidor MCP y modelo `River` / `Lake` | **Fase 1C** | Nuevo crate `crates/digitalterrakey-mcp` montado en `digitalterrakey-server` (`POST/GET /mcp`, JSON-RPC 2.0 `2025-03-26` + SSE `1 Hz`), cauces registrados en `catalog_basins` y frecuencias `observed_hz` calculadas en vivo en RAM. |
+| **08** | Geolocalización por IP pública sin guardar IPs ni PII | **Fase 1C** | Lector offline **DB-IP Lite / MaxMind GeoLite2-City `.mmdb`** en RAM (`<0.1 ms`), lista `DIGITALTERRAKEY_TRUSTED_PROXIES`, cuantización a ciudad (`~0.1°` / `Quadkey z=9`), 0 logging de IPs y verificación en `zero_retention_audit.rs`. |
+| **09** | Autenticación escalable sin cuello de botella de DB | **Fase 1C** | Tokens firmados stateless (`dtk_stream_*` y `dtk_live_*`, `Ed25519`) verificables en nanosegundos en RAM + revocaciones sincronizadas desde `catalog_access_control` (`< 50 KB`). |
+| **10** | Coherencia de `DigitalPulseStream`, anti-replay y 1ª persona Pez | **Fase 1C** | Ventana estricta anti-replay (`±60 s` + anillo `120 s` RAM), estado `ACTIVE/FADING/FLATLINE` en cardumen vivo RAM, separación estricta entre `consume` KYC (solo FaceCheck) y acciones de juego 1ª persona, y delta de stream listo para vista Pez en 1ª persona. |
+| **11** | Integración real con el backend de FaceCheck | **Fase 1D** | Emisor asíncrono no bloqueante (*outbox*) en FaceCheck: calcula `fish_id = HMAC-SHA256(secret, user_id)` localmente y llama a `dtk_push_facecheck_pulse` en cada enrolamiento/verificación guardando sus propios `BioSnapshotReceipt` firmados. |
+| **12** | Escala distribuida open-source, límites HTTP y producción 24/7 | **Fase 1C–1D** | Modo **`--mode relay`** (nodos comunitarios 0-DB que replican `DTK_CATALOG` `< 5 MB` + verifican `Ed25519` en RAM y hacen *fan-out* de `WS /v1/stream` y `SSE /mcp`), `RequestBodyLimitLayer` (`64 KiB` en `/mcp`), CORS explícito para `https://digitalterrakey.com`, `/v1/health/metrics`, `Docker Compose` + Caddy TLS para `api`/`mcp.digitalterrakey.com`, y `scripts/verify_all.sh`. |
 
 ---
 
-## 6. Fases de Implementación Limpias (MVP `v1.0.0` → Malla Global)
+## 4. Contrato del Stream `DTK_STREAM:v1.0.0` (Mapa Plano + 1ª Persona Pez + MCP)
 
-1. **Fase 1B — Núcleo Pure-Streaming 0-DB + Génesis `Día 0` + Boyas Globales Bulk:**
-   - Reemplazar la dependencia rígida de SQLite en el camino crítico por `trait TelemetrySink` con **`InMemoryRingSink` (0 DB, default)** y mover SQLite a feature opcional `sqlite-archive`.
-   - Agregar `WorldGenesis` (`DTK-W01`, `genesis_unix_sec`, `existence_seq`, `elapsed_since_genesis_sec`) y modo `--mode relay` con verificación `Ed25519` en RAM.
-   - Implementar conectores *bulk* reales en `digitalterrakey-ingestors` para **NOAA NDBC (`latest_obs.txt` ~787 boyas)**, **NOAA CO-OPS (`stations.json` 303)**, **USGS (`all_hour.geojson`)** y **Open-Meteo Marine** hacia un catálogo dinámico en RAM (`<= 2048` boyas).
-   - Actualizar tests de integración + `zero_retention_audit` + `scripts/verify_all.sh`.
-2. **Fase 1C — Crate `digitalterrakey-mcp` (Ríos/Lagos + IP Pública MMDB 0-PII + FaceCheck):**
-   - Implementar `crates/digitalterrakey-mcp` (`/mcp` Streamable HTTP + SSE `1 Hz`), tokens stateless `dtk_stream_*` / `dtk_live_*`, 3 colas aisladas por prioridad + anti-sesgo (1 hoja `BLAKE3`/cuenca/tick), lector offline MMDB en RAM, estado vivo `ACTIVE/FADING/FLATLINE` en el cardumen RAM, CORS, límites de body y `/v1/health/metrics`.
-3. **Fase 1D — Producción 24/7 + Mapa Vivo en `https://digitalterrakey.com` + Puente FaceCheck:**
-   - Empaquetado `Dockerfile` + `docker-compose.yml` open-source (Faro `api`/`mcp.digitalterrakey.com` + perfil `--profile relay` para nodos comunitarios con 0 DB).
-   - Publicar en `https://digitalterrakey.com` (Hostinger por SSH) el Mapa Mundo Plano real (Robinson, boyas reales, peces FaceCheck, letras viajeras 2-char, reloj `Día 0 / Seg 0` y Número de Existencia) conectado en vivo por `WSS` al stream `1 Hz`.
-   - Emisor asíncrono no bloqueante en el backend de **FaceCheck** llamando a `dtk_push_facecheck_pulse` en cada enrolamiento.
-4. **Fases 2 a 4 — Evolución sobre `DTK_STREAM:v2.0.0` → `v4.0.0`:**
-   - Colectores Edge MCP distribuidos por continente, nodos indexadores comunitarios opcionales (si alguien desea archivar historia en Parquet/IPFS), Explorador Submarino 3D, quórum umbral `FROST Ed25519` y economía `$DTK`.
+Al conectar a `WS /v1/stream` o `GET /mcp` (SSE):
+1. **Handshake inicial (`catalog_sync`):** entrega la versión y firma del Catálogo Estructural (`DTK_CATALOG:v1.0.0`, boyas, faros, especies de peces, cardúmenes, arrecifes y cauces activos).
+2. **Delta cada `1 Hz` (`tick_delta`, ~2–6 KB):**
+   - `world_id` (`DTK-W01`), `existence_seq` (`#000,042,819`), `elapsed_since_genesis_sec` (`Día 0, Seg 0` + contador real), `health_status`.
+   - `earth_key_pulse`: `prev_pulse_hash`, `buoys_merkle_root`, `basins_merkle_root`, `tide_batch_hash`, `pulse_hash`, `signature_hex`.
+   - `traveling_fragments`: fragmentos `2-char` en vuelo desde boyas físicas, ríos/lagos MCP (ciudad aproximada + `observed_hz`) y latidos FaceCheck (`BIO_PULSE`).
+   - `active_school_delta`: peces activos en el sector/cardumen (`fish_id` truncado, `species_id`, `is_master`, `pulse_state`, posición de nado, amplitud ECG `DigitalPulseStream` y último pulso/verificación) para pintar tanto el **Mapa Mundo Plano** como la **Navegación Tipo Pez en 1ª Persona**.
+
+---
+
+## 5. Herramientas del Servidor MCP (`crates/digitalterrakey-mcp`)
+
+- `dtk_push_pulse`: envía datos al río público anónimo (`river:public-global`, rate-limit RAM) o a un río/lago propio (`dtk_stream_*`). **Hash-and-Discard** inmediato en RAM + ciudad aproximada por MMDB (0 IP guardada).
+- `dtk_push_facecheck_pulse`: recibe enrolamiento (`birth`), verificación/latido (`heartbeat`), absorción oficial (`consume`) o cierre (`pulse_end`) firmado con `HMAC-SHA256` por FaceCheck (`deny_unknown_fields`, 0 PII) → devuelve `BioSnapshotReceipt` firmado `Ed25519` con `existence_seq`.
+- `dtk_register_basin`: registra un nuevo cauce estructural (`river` o `lake`) en `catalog_basins` y emite un token stateless `dtk_stream_*`.
+- `dtk_get_earth_key_pulse`: devuelve la **Llave Digital de la Tierra** del segundo actual + reloj `Día 0 / Segundo 0` + `DTK-W01 · #existence_seq`.
+- `dtk_get_catalog_and_live_state`: devuelve el catálogo estructural versionado (`DTK_CATALOG:v1.0.0`) + snapshot instantáneo en RAM de boyas, ríos/lagos y cardumen vivo.
+- **Recursos MCP:** `dtk://genesis`, `dtk://catalog/v1`, `dtk://pulse/latest`, `dtk://basins/live`, `dtk://school/active`.
+
+---
+
+## 6. Fases de Implementación Ordenadas
+
+1. **Fase 1B — Catálogo Estructural Versionado (`< 5 MB`) + Streaming Puro 0-DB + Boyas Globales Bulk:**
+   - Separar `DtkCatalogStore` (7 tablas estructurales versionadas `DTK_CATALOG:v1.0.0` con migraciones `SHA-256` + `world_genesis` fail-closed) de `LiveStreamEngine` (`InMemoryRingSink`, 0 disco a `1 Hz`).
+   - Implementar `existence_seq`, `elapsed_since_genesis_sec`, modo `--mode relay` verificado con `Ed25519`, e ingestores *bulk* reales (**NOAA NDBC ~787**, **CO-OPS 303**, **USGS**, **Open-Meteo Marine**).
+2. **Fase 1C — Crate `digitalterrakey-mcp` + IP MMDB 0-PII + `DigitalPulseStream` + Contrato 1ª Persona Pez:**
+   - Implementar `/mcp` (JSON-RPC 2.0 + SSE `1 Hz`), 3 colas aisladas por prioridad + anti-sesgo (1 hoja `BLAKE3`/cuenca/tick), tokens stateless `dtk_stream_*` / `dtk_live_*`, lector offline MMDB en RAM, estado `ACTIVE/FADING/FLATLINE` del cardumen vivo, `active_school_delta` para vista 1ª persona tipo Pez, CORS, límites HTTP y `/v1/health/metrics`.
+3. **Fase 1D — Producción 24/7 + Mapa Mundo Plano + Navegación 1ª Persona Pez en `https://digitalterrakey.com` + Puente FaceCheck:**
+   - `Dockerfile` + `docker-compose.yml` open-source (Faro `api`/`mcp.digitalterrakey.com` + `--profile relay`).
+   - Actualizar `web/` en Hostinger por SSH (`https://digitalterrakey.com`) integrando el **Mapa Mundo Plano real (Robinson)** con las boyas reales, peces FaceCheck, letras viajeras, reloj `Día 0 / Seg 0` y la **Navegación Tipo Pez en 1ª Persona** conectada por `WSS` al stream real `1 Hz`.
+   - Emisor asíncrono no bloqueante en el backend de **FaceCheck** invocando `dtk_push_facecheck_pulse` en cada enrolamiento y verificación.
+4. **Fases 2 a 4:** Colectores Edge MCP por continente, nodos indexadores comunitarios opcionales (`sqlite-archive` / Parquet / IPFS), Explorador 3D completo (Figma primero), quórum umbral `FROST Ed25519` y economía `$DTK`.

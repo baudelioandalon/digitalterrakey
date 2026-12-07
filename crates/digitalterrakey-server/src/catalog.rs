@@ -277,6 +277,67 @@ fn parse_fragment_strict(raw: &str, col: usize) -> rusqlite::Result<TwoCharFragm
     }
 }
 
+fn validate_and_quantize_coord(
+    val: Option<f64>,
+    min: f64,
+    max: f64,
+    field: &str,
+) -> Result<Option<f64>, CatalogError> {
+    match val {
+        Some(v) => {
+            if !v.is_finite() || !(min..=max).contains(&v) {
+                return Err(CatalogError::InvalidInput(format!(
+                    "invalid basin {field}: {v}"
+                )));
+            }
+            Ok(Some(crate::mmdb::quantize_coarse_deg(v)))
+        }
+        None => Ok(None),
+    }
+}
+
+/// Validates basin metadata and quantizes optional coordinates to ~0.1 deg (~11.1 km).
+pub(crate) fn validate_and_quantize_basin_spec(
+    spec: &StreamBasinSpec,
+) -> Result<StreamBasinSpec, CatalogError> {
+    let basin_id = spec.basin_id.trim();
+    if basin_id.is_empty() {
+        return Err(CatalogError::InvalidInput(
+            "basin_id must not be empty".to_string(),
+        ));
+    }
+    let display_name = spec.display_name.trim();
+    if display_name.is_empty() {
+        return Err(CatalogError::InvalidInput(
+            "display_name must not be empty".to_string(),
+        ));
+    }
+    if !spec.expected_hz.is_finite() || spec.expected_hz <= 0.0 {
+        return Err(CatalogError::InvalidInput(format!(
+            "expected_hz must be finite and positive, got {}",
+            spec.expected_hz
+        )));
+    }
+    let approx_lat = validate_and_quantize_coord(spec.approx_lat, -90.0, 90.0, "approx_lat")?;
+    let approx_lon = validate_and_quantize_coord(spec.approx_lon, -180.0, 180.0, "approx_lon")?;
+    let approx_country = spec
+        .approx_country
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+
+    Ok(StreamBasinSpec {
+        basin_id: basin_id.to_string(),
+        display_name: display_name.to_string(),
+        kind: spec.kind,
+        expected_hz: spec.expected_hz,
+        approx_lat,
+        approx_lon,
+        approx_country,
+    })
+}
+
 fn seed_ecosystems() -> [EcosystemTaxonomy; 3] {
     [
         EcosystemTaxonomy {
@@ -880,45 +941,50 @@ impl DtkCatalogStore {
 
     /// Inserts or updates a structural MCP river/lake basin in `catalog_basins`.
     pub fn upsert_basin(&self, spec: &StreamBasinSpec) -> Result<(), CatalogError> {
-        let basin_id = spec.basin_id.trim();
-        if basin_id.is_empty() {
-            return Err(CatalogError::InvalidInput(
-                "basin_id must not be empty".to_string(),
-            ));
-        }
-        let display_name = spec.display_name.trim();
-        if display_name.is_empty() {
-            return Err(CatalogError::InvalidInput(
-                "display_name must not be empty".to_string(),
-            ));
-        }
-        if !spec.expected_hz.is_finite() || spec.expected_hz <= 0.0 {
-            return Err(CatalogError::InvalidInput(format!(
-                "expected_hz must be finite and positive, got {}",
-                spec.expected_hz
-            )));
-        }
-        if let Some(lat) = spec.approx_lat {
-            if !lat.is_finite() || !(-90.0..=90.0).contains(&lat) {
-                return Err(CatalogError::InvalidInput(format!(
-                    "invalid basin approx_lat: {lat}"
-                )));
-            }
-        }
-        if let Some(lon) = spec.approx_lon {
-            if !lon.is_finite() || !(-180.0..=180.0).contains(&lon) {
-                return Err(CatalogError::InvalidInput(format!(
-                    "invalid basin approx_lon: {lon}"
-                )));
-            }
-        }
-        let approx_country = spec
-            .approx_country
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty());
+        Self::upsert_basin_on_conn(&self.conn, spec).map(|_| ())
+    }
 
-        self.conn.execute(
+    /// Persists a hashed access-control token metadata row in `catalog_access_control`.
+    pub fn insert_access_control_key(
+        &self,
+        key_id: &str,
+        client_name: &str,
+        token_sha256: &str,
+        scopes: &[String],
+    ) -> Result<(), CatalogError> {
+        Self::insert_access_control_key_on_conn(
+            &self.conn,
+            key_id,
+            client_name,
+            token_sha256,
+            scopes,
+        )
+    }
+
+    /// Atomically upserts a validated, quantized basin and inserts its hashed
+    /// access-control key inside a single SQLite transaction.
+    pub fn register_basin_and_key_tx(
+        &mut self,
+        spec: &StreamBasinSpec,
+        key_id: &str,
+        client_name: &str,
+        token_sha256: &str,
+        scopes: &[String],
+    ) -> Result<StreamBasinSpec, CatalogError> {
+        let normalized = validate_and_quantize_basin_spec(spec)?;
+        let tx = self.conn.transaction()?;
+        Self::upsert_basin_on_conn(&tx, &normalized)?;
+        Self::insert_access_control_key_on_conn(&tx, key_id, client_name, token_sha256, scopes)?;
+        tx.commit()?;
+        Ok(normalized)
+    }
+
+    fn upsert_basin_on_conn(
+        conn: &Connection,
+        spec: &StreamBasinSpec,
+    ) -> Result<StreamBasinSpec, CatalogError> {
+        let normalized = validate_and_quantize_basin_spec(spec)?;
+        conn.execute(
             "INSERT INTO catalog_basins (
                  basin_id, display_name, kind, expected_hz, approx_lat, approx_lon, approx_country, created_at_ms
              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
@@ -930,22 +996,21 @@ impl DtkCatalogStore {
                approx_lon = excluded.approx_lon,
                approx_country = excluded.approx_country",
             params![
-                basin_id,
-                display_name,
-                water_body_kind_as_str(spec.kind),
-                spec.expected_hz,
-                spec.approx_lat,
-                spec.approx_lon,
-                approx_country,
+                normalized.basin_id,
+                normalized.display_name,
+                water_body_kind_as_str(normalized.kind),
+                normalized.expected_hz,
+                normalized.approx_lat,
+                normalized.approx_lon,
+                normalized.approx_country,
                 now_ms()
             ],
         )?;
-        Ok(())
+        Ok(normalized)
     }
 
-    /// Persists a hashed access-control token metadata row in `catalog_access_control`.
-    pub fn insert_access_control_key(
-        &self,
+    fn insert_access_control_key_on_conn(
+        conn: &Connection,
         key_id: &str,
         client_name: &str,
         token_sha256: &str,
@@ -972,7 +1037,7 @@ impl DtkCatalogStore {
         let scopes_json = serde_json::to_string(scopes)
             .map_err(|e| CatalogError::InvalidInput(format!("invalid scopes JSON: {e}")))?;
 
-        self.conn.execute(
+        conn.execute(
             "INSERT INTO catalog_access_control (
                  key_id, client_name, key_sha256, scopes_json, enabled, revoked_at_ms, created_at_ms
              ) VALUES (?1, ?2, ?3, ?4, 1, NULL, ?5)",
@@ -1556,5 +1621,106 @@ mod tests {
         let _ = std::fs::remove_file(&dir);
         let _ = std::fs::remove_file(format!("{path}-wal"));
         let _ = std::fs::remove_file(format!("{path}-shm"));
+    }
+
+    #[test]
+    fn register_basin_and_key_tx_rolls_back_atomically_on_key_conflict_and_quantizes_coords() {
+        let signer = BeaconSigner::from_seed([99u8; 32]);
+        let mut store =
+            DtkCatalogStore::open_and_migrate(":memory:", "DTK-W01", 1_796_600_000, &signer)
+                .unwrap();
+
+        let existing_hash = sha256_hex("dtk_stream_existing_secret");
+        store
+            .insert_access_control_key(
+                "dup-key-id",
+                "ExistingClient",
+                &existing_hash,
+                &["mcp:push".into()],
+            )
+            .unwrap();
+
+        let rollback_spec = StreamBasinSpec {
+            basin_id: "lake:rollback-key-id".into(),
+            display_name: "Rollback Lake".into(),
+            kind: WaterBodyKind::Lake,
+            expected_hz: 1.5,
+            approx_lat: Some(20.6789),
+            approx_lon: Some(-103.3496),
+            approx_country: Some("MX".into()),
+        };
+
+        // Duplicate key_id must fail and roll back basin insertion
+        let err_key = store.register_basin_and_key_tx(
+            &rollback_spec,
+            "dup-key-id",
+            "OtherClient",
+            &sha256_hex("dtk_stream_distinct_secret"),
+            &["mcp:push".into()],
+        );
+        assert!(err_key.is_err());
+        assert!(
+            !store
+                .list_basins()
+                .unwrap()
+                .iter()
+                .any(|b| b.basin_id == "lake:rollback-key-id"),
+            "basin upsert must roll back atomically on key_id conflict"
+        );
+
+        // Duplicate token_sha256 must fail and roll back basin insertion
+        let rollback_spec2 = StreamBasinSpec {
+            basin_id: "lake:rollback-hash".into(),
+            ..rollback_spec.clone()
+        };
+        let err_hash = store.register_basin_and_key_tx(
+            &rollback_spec2,
+            "unique-key-id-2",
+            "OtherClient",
+            &existing_hash,
+            &["mcp:push".into()],
+        );
+        assert!(err_hash.is_err());
+        assert!(
+            !store
+                .list_basins()
+                .unwrap()
+                .iter()
+                .any(|b| b.basin_id == "lake:rollback-hash"),
+            "basin upsert must roll back atomically on key_sha256 conflict"
+        );
+
+        // Valid transactional registration persists quantized coordinates and normalizes -0.0
+        let valid_spec = StreamBasinSpec {
+            basin_id: "lake:quantized-tx".into(),
+            display_name: "Quantized Lake".into(),
+            kind: WaterBodyKind::Lake,
+            expected_hz: 2.0,
+            approx_lat: Some(-0.04),
+            approx_lon: Some(-103.3496),
+            approx_country: Some("MX".into()),
+        };
+        let persisted = store
+            .register_basin_and_key_tx(
+                &valid_spec,
+                "unique-key-id-3",
+                "QuantClient",
+                &sha256_hex("dtk_stream_quant_secret"),
+                &["mcp:push".into(), "stream:read".into()],
+            )
+            .unwrap();
+        assert_eq!(persisted.approx_lat, Some(0.0));
+        assert!(!persisted.approx_lat.unwrap().is_sign_negative());
+        assert!((persisted.approx_lon.unwrap() - (-103.3)).abs() < 1e-9);
+
+        let listed = store
+            .list_basins()
+            .unwrap()
+            .into_iter()
+            .find(|b| b.basin_id == "lake:quantized-tx")
+            .expect("committed basin listed");
+        assert_eq!(listed.approx_lat, Some(0.0));
+        assert!(!listed.approx_lat.unwrap().is_sign_negative());
+        assert!((listed.approx_lon.unwrap() - (-103.3)).abs() < 1e-9);
     }
 }

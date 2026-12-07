@@ -2699,7 +2699,11 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
 
     let state = AppState::new(cfg).unwrap();
     let _ = std::fs::remove_file(&tmp_mmdb);
-    let _ = run_single_tick(&state, 1_796_600_000).await;
+    let base_sec = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let _ = run_single_tick(&state, base_sec).await;
     let app = build_router(state.clone());
 
     // 1. POST /mcp > 64 KiB returns HTTP 413 Payload Too Large
@@ -2727,12 +2731,41 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
         .unwrap();
     assert_eq!(oversized_resp.status(), StatusCode::PAYLOAD_TOO_LARGE);
 
-    // 2. Public pulse to river:public-global attaches coarse MMDB geo, rate-limits after 10, and collapses to 1 leaf
-    let proxy_addr: SocketAddr = "10.0.0.1:44321".parse().unwrap();
+    // 1b. Far-future occurred_at_ms (i64::MAX) is rejected with -32602 Invalid params without enqueueing
+    let far_future_resp = app
+        .clone()
+        .oneshot(
+            Request::post("/mcp")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "dtk_push_pulse",
+                            "arguments": {
+                                "basin_id": "river:public-global",
+                                "payload": "far-future-attempt",
+                                "occurred_at_ms": i64::MAX
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(far_future_resp.status(), StatusCode::OK);
+    assert_eq!(body_json(far_future_resp).await["error"]["code"], -32602);
+
+    // 2. Public pulse to river:public-global attaches coarse MMDB geo (defeating spoofed left XFF prefix & IPv4-mapped proxy), rate-limits after 10, and collapses to 1 leaf
+    let proxy_addr: SocketAddr = "[::ffff:10.0.0.1]:44321".parse().unwrap();
     for i in 0..10_u32 {
         let mut req = Request::post("/mcp")
             .header("content-type", "application/json")
-            .header("x-forwarded-for", "203.0.113.42, 10.0.0.1")
+            .header("x-forwarded-for", "198.51.100.250, 203.0.113.42, 10.0.0.1")
             .body(Body::from(
                 serde_json::json!({
                     "jsonrpc": "2.0",
@@ -2743,7 +2776,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
                         "arguments": {
                             "basin_id": "river:public-global",
                             "payload": format!("public-entropy-{i}"),
-                            "occurred_at_ms": 1_796_600_001_000_i64 + i64::from(i)
+                            "occurred_at_ms": base_sec * 1000 + i64::from(i)
                         }
                     }
                 })
@@ -2763,10 +2796,10 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
         assert!((sc["coarse_geo"]["approx_lon"].as_f64().unwrap() - (-103.3)).abs() < 1e-6);
     }
 
-    // 11th burst request from same IP window is rate-limited (-32029)
+    // 11th burst request from same IP window (even presented as canonical IPv4 proxy & ::ffff:203.0.113.42) is rate-limited (-32029)
     let mut limited_req = Request::post("/mcp")
         .header("content-type", "application/json")
-        .header("x-forwarded-for", "203.0.113.42, 10.0.0.1")
+        .header("x-forwarded-for", "::ffff:203.0.113.42, 10.0.0.1")
         .body(Body::from(
             serde_json::json!({
                 "jsonrpc": "2.0",
@@ -2780,7 +2813,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
             .to_string(),
         ))
         .unwrap();
-    limited_req.extensions_mut().insert(ConnectInfo(proxy_addr));
+    limited_req.extensions_mut().insert(ConnectInfo("10.0.0.1:44322".parse::<SocketAddr>().unwrap()));
     let limited_resp = app.clone().oneshot(limited_req).await.unwrap();
     assert_eq!(limited_resp.status(), StatusCode::OK);
     assert_eq!(body_json(limited_resp).await["error"]["code"], -32029);
@@ -2791,7 +2824,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
             process_priority_item(&state, item).await;
         }
     }
-    let _ = run_single_tick(&state, 1_796_600_001).await;
+    let _ = run_single_tick(&state, base_sec + 1).await;
     let snap_after_pub: StreamDeltaEnvelope = serde_json::from_value(
         body_json(
             app.clone()
@@ -2813,7 +2846,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
     );
     assert_eq!(snap_after_pub.delta.basins_merkle_root, expected_root);
 
-    // 3. dtk_register_basin requires auth, issues dtk_stream_*, updates /v1/catalog/v1, routes to verified_tx, and supports revocation
+    // 3. dtk_register_basin requires auth, quantizes coords, issues dtk_stream_*, updates /v1/catalog/v1, routes to verified_tx, and supports revocation
     let unauth_reg = app
         .clone()
         .oneshot(
@@ -2861,8 +2894,8 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
                                 "kind": "lake",
                                 "expected_hz": 2.0,
                                 "approx_country": "MX",
-                                "approx_lat": 20.3,
-                                "approx_lon": -103.0
+                                "approx_lat": 20.2812,
+                                "approx_lon": -103.0411
                             }
                         }
                     })
@@ -2876,11 +2909,13 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
     let reg_json = body_json(reg_resp).await;
     let reg_result: BasinRegistrationResult =
         serde_json::from_value(reg_json["result"]["structuredContent"].clone()).unwrap();
+    assert!((reg_result.basin.approx_lat.unwrap() - 20.3).abs() < 1e-9);
+    assert!((reg_result.basin.approx_lon.unwrap() - (-103.0)).abs() < 1e-9);
     assert!(reg_result.stream_token.starts_with(DTK_STREAM_TOKEN_PREFIX));
     let (tok_prefix, tok_claims) = verify_stateless_token(
         &reg_result.stream_token,
         &state.signer.public_key_hex(),
-        1_796_600_002,
+        base_sec + 2,
     )
     .unwrap();
     assert_eq!(tok_prefix, DTK_STREAM_TOKEN_PREFIX);
@@ -2892,11 +2927,14 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
         .await
         .unwrap();
     let catalog: SignedCatalogManifest = serde_json::from_value(body_json(cat_resp).await).unwrap();
-    assert!(catalog
+    let catalog_chapala = catalog
         .payload
         .basins
         .iter()
-        .any(|b| b.basin_id == "lake:chapala-mcp"));
+        .find(|b| b.basin_id == "lake:chapala-mcp")
+        .expect("registered basin in cached catalog");
+    assert!((catalog_chapala.approx_lat.unwrap() - 20.3).abs() < 1e-9);
+    assert!((catalog_chapala.approx_lon.unwrap() - (-103.0)).abs() < 1e-9);
 
     let auth_push = app
         .clone()
@@ -2914,7 +2952,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
                             "arguments": {
                                 "basin_id": "lake:chapala-mcp",
                                 "payload": "lake-sample-1",
-                                "occurred_at_ms": 1_796_600_002_000_i64
+                                "occurred_at_ms": (base_sec + 2) * 1000
                             }
                         }
                     })
@@ -2958,10 +2996,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
     assert_eq!(body_json(revoked_push).await["error"]["code"], -32001);
 
     // 4. dtk_push_facecheck_pulse accepts birth + pulse_end, returns Ed25519-signed receipt, updates ACTIVE -> FLATLINE
-    let now_fc = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
+    let now_fc = base_sec;
     let fish_id = "e".repeat(64);
 
     let birth_args = serde_json::json!({
@@ -3007,7 +3042,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
     while let Ok(item) = verified_rx.try_recv() {
         process_priority_item(&state, item).await;
     }
-    let _ = run_single_tick(&state, 1_796_600_002).await;
+    let _ = run_single_tick(&state, base_sec + 2).await;
 
     let school_active_resp = app
         .clone()
@@ -3075,7 +3110,7 @@ async fn mcp_endpoint_enforces_64kib_limit_rate_limit_mmdb_and_stateless_basin_l
     while let Ok(item) = verified_rx.try_recv() {
         process_priority_item(&state, item).await;
     }
-    let _ = run_single_tick(&state, 1_796_600_003).await;
+    let _ = run_single_tick(&state, base_sec + 3).await;
 
     let school_flat_resp = app
         .clone()

@@ -654,4 +654,68 @@ mod tests {
         assert_eq!(basin_a.current_fragment, basin_b.current_fragment);
         assert_eq!(basin_a.leaf_hash_hex, basin_b.leaf_hash_hex);
     }
+
+    #[test]
+    fn basin_pulse_ignores_negative_and_clamps_far_future_so_expiry_works() {
+        let mut engine = WaveEngine::new(sample_buoys());
+        let base_tick = 1_700_000_000_i64;
+        let _ = engine.advance_tick(base_tick, [1u8; 32]);
+
+        // Negative occurred_at_ms must be ignored
+        engine.push_basin_pulse(BasinPulseInput {
+            basin_id: "river:negative-ts".into(),
+            display_name: "Negative TS River".into(),
+            kind: WaterBodyKind::River,
+            expected_hz: 1.0,
+            approx_city: None,
+            approx_country: None,
+            approx_lat: None,
+            approx_lon: None,
+            leaf_digest: [0x11_u8; 32],
+            fragment: TwoCharFragment::new('1', 'a').unwrap(),
+            occurred_at_ms: -5_000,
+        });
+        assert_eq!(engine.active_basins_len(), 0);
+
+        // Malicious i64::MAX occurred_at_ms must be clamped to last_tick*1000 + 60_000
+        engine.push_basin_pulse(BasinPulseInput {
+            basin_id: "river:pinned-attempt".into(),
+            display_name: "Pinned Attempt".into(),
+            kind: WaterBodyKind::River,
+            expected_hz: 1.0,
+            approx_city: None,
+            approx_country: None,
+            approx_lat: None,
+            approx_lon: None,
+            leaf_digest: [0x22_u8; 32],
+            fragment: TwoCharFragment::new('2', 'b').unwrap(),
+            occurred_at_ms: i64::MAX,
+        });
+        assert_eq!(engine.active_basins_len(), 1);
+
+        let tick1 = engine.advance_tick(base_tick + 1, [2u8; 32]);
+        assert_eq!(tick1.basins.len(), 1);
+        assert!(
+            tick1.basins[0].last_event_at_ms <= base_tick * 1000 + 60_000,
+            "last_event_at_ms must be clamped within +60s of last_tick, got {}",
+            tick1.basins[0].last_event_at_ms
+        );
+
+        // Once 60s window passes past clamped timestamp, observed_hz returns to 0.0
+        let tick_after_window = engine.advance_tick(base_tick + 122, [3u8; 32]);
+        assert_eq!(tick_after_window.basins.len(), 1);
+        assert!(
+            (tick_after_window.basins[0].observed_hz - 0.0).abs() < 1e-12,
+            "observed_hz must drop to 0.0 after rate window passes, got {}",
+            tick_after_window.basins[0].observed_hz
+        );
+
+        // After 301s past the clamped timestamp (base_tick + 60 + 301), basin must expire cleanly
+        let tick_expired = engine.advance_tick(base_tick + 361, [4u8; 32]);
+        assert!(
+            tick_expired.basins.is_empty(),
+            "basin must expire after 301s idle retention even after i64::MAX pulse"
+        );
+        assert_eq!(engine.active_basins_len(), 0);
+    }
 }

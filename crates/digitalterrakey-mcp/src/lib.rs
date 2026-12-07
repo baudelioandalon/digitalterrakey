@@ -174,14 +174,10 @@ impl fmt::Debug for McpPushPulseInput {
     }
 }
 
+pub const BASIN_PULSE_MAX_CLOCK_SKEW_MS: i64 = 60_000;
+
 impl McpPushPulseInput {
-    /// Computes the deterministic 32-byte BLAKE3 leaf digest and 2-char
-    /// fragment (`0-9` + `a-f`) without retaining raw payload bytes.
-    pub fn compute_digest_and_fragment(
-        &self,
-        fallback_occurred_at_ms: i64,
-    ) -> ([u8; 32], TwoCharFragment, i64) {
-        let occurred_at_ms = self.occurred_at_ms.unwrap_or(fallback_occurred_at_ms);
+    fn digest_and_fragment_at(&self, occurred_at_ms: i64) -> ([u8; 32], TwoCharFragment) {
         let payload_bytes = self
             .payload_digest_hex
             .as_deref()
@@ -190,7 +186,44 @@ impl McpPushPulseInput {
             .as_bytes();
         let digest = compute_basin_leaf_digest(&self.basin_id, payload_bytes, occurred_at_ms);
         let fragment = extract_two_char_from_digest(&digest);
+        (digest, fragment)
+    }
+
+    /// Computes the deterministic 32-byte BLAKE3 leaf digest and 2-char
+    /// fragment (`0-9` + `a-f`) without retaining raw payload bytes.
+    pub fn compute_digest_and_fragment(
+        &self,
+        fallback_occurred_at_ms: i64,
+    ) -> ([u8; 32], TwoCharFragment, i64) {
+        let occurred_at_ms = self.occurred_at_ms.unwrap_or(fallback_occurred_at_ms);
+        let (digest, fragment) = self.digest_and_fragment_at(occurred_at_ms);
         (digest, fragment, occurred_at_ms)
+    }
+
+    /// Validates an optional client `occurred_at_ms` against `server_now_ms`
+    /// (`+-60_000 ms` clock skew tolerance) and returns the clamped effective
+    /// timestamp, leaf digest, and 2-char fragment.
+    pub fn compute_validated_digest_and_fragment(
+        &self,
+        server_now_ms: i64,
+    ) -> Result<([u8; 32], TwoCharFragment, i64), McpBackendError> {
+        let skew_limit = BASIN_PULSE_MAX_CLOCK_SKEW_MS as u64;
+        let effective_ts_ms = match self.occurred_at_ms {
+            Some(client_ms) => {
+                if client_ms < 0 || client_ms.abs_diff(server_now_ms) > skew_limit {
+                    return Err(McpBackendError::InvalidParams(
+                        "occurred_at_ms exceeds +-60s clock skew tolerance".to_string(),
+                    ));
+                }
+                client_ms.clamp(
+                    server_now_ms.saturating_sub(BASIN_PULSE_MAX_CLOCK_SKEW_MS),
+                    server_now_ms.saturating_add(BASIN_PULSE_MAX_CLOCK_SKEW_MS),
+                )
+            }
+            None => server_now_ms,
+        };
+        let (digest, fragment) = self.digest_and_fragment_at(effective_ts_ms);
+        Ok((digest, fragment, effective_ts_ms))
     }
 }
 
@@ -1124,5 +1157,46 @@ mod tests {
         assert!(!dbg.contains("dtk_stream_super_secret_token"));
         assert!(dbg.contains("has_payload: true"));
         assert!(dbg.contains("has_stream_token: true"));
+    }
+
+    #[test]
+    fn push_pulse_input_validates_clock_skew_against_server_now_ms() {
+        let server_now_ms = 1_796_629_200_000_i64;
+        for bad_ts in [
+            i64::MAX,
+            i64::MIN,
+            -1,
+            server_now_ms + 60_001,
+            server_now_ms - 60_001,
+        ] {
+            let input = McpPushPulseInput {
+                basin_id: "river:public-global".into(),
+                payload_digest_hex: None,
+                payload: Some("skewed".into()),
+                occurred_at_ms: Some(bad_ts),
+                stream_token: None,
+            };
+            let err = input
+                .compute_validated_digest_and_fragment(server_now_ms)
+                .unwrap_err();
+            assert_eq!(
+                err,
+                McpBackendError::InvalidParams(
+                    "occurred_at_ms exceeds +-60s clock skew tolerance".to_string()
+                )
+            );
+        }
+
+        let valid = McpPushPulseInput {
+            basin_id: "river:public-global".into(),
+            payload_digest_hex: None,
+            payload: Some("ok".into()),
+            occurred_at_ms: Some(server_now_ms + 60_000),
+            stream_token: None,
+        };
+        let (_, _, effective) = valid
+            .compute_validated_digest_and_fragment(server_now_ms)
+            .unwrap();
+        assert_eq!(effective, server_now_ms + 60_000);
     }
 }

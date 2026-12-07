@@ -56,7 +56,10 @@ impl OfflineMmdbLocator {
     pub fn empty(trusted_proxies: Vec<IpAddr>) -> Self {
         Self {
             reader: None,
-            trusted_proxies: trusted_proxies.into_iter().collect(),
+            trusted_proxies: trusted_proxies
+                .into_iter()
+                .map(|ip| ip.to_canonical())
+                .collect(),
             database_type: None,
         }
     }
@@ -80,7 +83,10 @@ impl OfflineMmdbLocator {
         let database_type = Some(reader.metadata().database_type.clone());
         Ok(Self {
             reader: Some(Arc::new(reader)),
-            trusted_proxies: trusted_proxies.into_iter().collect(),
+            trusted_proxies: trusted_proxies
+                .into_iter()
+                .map(|ip| ip.to_canonical())
+                .collect(),
             database_type,
         })
     }
@@ -95,42 +101,53 @@ impl OfflineMmdbLocator {
 
     /// Extracts the effective client IP using trusted-proxy validation.
     ///
-    /// Forwarding headers (`CF-Connecting-IP`, `X-Forwarded-For`) are only
-    /// consulted when `peer_ip` belongs to `trusted_proxies`. Otherwise, the
-    /// direct `peer_ip` is returned unchanged.
+    /// Forwarding headers (`X-Forwarded-For`, `CF-Connecting-IP`) are only
+    /// consulted when `peer_ip` (canonicalized for IPv4-mapped IPv6) belongs to
+    /// `trusted_proxies`. `X-Forwarded-For` is traversed right-to-left (reverse
+    /// proxies append on the right, leaving client-controlled prefixes on the
+    /// left), returning the right-most valid IP not in `trusted_proxies`.
+    /// `CF-Connecting-IP` is consulted only when `X-Forwarded-For` yields no
+    /// untrusted IP, preventing header spoofing behind non-Cloudflare proxies.
     pub fn extract_client_ip(
         &self,
         peer_ip: Option<IpAddr>,
         headers: &HeaderMap,
     ) -> Option<IpAddr> {
-        let peer = peer_ip?;
+        let peer = peer_ip?.to_canonical();
         if !self.trusted_proxies.contains(&peer) {
             return Some(peer);
+        }
+
+        let xff_values: Vec<&axum::http::HeaderValue> =
+            headers.get_all("x-forwarded-for").iter().collect();
+        let mut leftmost_trusted: Option<IpAddr> = None;
+
+        for header_val in xff_values.into_iter().rev() {
+            let Ok(raw) = header_val.to_str() else {
+                continue;
+            };
+            for candidate in raw.split(',').rev() {
+                if let Ok(ip) = candidate.trim().parse::<IpAddr>() {
+                    let canonical = ip.to_canonical();
+                    if !self.trusted_proxies.contains(&canonical) {
+                        return Some(canonical);
+                    }
+                    leftmost_trusted = Some(canonical);
+                }
+            }
         }
 
         if let Some(cf_ip) = headers
             .get("cf-connecting-ip")
             .and_then(|v| v.to_str().ok())
             .and_then(|s| s.trim().parse::<IpAddr>().ok())
+            .map(|ip| ip.to_canonical())
             .filter(|ip| !self.trusted_proxies.contains(ip))
         {
             return Some(cf_ip);
         }
 
-        for header_val in headers.get_all("x-forwarded-for") {
-            let Ok(raw) = header_val.to_str() else {
-                continue;
-            };
-            for candidate in raw.split(',') {
-                if let Ok(ip) = candidate.trim().parse::<IpAddr>() {
-                    if !self.trusted_proxies.contains(&ip) {
-                        return Some(ip);
-                    }
-                }
-            }
-        }
-
-        Some(peer)
+        Some(leftmost_trusted.unwrap_or(peer))
     }
 
     /// Computes the rotating `ip_window_hash` (`BLAKE3("IP_WIN" || window_min || ip_bytes)`)
@@ -141,8 +158,9 @@ impl OfflineMmdbLocator {
         ip: Option<IpAddr>,
         window_minute: i64,
     ) -> (String, Option<IpGeoCoarseLocation>) {
-        let ip_window_hash = compute_ip_window_hash(ip, window_minute);
-        let (Some(addr), Some(reader)) = (ip, self.reader.as_ref()) else {
+        let canonical_ip = ip.map(|ip| ip.to_canonical());
+        let ip_window_hash = compute_ip_window_hash(canonical_ip, window_minute);
+        let (Some(addr), Some(reader)) = (canonical_ip, self.reader.as_ref()) else {
             return (ip_window_hash, None);
         };
 
@@ -170,8 +188,8 @@ impl OfflineMmdbLocator {
             return (ip_window_hash, None);
         }
 
-        let approx_lat = normalize_zero((lat * 10.0).round() / 10.0);
-        let approx_lon = normalize_zero((lon * 10.0).round() / 10.0);
+        let approx_lat = quantize_coarse_deg(lat);
+        let approx_lon = quantize_coarse_deg(lon);
         let quadkey_z9 = digitalterrakey_wave::encode_quadkey(approx_lat, approx_lon, 9.0);
 
         let approx_city = city
@@ -200,11 +218,13 @@ impl OfflineMmdbLocator {
     }
 }
 
-fn normalize_zero(v: f64) -> f64 {
-    if v == 0.0 {
+/// Quantizes a coordinate to ~0.1 deg (~11.1 km) and normalizes `-0.0` to `0.0`.
+pub(crate) fn quantize_coarse_deg(v: f64) -> f64 {
+    let rounded = (v * 10.0).round() / 10.0;
+    if rounded == 0.0 {
         0.0
     } else {
-        v
+        rounded
     }
 }
 
@@ -212,7 +232,7 @@ fn compute_ip_window_hash(ip: Option<IpAddr>, window_minute: i64) -> String {
     let mut hasher = blake3::Hasher::new();
     hasher.update(b"IP_WIN");
     hasher.update(&window_minute.to_be_bytes());
-    match ip {
+    match ip.map(|ip| ip.to_canonical()) {
         Some(IpAddr::V4(v4)) => {
             hasher.update(&[4u8]);
             hasher.update(&v4.octets());
@@ -546,34 +566,125 @@ mod tests {
         // Missing peer IP must not trust forwarding headers
         assert_eq!(locator.extract_client_ip(None, &headers), None);
 
-        // Trusted peer accepts left-most non-proxy X-Forwarded-For
+        // Trusted peer accepts right-most non-proxy X-Forwarded-For
         assert_eq!(
             locator.extract_client_ip(Some(trusted_proxy), &headers),
             Some(spoofed_ip)
         );
 
-        // Trusted peer skips leading proxy entries in X-Forwarded-For
-        let mut chain_headers = HeaderMap::new();
-        chain_headers.insert(
+        // Trusted peer defeats spoofed left-most X-Forwarded-For prefix and resolves right-most untrusted IP
+        let mut spoof_prefix_headers = HeaderMap::new();
+        spoof_prefix_headers.insert(
             "x-forwarded-for",
-            HeaderValue::from_static("10.0.0.1, 203.0.113.42, 198.51.100.10"),
+            HeaderValue::from_static("198.51.100.250, 203.0.113.42, 10.0.0.1"),
         );
         assert_eq!(
-            locator.extract_client_ip(Some(trusted_proxy), &chain_headers),
+            locator.extract_client_ip(Some(trusted_proxy), &spoof_prefix_headers),
             Some(spoofed_ip)
         );
 
-        // Trusted peer accepts CF-Connecting-IP when present
-        let mut cf_headers = HeaderMap::new();
-        cf_headers.insert("cf-connecting-ip", HeaderValue::from_static("203.0.113.99"));
-        cf_headers.insert(
+        // Multiple X-Forwarded-For headers are also traversed right-to-left
+        let mut multi_headers = HeaderMap::new();
+        multi_headers.append(
+            "x-forwarded-for",
+            HeaderValue::from_static("198.51.100.250"),
+        );
+        multi_headers.append(
             "x-forwarded-for",
             HeaderValue::from_static("203.0.113.42, 10.0.0.1"),
         );
         assert_eq!(
-            locator.extract_client_ip(Some(trusted_proxy), &cf_headers),
+            locator.extract_client_ip(Some(trusted_proxy), &multi_headers),
+            Some(spoofed_ip)
+        );
+
+        // Trusted peer prefers right-most untrusted X-Forwarded-For over spoofable CF-Connecting-IP
+        let mut cf_and_xff_headers = HeaderMap::new();
+        cf_and_xff_headers.insert("cf-connecting-ip", HeaderValue::from_static("203.0.113.99"));
+        cf_and_xff_headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("203.0.113.42, 10.0.0.1"),
+        );
+        assert_eq!(
+            locator.extract_client_ip(Some(trusted_proxy), &cf_and_xff_headers),
+            Some(spoofed_ip)
+        );
+
+        // Trusted peer falls back to CF-Connecting-IP when X-Forwarded-For has no untrusted IP
+        let mut cf_only_headers = HeaderMap::new();
+        cf_only_headers.insert("cf-connecting-ip", HeaderValue::from_static("203.0.113.99"));
+        assert_eq!(
+            locator.extract_client_ip(Some(trusted_proxy), &cf_only_headers),
             Some("203.0.113.99".parse().unwrap())
         );
+
+        let mut cf_trusted_xff_headers = HeaderMap::new();
+        cf_trusted_xff_headers.insert("cf-connecting-ip", HeaderValue::from_static("203.0.113.99"));
+        cf_trusted_xff_headers.insert("x-forwarded-for", HeaderValue::from_static("10.0.0.1"));
+        assert_eq!(
+            locator.extract_client_ip(Some(trusted_proxy), &cf_trusted_xff_headers),
+            Some("203.0.113.99".parse().unwrap())
+        );
+    }
+
+    #[test]
+    fn ipv4_mapped_ipv6_canonicalization_matches_trusted_proxy_hash_and_mmdb() {
+        let mmdb_bytes = build_test_city_mmdb(&[(
+            "203.0.113.0/24",
+            "Guadalajara",
+            "MX",
+            20.6667,
+            -103.3333,
+        )]);
+        let trusted_v4: IpAddr = "10.0.0.1".parse().unwrap();
+        let mapped_trusted_proxy: IpAddr = "::ffff:10.0.0.1".parse().unwrap();
+        let canonical_client: IpAddr = "203.0.113.42".parse().unwrap();
+        let mapped_client: IpAddr = "::ffff:203.0.113.42".parse().unwrap();
+
+        let locator = OfflineMmdbLocator::from_bytes(mmdb_bytes, vec![trusted_v4]).unwrap();
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("198.51.100.250, ::ffff:203.0.113.42, ::ffff:10.0.0.1"),
+        );
+        assert_eq!(
+            locator.extract_client_ip(Some(mapped_trusted_proxy), &headers),
+            Some(canonical_client)
+        );
+
+        // Also when trusted_proxies was configured as ::ffff:10.0.0.2, canonical IPv4 peer 10.0.0.2 matches
+        let mapped_cfg_locator =
+            OfflineMmdbLocator::empty(vec!["::ffff:10.0.0.2".parse().unwrap()]);
+        let mut mapped_cfg_headers = HeaderMap::new();
+        mapped_cfg_headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("198.51.100.250, 203.0.113.42, 10.0.0.2"),
+        );
+        assert_eq!(
+            mapped_cfg_locator
+                .extract_client_ip(Some("10.0.0.2".parse().unwrap()), &mapped_cfg_headers),
+            Some(canonical_client)
+        );
+
+        // Untrusted IPv4-mapped IPv6 peer returns canonical IPv4
+        assert_eq!(
+            locator.extract_client_ip(Some("::ffff:198.51.100.77".parse().unwrap()), &headers),
+            Some("198.51.100.77".parse().unwrap())
+        );
+
+        // ip_window_hash must be identical for IPv4 and ::ffff:IPv4
+        assert_eq!(
+            compute_ip_window_hash(Some(mapped_client), 42),
+            compute_ip_window_hash(Some(canonical_client), 42)
+        );
+
+        // resolve_and_discard resolves MMDB city and matches ip_window_hash for ::ffff:203.0.113.42
+        let (mapped_hash, mapped_loc) = locator.resolve_and_discard(Some(mapped_client), 42);
+        let (v4_hash, v4_loc) = locator.resolve_and_discard(Some(canonical_client), 42);
+        assert_eq!(mapped_hash, v4_hash);
+        let mapped_loc = mapped_loc.expect("IPv4-mapped IPv6 must resolve city in MMDB");
+        assert_eq!(Some(mapped_loc), v4_loc);
     }
 
     #[test]

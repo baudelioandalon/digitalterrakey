@@ -140,7 +140,8 @@ impl DtkMcpBackend for AppMcpAdapter {
                 .filter(|s| !s.is_empty())
                 .or(ctx.bearer_token.as_deref());
 
-            let (leaf_digest, fragment, occurred_at_ms) = req.compute_digest_and_fragment(ts_ms);
+            let (leaf_digest, fragment, occurred_at_ms) =
+                req.compute_validated_digest_and_fragment(ts_ms)?;
 
             if let Some(token) = presented_token {
                 let (prefix, claims) = self
@@ -789,5 +790,51 @@ mod tests {
         let signed = adapter.push_facecheck_pulse(ctx, args).await.unwrap();
         assert_eq!(signed.receipt.event_kind, digitalterrakey_domain::FaceCheckEventKind::Birth);
         digitalterrakey_crypto::verify_bio_receipt(&signed, &state.signer.public_key_hex()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn push_basin_pulse_rejects_excessive_clock_skew_and_accepts_within_60s() {
+        let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+        let adapter = state.mcp_backend();
+        let ts_ms = now_ms();
+
+        for bad_ts in [i64::MAX, i64::MIN, -1, ts_ms + 65_000, ts_ms - 65_000] {
+            let err = adapter
+                .push_basin_pulse(
+                    McpCallerContext::default(),
+                    McpPushPulseInput {
+                        basin_id: "river:public-global".into(),
+                        payload_digest_hex: None,
+                        payload: Some("skew-check".into()),
+                        occurred_at_ms: Some(bad_ts),
+                        stream_token: None,
+                    },
+                )
+                .await
+                .unwrap_err();
+            assert_eq!(
+                err,
+                McpBackendError::InvalidParams(
+                    "occurred_at_ms exceeds +-60s clock skew tolerance".to_string()
+                ),
+                "bad timestamp {bad_ts} must be rejected"
+            );
+        }
+
+        let ok = adapter
+            .push_basin_pulse(
+                McpCallerContext::default(),
+                McpPushPulseInput {
+                    basin_id: "river:public-global".into(),
+                    payload_digest_hex: None,
+                    payload: Some("valid-window".into()),
+                    occurred_at_ms: Some(ts_ms),
+                    stream_token: None,
+                },
+            )
+            .await
+            .unwrap();
+        assert!(ok.accepted);
+        assert_eq!(ok.queue_lane, "public_mcp");
     }
 }

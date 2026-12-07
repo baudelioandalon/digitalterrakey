@@ -591,20 +591,15 @@ impl AppState {
             ));
         }
 
-        let spec = StreamBasinSpec {
-            basin_id: req.basin_id.trim().to_string(),
-            display_name: req.display_name.trim().to_string(),
+        let spec = crate::catalog::validate_and_quantize_basin_spec(&StreamBasinSpec {
+            basin_id: req.basin_id,
+            display_name: req.display_name,
             kind: req.kind,
             expected_hz: req.expected_hz,
             approx_lat: req.approx_lat,
             approx_lon: req.approx_lon,
-            approx_country: req
-                .approx_country
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string),
-        };
+            approx_country: req.approx_country,
+        })?;
 
         let key_id = format!("bsn-{}", Uuid::new_v4());
         let scopes = vec!["mcp:push".to_string(), "stream:read".to_string()];
@@ -621,16 +616,22 @@ impl AppState {
             .mint_stateless_token(DTK_STREAM_TOKEN_PREFIX, &claims)?;
         let token_sha256 = sha256_hex(&stream_token);
 
-        let manifest = {
-            let catalog = self.catalog.lock().await;
-            catalog.upsert_basin(&spec)?;
-            catalog.insert_access_control_key(&key_id, client_name, &token_sha256, &scopes)?;
-            catalog.export_signed_manifest(&self.signer)?
+        let persisted_spec = {
+            let mut catalog = self.catalog.lock().await;
+            let persisted = catalog.register_basin_and_key_tx(
+                &spec,
+                &key_id,
+                client_name,
+                &token_sha256,
+                &scopes,
+            )?;
+            let manifest = catalog.export_signed_manifest(&self.signer)?;
+            *self.cached_catalog.write().await = manifest;
+            persisted
         };
-        *self.cached_catalog.write().await = manifest;
 
         Ok(BasinRegistrationResult {
-            basin: spec,
+            basin: persisted_spec,
             stream_token,
             key_id,
             beacon_pubkey_hex: self.signer.public_key_hex(),
@@ -649,11 +650,8 @@ impl AppState {
     }
 
     pub async fn refresh_cached_catalog(&self) -> Result<SignedCatalogManifest, CatalogError> {
-        let manifest = self
-            .catalog
-            .lock()
-            .await
-            .export_signed_manifest(&self.signer)?;
+        let catalog = self.catalog.lock().await;
+        let manifest = catalog.export_signed_manifest(&self.signer)?;
         *self.cached_catalog.write().await = manifest.clone();
         Ok(manifest)
     }
@@ -835,5 +833,151 @@ mod tests {
             _ => None,
         });
         assert!(bad_proxy.is_err());
+    }
+
+    #[tokio::test]
+    async fn register_basin_and_mint_token_validates_quantizes_and_keeps_cache_consistent() {
+        let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+
+        let invalid_cases = [
+            BasinRegistrationRequest {
+                basin_id: "   ".into(),
+                display_name: "Valid".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_city: None,
+                approx_country: None,
+                approx_lat: None,
+                approx_lon: None,
+            },
+            BasinRegistrationRequest {
+                basin_id: "lake:bad-name".into(),
+                display_name: "   ".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_city: None,
+                approx_country: None,
+                approx_lat: None,
+                approx_lon: None,
+            },
+            BasinRegistrationRequest {
+                basin_id: "lake:bad-hz".into(),
+                display_name: "Bad Hz".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: f64::NAN,
+                approx_city: None,
+                approx_country: None,
+                approx_lat: None,
+                approx_lon: None,
+            },
+            BasinRegistrationRequest {
+                basin_id: "lake:bad-lat".into(),
+                display_name: "Bad Lat".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_city: None,
+                approx_country: None,
+                approx_lat: Some(90.5),
+                approx_lon: Some(0.0),
+            },
+            BasinRegistrationRequest {
+                basin_id: "lake:bad-lon".into(),
+                display_name: "Bad Lon".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_city: None,
+                approx_country: None,
+                approx_lat: Some(20.0),
+                approx_lon: Some(f64::INFINITY),
+            },
+        ];
+        for bad_req in invalid_cases {
+            let err = state
+                .register_basin_and_mint_token(bad_req, "client-a")
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(err, CatalogError::InvalidInput(_)),
+                "expected InvalidInput, got {err:?}"
+            );
+        }
+
+        let reg = state
+            .register_basin_and_mint_token(
+                BasinRegistrationRequest {
+                    basin_id: "lake:guadalajara".into(),
+                    display_name: "Guadalajara Basin".into(),
+                    kind: WaterBodyKind::Lake,
+                    expected_hz: 2.0,
+                    approx_city: Some("Guadalajara".into()),
+                    approx_country: Some("MX".into()),
+                    approx_lat: Some(20.6789),
+                    approx_lon: Some(-103.3496),
+                },
+                "client-a",
+            )
+            .await
+            .unwrap();
+
+        assert!((reg.basin.approx_lat.unwrap() - 20.7).abs() < 1e-9);
+        assert!((reg.basin.approx_lon.unwrap() - (-103.3)).abs() < 1e-9);
+
+        let zero_reg = state
+            .register_basin_and_mint_token(
+                BasinRegistrationRequest {
+                    basin_id: "river:equator".into(),
+                    display_name: "Equator River".into(),
+                    kind: WaterBodyKind::River,
+                    expected_hz: 1.0,
+                    approx_city: None,
+                    approx_country: None,
+                    approx_lat: Some(-0.04),
+                    approx_lon: Some(-0.04),
+                },
+                "client-b",
+            )
+            .await
+            .unwrap();
+        assert_eq!(zero_reg.basin.approx_lat, Some(0.0));
+        assert!(!zero_reg.basin.approx_lat.unwrap().is_sign_negative());
+        assert_eq!(zero_reg.basin.approx_lon, Some(0.0));
+        assert!(!zero_reg.basin.approx_lon.unwrap().is_sign_negative());
+
+        // Concurrent registrations must never let cached_catalog drift from SQLite catalog
+        let mut handles = Vec::new();
+        for i in 0..16_u32 {
+            let st = state.clone();
+            handles.push(tokio::spawn(async move {
+                st.register_basin_and_mint_token(
+                    BasinRegistrationRequest {
+                        basin_id: format!("river:concurrent-{i}"),
+                        display_name: format!("Concurrent River {i}"),
+                        kind: WaterBodyKind::River,
+                        expected_hz: 1.0,
+                        approx_city: None,
+                        approx_country: Some("MX".into()),
+                        approx_lat: Some(20.6789),
+                        approx_lon: Some(-103.3496),
+                    },
+                    "concurrent-client",
+                )
+                .await
+                .unwrap();
+            }));
+        }
+        for h in handles {
+            h.await.unwrap();
+        }
+
+        let cached_manifest = state.cached_catalog.read().await.clone();
+        verify_signed_catalog(&cached_manifest, &state.signer.public_key_hex()).unwrap();
+        let db_basins = state.catalog.lock().await.list_basins().unwrap();
+        assert_eq!(cached_manifest.payload.basins, db_basins);
+        let gdl = db_basins
+            .iter()
+            .find(|b| b.basin_id == "lake:guadalajara")
+            .unwrap();
+        assert!((gdl.approx_lat.unwrap() - 20.7).abs() < 1e-9);
+        assert!((gdl.approx_lon.unwrap() - (-103.3)).abs() < 1e-9);
     }
 }

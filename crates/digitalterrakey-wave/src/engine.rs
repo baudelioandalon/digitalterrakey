@@ -276,10 +276,18 @@ impl WaveEngine {
     /// single aggregated hash chain so each basin emits at most 1 leaf per tick.
     pub fn push_basin_pulse(&mut self, input: BasinPulseInput) {
         let basin_id = input.basin_id.trim();
-        if basin_id.is_empty() {
+        if basin_id.is_empty() || input.occurred_at_ms < 0 {
             return;
         }
-        let now_ms = input.occurred_at_ms;
+        let now_ms = if self.last_tick > 0 {
+            input.occurred_at_ms.min(
+                self.last_tick
+                    .saturating_mul(1000)
+                    .saturating_add(BASIN_RATE_WINDOW_MS),
+            )
+        } else {
+            input.occurred_at_ms
+        };
         if !self.basins.contains_key(basin_id) {
             let reference_ms = now_ms.max(self.last_tick.saturating_mul(1000));
             self.prune_expired_basins(reference_ms);

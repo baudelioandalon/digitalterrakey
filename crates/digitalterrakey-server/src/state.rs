@@ -3,8 +3,8 @@ use crate::ring_stream::InMemoryRingSink;
 use crate::storage::PublicStore;
 use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
 use digitalterrakey_domain::{
-    ArchitectVersionManifest, SecurityTier, SpatialPointZoom, StreamTickMessage, TwoCharFragment,
-    ARCHITECT_VERSION, DEFAULT_WORLD_ID,
+    ArchitectVersionManifest, SecurityTier, SignedCatalogManifest, SpatialPointZoom,
+    StreamTickMessage, TwoCharFragment, ARCHITECT_VERSION, DEFAULT_WORLD_ID,
 };
 use digitalterrakey_ingestors::{seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
 use digitalterrakey_wave::WaveEngine;
@@ -35,6 +35,12 @@ fn normalize_key_sha256(raw: &str) -> String {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeMode {
+    Primary,
+    Relay,
+}
+
 #[derive(Clone)]
 pub struct AppConfig {
     pub bind_addr: String,
@@ -43,6 +49,9 @@ pub struct AppConfig {
     pub world_id: String,
     pub genesis_unix_sec: i64,
     pub archive_pulses_to_sqlite: bool,
+    pub node_mode: NodeMode,
+    pub upstream_url: Option<String>,
+    pub expected_beacon_pubkey_hex: Option<String>,
     pub beacon_seed: [u8; 32],
     pub api_key_sha256_hashes: HashSet<String>,
     pub admin_key_sha256: Option<String>,
@@ -60,6 +69,9 @@ impl fmt::Debug for AppConfig {
             .field("world_id", &self.world_id)
             .field("genesis_unix_sec", &self.genesis_unix_sec)
             .field("archive_pulses_to_sqlite", &self.archive_pulses_to_sqlite)
+            .field("node_mode", &self.node_mode)
+            .field("upstream_url", &self.upstream_url)
+            .field("expected_beacon_pubkey_hex", &self.expected_beacon_pubkey_hex)
             .field("beacon_seed", &"[REDACTED]")
             .field("api_key_sha256_hashes", &"[REDACTED]")
             .field("admin_key_sha256", &"[REDACTED]")
@@ -93,6 +105,9 @@ impl AppConfig {
             world_id: DEFAULT_WORLD_ID.into(),
             genesis_unix_sec: 1_796_600_000,
             archive_pulses_to_sqlite: true,
+            node_mode: NodeMode::Primary,
+            upstream_url: None,
+            expected_beacon_pubkey_hex: None,
             beacon_seed: [77u8; 32],
             api_key_sha256_hashes: keys,
             admin_key_sha256: None,
@@ -130,6 +145,21 @@ impl AppConfig {
                 t.eq_ignore_ascii_case("true") || t == "1"
             })
             .unwrap_or(false);
+        let node_mode = lookup("DIGITALTERRAKEY_NODE_MODE")
+            .map(|v| {
+                if v.trim().eq_ignore_ascii_case("relay") {
+                    NodeMode::Relay
+                } else {
+                    NodeMode::Primary
+                }
+            })
+            .unwrap_or(NodeMode::Primary);
+        let upstream_url = lookup("DIGITALTERRAKEY_UPSTREAM_URL")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let expected_beacon_pubkey_hex = lookup("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
         let mut beacon_seed = [0u8; 32];
         if let Some(hex_seed) = lookup("DIGITALTERRAKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
@@ -173,6 +203,9 @@ impl AppConfig {
             world_id,
             genesis_unix_sec,
             archive_pulses_to_sqlite,
+            node_mode,
+            upstream_url,
+            expected_beacon_pubkey_hex,
             beacon_seed,
             api_key_sha256_hashes,
             admin_key_sha256,
@@ -180,6 +213,73 @@ impl AppConfig {
             facecheck_secrets,
             enable_live_ingestors,
         }
+    }
+
+    pub fn apply_cli_args<I>(&mut self, args: I) -> Result<(), String>
+    where
+        I: IntoIterator<Item = String>,
+    {
+        let mut iter = args.into_iter();
+        while let Some(arg) = iter.next() {
+            if let Some(val) = arg.strip_prefix("--mode=") {
+                self.set_node_mode_str(val)?;
+            } else if arg == "--mode" {
+                let val = iter
+                    .next()
+                    .ok_or_else(|| "--mode requires 'primary' or 'relay'".to_string())?;
+                self.set_node_mode_str(&val)?;
+            } else if let Some(val) = arg.strip_prefix("--upstream=") {
+                self.set_upstream_str(val)?;
+            } else if arg == "--upstream" {
+                let val = iter
+                    .next()
+                    .ok_or_else(|| "--upstream requires an HTTP(S) URL".to_string())?;
+                self.set_upstream_str(&val)?;
+            } else if let Some(val) = arg.strip_prefix("--expected-pubkey=") {
+                self.set_expected_pubkey_str(val)?;
+            } else if arg == "--expected-pubkey" {
+                let val = iter
+                    .next()
+                    .ok_or_else(|| "--expected-pubkey requires a 64-char hex key".to_string())?;
+                self.set_expected_pubkey_str(&val)?;
+            } else {
+                return Err(format!("unknown CLI argument: {arg}"));
+            }
+        }
+        Ok(())
+    }
+
+    fn set_node_mode_str(&mut self, val: &str) -> Result<(), String> {
+        let trimmed = val.trim();
+        if trimmed.eq_ignore_ascii_case("primary") {
+            self.node_mode = NodeMode::Primary;
+            Ok(())
+        } else if trimmed.eq_ignore_ascii_case("relay") {
+            self.node_mode = NodeMode::Relay;
+            Ok(())
+        } else {
+            Err(format!(
+                "invalid --mode '{val}', expected 'primary' or 'relay'"
+            ))
+        }
+    }
+
+    fn set_upstream_str(&mut self, val: &str) -> Result<(), String> {
+        let trimmed = val.trim();
+        if trimmed.is_empty() {
+            return Err("--upstream must not be empty".to_string());
+        }
+        self.upstream_url = Some(trimmed.to_string());
+        Ok(())
+    }
+
+    fn set_expected_pubkey_str(&mut self, val: &str) -> Result<(), String> {
+        let trimmed = val.trim();
+        if trimmed.is_empty() {
+            return Err("--expected-pubkey must not be empty".to_string());
+        }
+        self.expected_beacon_pubkey_hex = Some(trimmed.to_string());
+        Ok(())
     }
 }
 
@@ -228,6 +328,7 @@ impl ZeroizeOnDrop for ForgeSession {}
 pub struct AppState {
     pub config: AppConfig,
     pub catalog: Mutex<DtkCatalogStore>,
+    pub upstream_catalog: RwLock<Option<SignedCatalogManifest>>,
     pub ring: RwLock<InMemoryRingSink>,
     pub store: Mutex<PublicStore>,
     pub wave: Mutex<WaveEngine>,
@@ -244,8 +345,13 @@ pub struct AppState {
 impl AppState {
     pub fn new(config: AppConfig) -> Result<Arc<Self>, CatalogError> {
         let signer = BeaconSigner::from_seed(config.beacon_seed);
+        let effective_catalog_path = if config.node_mode == NodeMode::Relay {
+            ":memory:"
+        } else {
+            config.catalog_path.as_str()
+        };
         let catalog = DtkCatalogStore::open_and_migrate(
-            &config.catalog_path,
+            effective_catalog_path,
             &config.world_id,
             config.genesis_unix_sec,
             &signer,
@@ -254,7 +360,13 @@ impl AppState {
         let buoys = catalog.list_buoy_origins()?;
         let ring = InMemoryRingSink::new(genesis);
 
-        let store = PublicStore::open(&config.db_path)?;
+        let effective_db_path =
+            if config.node_mode == NodeMode::Relay && !config.archive_pulses_to_sqlite {
+                ":memory:"
+            } else {
+                config.db_path.as_str()
+            };
+        let store = PublicStore::open(effective_db_path)?;
         store.upsert_architect_version(&ArchitectVersionManifest {
             version: ARCHITECT_VERSION.to_string(),
             spec_sha256: architect_v1_spec_sha256_hex(),
@@ -290,6 +402,7 @@ impl AppState {
         Ok(Arc::new(Self {
             config,
             catalog: Mutex::new(catalog),
+            upstream_catalog: RwLock::new(None),
             ring: RwLock::new(ring),
             store: Mutex::new(store),
             wave: Mutex::new(wave),

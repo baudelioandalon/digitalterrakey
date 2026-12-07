@@ -1,6 +1,7 @@
 use digitalterrakey_ingestors::spawn_live_ingestors;
 use digitalterrakey_server::build_router;
-use digitalterrakey_server::state::{AppConfig, AppState};
+use digitalterrakey_server::relay::{derive_ws_stream_url, spawn_relay_loop};
+use digitalterrakey_server::state::{AppConfig, AppState, NodeMode};
 use digitalterrakey_server::ticker::spawn_tick_loop;
 use tracing_subscriber::EnvFilter;
 
@@ -13,21 +14,38 @@ async fn main() {
         .json()
         .init();
 
-    let cfg = AppConfig::from_env();
+    let mut cfg = AppConfig::from_env();
+    cfg.apply_cli_args(std::env::args().skip(1))
+        .expect("parse DigitalTerraKey CLI arguments");
+
     let bind_addr = cfg.bind_addr.clone();
     let enable_live = cfg.enable_live_ingestors;
+    let node_mode = cfg.node_mode;
+    let upstream_url = cfg.upstream_url.clone();
     let state = AppState::new(cfg).expect("initialize DigitalTerraKey Core state");
 
-    let rx = state.ingest_rx.lock().await.take().expect("ingest receiver");
-    let _tick_handle = spawn_tick_loop(state.clone(), rx);
-    if enable_live {
-        let _ingestors = spawn_live_ingestors(state.ingest_tx.clone());
-    }
+    let _background_handle = match node_mode {
+        NodeMode::Primary => {
+            let rx = state.ingest_rx.lock().await.take().expect("ingest receiver");
+            let tick_handle = spawn_tick_loop(state.clone(), rx);
+            if enable_live {
+                let _ingestors = spawn_live_ingestors(state.ingest_tx.clone());
+            }
+            tick_handle
+        }
+        NodeMode::Relay => {
+            let upstream = upstream_url
+                .filter(|u| !u.trim().is_empty())
+                .expect("DIGITALTERRAKEY_UPSTREAM_URL or --upstream is required in relay mode");
+            derive_ws_stream_url(&upstream).expect("valid upstream HTTP(S) URL for relay mode");
+            spawn_relay_loop(state.clone(), upstream)
+        }
+    };
 
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .expect("bind TCP listener");
-    tracing::info!(bind_addr = %bind_addr, "DigitalTerraKey Core listening");
+    tracing::info!(bind_addr = %bind_addr, ?node_mode, "DigitalTerraKey Core listening");
     axum::serve(listener, app).await.expect("serve HTTP");
 }

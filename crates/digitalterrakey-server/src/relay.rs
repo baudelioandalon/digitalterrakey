@@ -1,0 +1,657 @@
+use crate::catalog::verify_signed_catalog;
+use crate::ring_stream::{InMemoryRingSink, MAX_RING_PULSES};
+use crate::routes::public::GenesisStatusResponse;
+use crate::state::AppState;
+use digitalterrakey_crypto::verify_public_pulse;
+use digitalterrakey_domain::{
+    PublicPulse, SignedCatalogManifest, StreamDeltaEnvelope, StreamTickMessage, WorldGenesis,
+};
+use futures_util::StreamExt;
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::task::JoinHandle;
+use tokio_tungstenite::connect_async;
+use tokio_tungstenite::tungstenite::Message;
+
+const MAX_RECONNECT_BACKOFF_SECS: u64 = 30;
+
+/// Verifies a signed upstream [`StreamTickMessage`] with strict Ed25519 signature checks,
+/// specification compatibility, monotonic tick progression, and `prev_pulse_hash` chaining
+/// before mutating [`InMemoryRingSink`].
+pub fn verify_and_ingest_relay_tick(
+    expected_pubkey_hex: &str,
+    msg: StreamTickMessage,
+    ring: &mut InMemoryRingSink,
+) -> Result<StreamDeltaEnvelope, String> {
+    verify_public_pulse(&msg.pulse, expected_pubkey_hex)
+        .map_err(|e| format!("invalid pulse signature: {e}"))?;
+
+    if msg.pulse.architect_version != ring.genesis().architect_version {
+        return Err(format!(
+            "architect_version mismatch: expected {}, got {}",
+            ring.genesis().architect_version,
+            msg.pulse.architect_version
+        ));
+    }
+    if msg.pulse.spec_sha256 != ring.genesis().spec_sha256 {
+        return Err(format!(
+            "spec_sha256 mismatch: expected {}, got {}",
+            ring.genesis().spec_sha256,
+            msg.pulse.spec_sha256
+        ));
+    }
+
+    if let Some(prev) = ring.latest_pulse() {
+        if msg.pulse.tick_unix_sec <= prev.tick_unix_sec {
+            return Err(format!(
+                "non-monotonic relay tick: incoming {} <= previous {}",
+                msg.pulse.tick_unix_sec, prev.tick_unix_sec
+            ));
+        }
+        if msg.pulse.prev_pulse_hash != prev.pulse_hash {
+            return Err(format!(
+                "prev_pulse_hash chain mismatch at tick {}: expected {}, got {}",
+                msg.pulse.tick_unix_sec, prev.pulse_hash, msg.pulse.prev_pulse_hash
+            ));
+        }
+    }
+
+    Ok(ring.record_tick(msg.pulse, msg.buoys, msg.bio_events))
+}
+
+/// Converts an upstream HTTP(S) base URL into its `ws(s)://.../v1/stream` WebSocket endpoint.
+pub fn derive_ws_stream_url(upstream_http_base: &str) -> Result<String, String> {
+    let trimmed = upstream_http_base.trim().trim_end_matches('/');
+    let ws_base = if let Some(rest) = trimmed.strip_prefix("https://") {
+        format!("wss://{rest}")
+    } else if let Some(rest) = trimmed.strip_prefix("http://") {
+        format!("ws://{rest}")
+    } else {
+        return Err(format!(
+            "upstream URL must start with http:// or https://, got '{upstream_http_base}'"
+        ));
+    };
+
+    let after_scheme = ws_base
+        .split_once("://")
+        .map(|(_, after)| after)
+        .unwrap_or("");
+    if after_scheme.is_empty() || after_scheme.starts_with('/') {
+        return Err(format!(
+            "upstream URL is missing host: '{upstream_http_base}'"
+        ));
+    }
+
+    Ok(format!("{ws_base}/v1/stream"))
+}
+
+fn resolve_expected_pubkey(state: &AppState) -> Option<String> {
+    state
+        .config
+        .expected_beacon_pubkey_hex
+        .clone()
+        .or_else(|| {
+            std::env::var("DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        })
+}
+
+async fn fetch_and_verify_upstream_metadata(
+    state: &AppState,
+    client: &reqwest::Client,
+    upstream_base: &str,
+) -> Result<(WorldGenesis, SignedCatalogManifest), String> {
+    let genesis_url = format!("{upstream_base}/v1/genesis");
+    let genesis_resp: GenesisStatusResponse = client
+        .get(&genesis_url)
+        .send()
+        .await
+        .map_err(|e| format!("GET {genesis_url} failed: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("GET {genesis_url} HTTP error: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("decode {genesis_url} JSON failed: {e}"))?;
+
+    let genesis = genesis_resp.genesis;
+    if let Some(expected_pin) = resolve_expected_pubkey(state) {
+        if genesis.beacon_pubkey_hex != expected_pin {
+            return Err(format!(
+                "ERR_BEACON_KEY_MISMATCH: expected pinned pubkey {expected_pin}, upstream returned {}",
+                genesis.beacon_pubkey_hex
+            ));
+        }
+    }
+    if let Some(prev_manifest) = state.upstream_catalog.read().await.as_ref() {
+        if genesis != prev_manifest.payload.genesis {
+            return Err(format!(
+                "ERR_BEACON_KEY_MISMATCH: upstream genesis changed after initial pin (expected world={} pubkey={}, got world={} pubkey={})",
+                prev_manifest.payload.genesis.world_id,
+                prev_manifest.payload.genesis.beacon_pubkey_hex,
+                genesis.world_id,
+                genesis.beacon_pubkey_hex,
+            ));
+        }
+    }
+
+    let catalog_url = format!("{upstream_base}/v1/catalog/v1");
+    let manifest: SignedCatalogManifest = client
+        .get(&catalog_url)
+        .send()
+        .await
+        .map_err(|e| format!("GET {catalog_url} failed: {e}"))?
+        .error_for_status()
+        .map_err(|e| format!("GET {catalog_url} HTTP error: {e}"))?
+        .json()
+        .await
+        .map_err(|e| format!("decode {catalog_url} JSON failed: {e}"))?;
+
+    verify_signed_catalog(&manifest, &genesis.beacon_pubkey_hex)
+        .map_err(|e| format!("upstream catalog verification failed: {e}"))?;
+
+    if manifest.payload.genesis != genesis {
+        return Err("upstream catalog genesis does not match /v1/genesis".to_string());
+    }
+
+    Ok((genesis, manifest))
+}
+
+async fn fetch_bridge_pulses(
+    client: &reqwest::Client,
+    upstream_base: &str,
+    expected_pubkey_hex: &str,
+    prev_pulse: &PublicPulse,
+    target_pulse: &PublicPulse,
+) -> Result<Vec<PublicPulse>, String> {
+    let mut expected_prev_hash = prev_pulse.pulse_hash.clone();
+    let mut bridged = Vec::new();
+    for tick in (prev_pulse.tick_unix_sec + 1)..target_pulse.tick_unix_sec {
+        let url = format!("{upstream_base}/v1/beacon/{tick}");
+        let pulse: PublicPulse = client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("GET {url} failed: {e}"))?
+            .error_for_status()
+            .map_err(|e| format!("GET {url} HTTP error: {e}"))?
+            .json()
+            .await
+            .map_err(|e| format!("decode {url} JSON failed: {e}"))?;
+
+        verify_public_pulse(&pulse, expected_pubkey_hex)
+            .map_err(|e| format!("bridge pulse {tick} invalid signature: {e}"))?;
+        if pulse.tick_unix_sec != tick || pulse.prev_pulse_hash != expected_prev_hash {
+            return Err(format!("bridge pulse {tick} failed chain continuity"));
+        }
+        expected_prev_hash = pulse.pulse_hash.clone();
+        bridged.push(pulse);
+    }
+    if target_pulse.prev_pulse_hash != expected_prev_hash {
+        return Err("target pulse failed bridged prev_pulse_hash continuity".to_string());
+    }
+    Ok(bridged)
+}
+
+async fn update_relay_head(state: &AppState, pulse: &PublicPulse) {
+    if let Ok(bytes) = hex::decode(&pulse.pulse_hash) {
+        if bytes.len() == 32 {
+            let mut arr = [0u8; 32];
+            arr.copy_from_slice(&bytes);
+            *state.last_pulse_hash.lock().await = arr;
+        }
+    }
+    *state.last_tick.lock().await = pulse.tick_unix_sec;
+}
+
+async fn ingest_verified_frame(
+    state: &AppState,
+    client: &reqwest::Client,
+    upstream_base: &str,
+    genesis: &WorldGenesis,
+    msg: StreamTickMessage,
+    first_frame_after_connect: bool,
+) -> Result<(), String> {
+    let gap_check = {
+        let mut ring = state.ring.write().await;
+        match verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring) {
+            Ok(_) => None,
+            Err(err) => {
+                if !first_frame_after_connect {
+                    return Err(err);
+                }
+                match ring.latest_pulse() {
+                    Some(prev) if msg.pulse.tick_unix_sec > prev.tick_unix_sec + 1 => Some(prev),
+                    _ => return Err(err),
+                }
+            }
+        }
+    };
+
+    if let Some(prev_pulse) = gap_check {
+        verify_public_pulse(&msg.pulse, &genesis.beacon_pubkey_hex)
+            .map_err(|e| format!("invalid pulse signature on reconnect: {e}"))?;
+
+        let gap_secs = msg.pulse.tick_unix_sec - prev_pulse.tick_unix_sec;
+        if gap_secs <= MAX_RING_PULSES as i64 {
+            let bridged = fetch_bridge_pulses(
+                client,
+                upstream_base,
+                &genesis.beacon_pubkey_hex,
+                &prev_pulse,
+                &msg.pulse,
+            )
+            .await?;
+            let mut ring = state.ring.write().await;
+            for p in bridged {
+                let empty_msg = StreamTickMessage {
+                    pulse: p,
+                    buoys: vec![],
+                    active_waves: vec![],
+                    bio_events: vec![],
+                    maritime_events: vec![],
+                    kraken_alerts: vec![],
+                };
+                verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, empty_msg, &mut ring)?;
+            }
+            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring)?;
+        } else {
+            tracing::warn!(
+                gap_secs,
+                "relay reconnect gap exceeded 60s ring window; resetting ring to verified genesis"
+            );
+            let mut ring = state.ring.write().await;
+            *ring = InMemoryRingSink::new(genesis.clone());
+            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring)?;
+        }
+    }
+
+    update_relay_head(state, &msg.pulse).await;
+    let _ = state.stream_tx.send(msg);
+    Ok(())
+}
+
+async fn run_relay_session(
+    state: &Arc<AppState>,
+    client: &reqwest::Client,
+    upstream_base: &str,
+    ws_url: &str,
+    backoff_secs: &mut u64,
+) -> Result<(), String> {
+    let (genesis, manifest) =
+        fetch_and_verify_upstream_metadata(state, client, upstream_base).await?;
+
+    *state.upstream_catalog.write().await = Some(manifest);
+    {
+        let mut ring = state.ring.write().await;
+        if ring.genesis() != &genesis {
+            *ring = InMemoryRingSink::new(genesis.clone());
+            *state.last_pulse_hash.lock().await = [0u8; 32];
+            *state.last_tick.lock().await = 0;
+        }
+    }
+
+    let (mut ws_stream, _) = connect_async(ws_url)
+        .await
+        .map_err(|e| format!("WebSocket connect to {ws_url} failed: {e}"))?;
+
+    tracing::info!(
+        upstream = %upstream_base,
+        ws_url = %ws_url,
+        world_id = %genesis.world_id,
+        beacon_pubkey = %genesis.beacon_pubkey_hex,
+        "relay connected and verified upstream catalog"
+    );
+
+    let mut first_frame_after_connect = true;
+    while let Some(frame_res) = ws_stream.next().await {
+        let frame = frame_res.map_err(|e| format!("WebSocket read error: {e}"))?;
+        let msg = match frame {
+            Message::Text(text) => match serde_json::from_str::<StreamTickMessage>(text.as_str()) {
+                Ok(m) => m,
+                Err(e) => {
+                    tracing::warn!(error = %e, "ignoring malformed upstream text frame");
+                    continue;
+                }
+            },
+            Message::Binary(bytes) => {
+                match serde_json::from_slice::<StreamTickMessage>(bytes.as_ref()) {
+                    Ok(m) => m,
+                    Err(e) => {
+                        tracing::warn!(error = %e, "ignoring malformed upstream binary frame");
+                        continue;
+                    }
+                }
+            }
+            Message::Ping(_) | Message::Pong(_) | Message::Frame(_) => continue,
+            Message::Close(_) => return Err("upstream closed WebSocket stream".to_string()),
+        };
+
+        match ingest_verified_frame(
+            state,
+            client,
+            upstream_base,
+            &genesis,
+            msg,
+            first_frame_after_connect,
+        )
+        .await
+        {
+            Ok(()) => {
+                *backoff_secs = 1;
+                first_frame_after_connect = false;
+            }
+            Err(reason) => {
+                tracing::warn!(%reason, "rejected unverified upstream relay tick");
+            }
+        }
+    }
+
+    Err("upstream WebSocket stream ended".to_string())
+}
+
+/// Spawns the verifying `--mode relay` synchronization task.
+///
+/// Fetches and verifies `/v1/genesis` and `/v1/catalog/v1`, hydrates `state.ring`,
+/// streams `StreamTickMessage` frames from `ws(s)://<upstream>/v1/stream`, verifies every
+/// tick in RAM before mutating state or re-broadcasting on `state.stream_tx`, and reconnects
+/// with exponential backoff (`1s..30s`).
+pub fn spawn_relay_loop(state: Arc<AppState>, upstream_http_base: String) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let upstream_base = upstream_http_base.trim().trim_end_matches('/').to_string();
+        let ws_url = match derive_ws_stream_url(&upstream_base) {
+            Ok(url) => url,
+            Err(err) => {
+                tracing::error!(error = %err, "invalid upstream URL for relay mode");
+                return;
+            }
+        };
+
+        let client = match reqwest::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+        {
+            Ok(c) => c,
+            Err(err) => {
+                tracing::error!(error = %err, "failed to construct relay HTTP client");
+                return;
+            }
+        };
+
+        let mut backoff_secs = 1_u64;
+        loop {
+            if let Err(err) =
+                run_relay_session(&state, &client, &upstream_base, &ws_url, &mut backoff_secs).await
+            {
+                tracing::warn!(
+                    error = %err,
+                    backoff_secs,
+                    upstream = %upstream_base,
+                    "relay session disconnected; reconnecting after backoff"
+                );
+            }
+            tokio::time::sleep(Duration::from_secs(backoff_secs)).await;
+            backoff_secs = backoff_secs
+                .saturating_mul(2)
+                .min(MAX_RECONNECT_BACKOFF_SECS);
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::{AppConfig, NodeMode};
+    use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
+    use digitalterrakey_domain::{
+        EntropyHealth, WorldGenesis, ARCHITECT_VERSION, DTK_CATALOG_VERSION,
+    };
+
+    #[test]
+    fn relay_accepts_valid_signed_tick_and_rejects_tampered_tick() {
+        let signer = BeaconSigner::from_seed([33u8; 32]);
+        let pubkey = signer.public_key_hex();
+        let genesis = WorldGenesis {
+            world_id: "DTK-W01".into(),
+            architect_version: ARCHITECT_VERSION.into(),
+            catalog_version: DTK_CATALOG_VERSION.into(),
+            spec_sha256: architect_v1_spec_sha256_hex(),
+            genesis_unix_sec: 2_000,
+            beacon_pubkey_hex: pubkey.clone(),
+        };
+        let mut ring = InMemoryRingSink::new(genesis);
+        let pulse = signer.sign_pulse(
+            2_001,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            0,
+            0,
+        );
+        let valid_msg = StreamTickMessage {
+            pulse: pulse.clone(),
+            buoys: vec![],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+        };
+        let env1 = verify_and_ingest_relay_tick(&pubkey, valid_msg.clone(), &mut ring).unwrap();
+        assert_eq!(env1.existence_seq, 0);
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Tamper 1 character of pulse_hash -> relay MUST reject without mutating ring
+        let mut bad_pulse = pulse.clone();
+        bad_pulse.pulse_hash.replace_range(
+            0..1,
+            if bad_pulse.pulse_hash.starts_with('0') {
+                "1"
+            } else {
+                "0"
+            },
+        );
+        let tampered_msg = StreamTickMessage {
+            pulse: bad_pulse,
+            buoys: vec![],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+        };
+        assert!(verify_and_ingest_relay_tick(&pubkey, tampered_msg, &mut ring).is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Tamper 1 character of signature_hex -> MUST reject
+        let mut bad_sig_pulse = pulse.clone();
+        bad_sig_pulse.signature_hex.replace_range(
+            0..1,
+            if bad_sig_pulse.signature_hex.starts_with('0') {
+                "1"
+            } else {
+                "0"
+            },
+        );
+        assert!(verify_and_ingest_relay_tick(
+            &pubkey,
+            StreamTickMessage {
+                pulse: bad_sig_pulse,
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            &mut ring,
+        )
+        .is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Replay same tick -> MUST reject
+        assert!(verify_and_ingest_relay_tick(&pubkey, valid_msg, &mut ring).is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Step-back tick -> MUST reject
+        let older_pulse = signer.sign_pulse(
+            2_000,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            0,
+            0,
+        );
+        assert!(verify_and_ingest_relay_tick(
+            &pubkey,
+            StreamTickMessage {
+                pulse: older_pulse,
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            &mut ring,
+        )
+        .is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Fork (valid signature at tick 2_002, wrong prev_pulse_hash) -> MUST reject
+        let fork_pulse = signer.sign_pulse(
+            2_002,
+            [0xaa_u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            0,
+            0,
+        );
+        assert!(verify_and_ingest_relay_tick(
+            &pubkey,
+            StreamTickMessage {
+                pulse: fork_pulse,
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            &mut ring,
+        )
+        .is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Wrong expected pubkey -> MUST reject
+        let prev_bytes: [u8; 32] = hex::decode(&pulse.pulse_hash).unwrap().try_into().unwrap();
+        let next_pulse = signer.sign_pulse(
+            2_002,
+            prev_bytes,
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            0,
+            0,
+        );
+        let wrong_signer = BeaconSigner::from_seed([99u8; 32]);
+        assert!(verify_and_ingest_relay_tick(
+            &wrong_signer.public_key_hex(),
+            StreamTickMessage {
+                pulse: next_pulse.clone(),
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            &mut ring,
+        )
+        .is_err());
+        assert_eq!(ring.retained_pulse_count(), 1);
+
+        // Valid chained second tick -> accepted
+        let env2 = verify_and_ingest_relay_tick(
+            &pubkey,
+            StreamTickMessage {
+                pulse: next_pulse,
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            &mut ring,
+        )
+        .unwrap();
+        assert_eq!(env2.existence_seq, 1);
+        assert_eq!(ring.retained_pulse_count(), 2);
+    }
+
+    #[test]
+    fn derive_ws_stream_url_converts_http_and_https_and_rejects_invalid() {
+        assert_eq!(
+            derive_ws_stream_url("http://127.0.0.1:8080").unwrap(),
+            "ws://127.0.0.1:8080/v1/stream"
+        );
+        assert_eq!(
+            derive_ws_stream_url("http://127.0.0.1:8080/").unwrap(),
+            "ws://127.0.0.1:8080/v1/stream"
+        );
+        assert_eq!(
+            derive_ws_stream_url("https://relay.digitalterrakey.com").unwrap(),
+            "wss://relay.digitalterrakey.com/v1/stream"
+        );
+        assert_eq!(
+            derive_ws_stream_url("https://relay.digitalterrakey.com/edge/").unwrap(),
+            "wss://relay.digitalterrakey.com/edge/v1/stream"
+        );
+        assert!(derive_ws_stream_url("ws://127.0.0.1:8080").is_err());
+        assert!(derive_ws_stream_url("http://").is_err());
+        assert!(derive_ws_stream_url("").is_err());
+    }
+
+    #[test]
+    fn app_config_parses_relay_mode_upstream_and_cli_args() {
+        let default_cfg = AppConfig::from_lookup(|_| None);
+        assert_eq!(default_cfg.node_mode, NodeMode::Primary);
+        assert!(default_cfg.upstream_url.is_none());
+        assert!(default_cfg.expected_beacon_pubkey_hex.is_none());
+
+        let mut env_cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+            "DIGITALTERRAKEY_UPSTREAM_URL" => Some("https://beacon.example.com/".into()),
+            "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some("ab".repeat(32)),
+            _ => None,
+        });
+        assert_eq!(env_cfg.node_mode, NodeMode::Relay);
+        assert_eq!(
+            env_cfg.upstream_url.as_deref(),
+            Some("https://beacon.example.com/")
+        );
+        assert_eq!(
+            env_cfg.expected_beacon_pubkey_hex.as_deref(),
+            Some("ab".repeat(32).as_str())
+        );
+
+        env_cfg
+            .apply_cli_args([
+                "--mode".to_string(),
+                "primary".to_string(),
+                "--upstream=http://127.0.0.1:8080".to_string(),
+            ])
+            .unwrap();
+        assert_eq!(env_cfg.node_mode, NodeMode::Primary);
+        assert_eq!(
+            env_cfg.upstream_url.as_deref(),
+            Some("http://127.0.0.1:8080")
+        );
+
+        assert!(env_cfg
+            .apply_cli_args(["--mode".to_string(), "invalid".to_string()])
+            .is_err());
+    }
+}

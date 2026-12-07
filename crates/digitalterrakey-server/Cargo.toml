@@ -12,6 +12,9 @@ digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
 digitalterrakey-wave = { path = "../digitalterrakey-wave" }
 digitalterrakey-ingestors = { path = "../digitalterrakey-ingestors" }
 tokio.workspace = true
+tokio-tungstenite.workspace = true
+futures-util.workspace = true
+reqwest.workspace = true
 axum.workspace = true
 tower-http.workspace = true
 rusqlite.workspace = true

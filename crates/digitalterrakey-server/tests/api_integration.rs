@@ -2151,3 +2151,275 @@ async fn archive_mode_falls_back_to_sqlite_when_tick_rolls_off_sixty_second_ring
         serde_json::from_value(body_json(old_proof_resp).await).unwrap();
     assert!(verify_merkle_proof(&old_proof));
 }
+
+#[tokio::test]
+async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_tampered_pulses() {
+    use digitalterrakey_crypto::BeaconSigner;
+    use digitalterrakey_server::catalog::verify_signed_catalog;
+    use digitalterrakey_server::relay::{derive_ws_stream_url, spawn_relay_loop};
+    use digitalterrakey_server::routes::public::GenesisStatusResponse;
+    use digitalterrakey_server::state::NodeMode;
+    use futures_util::StreamExt;
+    use tokio_tungstenite::connect_async;
+
+    // 1. Start live Primary node on ephemeral TCP port 127.0.0.1:0 (zero-DB streaming)
+    let mut primary_cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_WORLD_ID" => Some("DTK-W01".into()),
+        "DIGITALTERRAKEY_GENESIS_UNIX_SEC" => Some("1796600000".into()),
+        "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("33".repeat(32)),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        _ => None,
+    });
+    primary_cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
+    assert_eq!(primary_cfg.node_mode, NodeMode::Primary);
+
+    let primary_state = AppState::new(primary_cfg).unwrap();
+    let primary_pubkey = primary_state.signer.public_key_hex();
+    let primary_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let primary_addr = primary_listener.local_addr().unwrap();
+    let primary_base = format!("http://{primary_addr}");
+    let primary_srv = tokio::spawn({
+        let state = primary_state.clone();
+        async move {
+            let _ = axum::serve(primary_listener, build_router(state)).await;
+        }
+    });
+
+    // 2. Start live Verifying Relay node with its own distinct random beacon_seed
+    let relay_cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+        "DIGITALTERRAKEY_UPSTREAM_URL" => Some(primary_base.clone()),
+        "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some(primary_pubkey.clone()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+        _ => None,
+    });
+    assert_eq!(relay_cfg.node_mode, NodeMode::Relay);
+    assert_eq!(relay_cfg.upstream_url.as_deref(), Some(primary_base.as_str()));
+
+    let relay_state = AppState::new(relay_cfg).unwrap();
+    assert_ne!(
+        relay_state.signer.public_key_hex(),
+        primary_pubkey,
+        "relay uses its own random local key and must verify primary's pubkey instead"
+    );
+
+    let relay_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let relay_addr = relay_listener.local_addr().unwrap();
+    let relay_base = format!("http://{relay_addr}");
+    let relay_srv = tokio::spawn({
+        let state = relay_state.clone();
+        async move {
+            let _ = axum::serve(relay_listener, build_router(state)).await;
+        }
+    });
+    let relay_loop = spawn_relay_loop(relay_state.clone(), primary_base.clone());
+
+    // Wait until relay connects to primary WS /v1/stream and caches verified catalog
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if primary_state.stream_tx.receiver_count() >= 1
+                && relay_state.upstream_catalog.read().await.is_some()
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("relay connected to primary WS and verified catalog");
+
+    // 3. Emit ticks 1 & 2 on Primary and verify Relay ingests & serves matching pulses
+    let msg1 = run_single_tick(&primary_state, 1_796_600_001).await;
+    let msg2 = run_single_tick(&primary_state, 1_796_600_002).await;
+
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(5))
+        .build()
+        .unwrap();
+
+    let latest_pulse: PublicPulse = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if let Ok(resp) = http.get(format!("{relay_base}/v1/beacon/latest")).send().await {
+                if resp.status() == reqwest::StatusCode::OK {
+                    let p: PublicPulse = resp.json().await.unwrap();
+                    if p.tick_unix_sec == 1_796_600_002 {
+                        break p;
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("relay updated /v1/beacon/latest to tick 2");
+
+    assert_eq!(latest_pulse.pulse_hash, msg2.pulse.pulse_hash);
+    assert_eq!(latest_pulse.prev_pulse_hash, msg1.pulse.pulse_hash);
+    assert_eq!(latest_pulse.signature_hex, msg2.pulse.signature_hex);
+    verify_public_pulse(&latest_pulse, &primary_pubkey).unwrap();
+
+    // Verify Relay HTTP endpoints reflect verified Primary genesis, catalog, snapshot, and discovery
+    let relay_genesis: GenesisStatusResponse = http
+        .get(format!("{relay_base}/v1/genesis"))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(relay_genesis.genesis.beacon_pubkey_hex, primary_pubkey);
+    assert_eq!(relay_genesis.genesis.world_id, "DTK-W01");
+    assert_eq!(relay_genesis.genesis.genesis_unix_sec, 1_796_600_000);
+    assert_eq!(relay_genesis.retained_ring_pulses, 2);
+
+    let relay_catalog: SignedCatalogManifest = http
+        .get(format!("{relay_base}/v1/catalog/v1"))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    verify_signed_catalog(&relay_catalog, &primary_pubkey).unwrap();
+
+    let relay_snapshot: StreamDeltaEnvelope = http
+        .get(format!("{relay_base}/v1/stream/snapshot"))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(relay_snapshot.pulse.pulse_hash, msg2.pulse.pulse_hash);
+
+    let relay_well_known: Value = http
+        .get(format!("{relay_base}/.well-known/digitalterrakey.json"))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        relay_well_known["beacon_public_key_hex"].as_str(),
+        Some(primary_pubkey.as_str())
+    );
+
+    // 4. Downstream WebSocket client connected to Relay WS /v1/stream receives verified tick 3
+    let relay_ws_url = derive_ws_stream_url(&relay_base).unwrap();
+    let (mut relay_ws, _) = connect_async(&relay_ws_url)
+        .await
+        .expect("connect WS to relay");
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while relay_state.stream_tx.receiver_count() < 1 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    let msg3 = run_single_tick(&primary_state, 1_796_600_003).await;
+    let ws_frame = tokio::time::timeout(Duration::from_secs(5), relay_ws.next())
+        .await
+        .expect("receive frame from relay WS")
+        .expect("stream open")
+        .expect("valid WS message");
+    let forwarded: StreamTickMessage =
+        serde_json::from_str(&ws_frame.into_text().unwrap()).unwrap();
+    assert_eq!(forwarded.pulse.pulse_hash, msg3.pulse.pulse_hash);
+    verify_public_pulse(&forwarded.pulse, &primary_pubkey).unwrap();
+
+    // 5. Inject a 1-byte tampered pulse & wrong-signer pulse onto Primary stream -> Relay MUST reject both
+    let mut tampered = msg3.clone();
+    tampered.pulse.tick_unix_sec = 1_796_600_004;
+    let flip = if tampered.pulse.pulse_hash.starts_with('0') {
+        "1"
+    } else {
+        "0"
+    };
+    tampered.pulse.pulse_hash.replace_range(0..1, flip);
+    let _ = primary_state.stream_tx.send(tampered);
+
+    let rogue = BeaconSigner::from_seed([0x99_u8; 32]);
+    let rogue_pulse = rogue.sign_pulse(
+        1_796_600_004,
+        [0u8; 32],
+        [1u8; 32],
+        [2u8; 32],
+        EntropyHealth::Healthy,
+        0,
+        0,
+        0,
+    );
+    let _ = primary_state.stream_tx.send(StreamTickMessage {
+        pulse: rogue_pulse,
+        buoys: vec![],
+        active_waves: vec![],
+        bio_events: vec![],
+        maritime_events: vec![],
+        kraken_alerts: vec![],
+    });
+
+    // Emit legitimate tick 4 afterwards -> Relay must still chain smoothly from tick 3!
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(
+        relay_state.ring.read().await.latest_pulse().unwrap().tick_unix_sec,
+        1_796_600_003,
+        "tampered and rogue-signed ticks must not enter relay ring"
+    );
+
+    let msg4 = run_single_tick(&primary_state, 1_796_600_004).await;
+    let latest_after_tamper: PublicPulse = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let p: PublicPulse = http
+                .get(format!("{relay_base}/v1/beacon/latest"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            if p.tick_unix_sec == 1_796_600_004 {
+                break p;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("relay accepted valid tick 4 chained from tick 3");
+    assert_eq!(latest_after_tamper.pulse_hash, msg4.pulse.pulse_hash);
+
+    // 6. Relay configured with mismatched DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX fails closed
+    let wrong_pubkey = "f".repeat(64);
+    let bad_pin_cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+        "DIGITALTERRAKEY_UPSTREAM_URL" => Some(primary_base.clone()),
+        "DIGITALTERRAKEY_EXPECTED_BEACON_PUBKEY_HEX" => Some(wrong_pubkey.clone()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+        _ => None,
+    });
+    let bad_pin_state = AppState::new(bad_pin_cfg).unwrap();
+    let bad_pin_loop = spawn_relay_loop(bad_pin_state.clone(), primary_base.clone());
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert!(bad_pin_state.upstream_catalog.read().await.is_none());
+    assert!(bad_pin_state.ring.read().await.latest_pulse().is_none());
+
+    bad_pin_loop.abort();
+    relay_loop.abort();
+    relay_srv.abort();
+    primary_srv.abort();
+}

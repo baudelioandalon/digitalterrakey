@@ -1,5 +1,5 @@
 use crate::routes::{now_ms, now_ns, now_sec, reserve_ingest_permit, ApiDoc, HttpError};
-use crate::state::AppState;
+use crate::state::{AppState, NodeMode};
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
@@ -102,10 +102,20 @@ fn validate_fish_id(fish_id: &str) -> Result<(), HttpError> {
 
 #[utoipa::path(get, path = "/.well-known/digitalterrakey.json", responses((status = 200, body = WellKnownResponse)))]
 pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownResponse> {
+    let beacon_public_key_hex = match state.config.node_mode {
+        NodeMode::Primary => state.signer.public_key_hex(),
+        NodeMode::Relay => state
+            .ring
+            .read()
+            .await
+            .genesis()
+            .beacon_pubkey_hex
+            .clone(),
+    };
     Json(WellKnownResponse {
         architect_version: ARCHITECT_VERSION.to_string(),
         spec_sha256: architect_v1_spec_sha256_hex(),
-        beacon_public_key_hex: state.signer.public_key_hex(),
+        beacon_public_key_hex,
         stream_ws: "/v1/stream".into(),
         openapi: "/v1/openapi.json".into(),
     })
@@ -131,6 +141,24 @@ pub async fn architect_versions(
 
 #[utoipa::path(get, path = "/v1/health", responses((status = 200, body = HealthResponse)))]
 pub async fn health(State(state): State<Arc<AppState>>) -> Json<HealthResponse> {
+    if state.config.node_mode == NodeMode::Relay {
+        let ring = state.ring.read().await;
+        let (entropy_health, active_buoys, last_tick_unix_sec) = match ring.latest_pulse() {
+            Some(pulse) => {
+                let buoys = ring
+                    .buoys_for_tick(pulse.tick_unix_sec)
+                    .map_or(0, |b| b.len());
+                (pulse.health_status, buoys, pulse.tick_unix_sec)
+            }
+            None => (EntropyHealth::Degraded, 0, 0),
+        };
+        return Json(HealthResponse {
+            architect_version: ARCHITECT_VERSION.to_string(),
+            entropy_health,
+            active_buoys,
+            last_tick_unix_sec,
+        });
+    }
     let wave = state.wave.lock().await;
     let last_tick = *state.last_tick.lock().await;
     Json(HealthResponse {
@@ -143,6 +171,14 @@ pub async fn health(State(state): State<Arc<AppState>>) -> Json<HealthResponse> 
 
 #[utoipa::path(get, path = "/v1/buoys", responses((status = 200, body = Vec<BuoyTickState>)))]
 pub async fn buoys(State(state): State<Arc<AppState>>) -> Json<Vec<BuoyTickState>> {
+    if state.config.node_mode == NodeMode::Relay {
+        let ring = state.ring.read().await;
+        let buoys = ring
+            .latest_pulse()
+            .and_then(|p| ring.buoys_for_tick(p.tick_unix_sec))
+            .unwrap_or_default();
+        return Json(buoys);
+    }
     Json(state.wave.lock().await.buoy_states())
 }
 
@@ -167,6 +203,21 @@ pub async fn get_genesis(State(state): State<Arc<AppState>>) -> Json<GenesisStat
 pub async fn get_catalog_v1(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<SignedCatalogManifest>, HttpError> {
+    if state.config.node_mode == NodeMode::Relay {
+        let manifest = state
+            .upstream_catalog
+            .read()
+            .await
+            .clone()
+            .ok_or_else(|| {
+                HttpError::new(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "RELAY_NOT_SYNCED",
+                    "relay has not yet verified upstream catalog",
+                )
+            })?;
+        return Ok(Json(manifest));
+    }
     let manifest = state
         .catalog
         .lock()

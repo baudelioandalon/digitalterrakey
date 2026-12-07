@@ -3,8 +3,9 @@
 - **Versión base del Arquitecto:** `ARCHITECT:v1.0.0`
 - **Naturaleza del sistema:** Sistema web ciberfísico de entropía criptográfica, mapeo geoespacial del internet real, telemetría defensiva y datos en tiempo real (*Data-as-a-Service*).
 - **Documentos ejecutables de Fase 1:**
-  - Especificación técnica detallada: `docs/superpowers/specs/2026-12-06-digitalterrakey-core-design.md`
-  - Plan de implementación tarea por tarea (Rust + WASM): `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md`
+  - Especificación técnica del núcleo base (completada): `docs/superpowers/specs/2026-12-06-digitalterrakey-core-design.md`
+  - Plan de implementación del núcleo base (completado): `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md`
+  - **Especificación v1.0.0 — Streaming Distribuido 0-DB, Boyas Globales, MCP Público (`Ríos/Lagos`) y `DigitalPulseStream`:** `docs/superpowers/specs/2026-12-06-digitalterrakey-v1-distributed-mcp-design.md`
 
 ---
 
@@ -27,10 +28,11 @@ flowchart TB
         PROBE["Sonda Submarina 3D (Agua Salada/Dulce/Estuarios + Nichos physical_only)"]
     end
 
-    subgraph CORE["DigitalTerraKey Core — Rust Web + WASM (ARCHITECT:v1.0.0)"]
+    subgraph CORE["DigitalTerraKey Core — Rust Web + WASM + MCP (ARCHITECT:v1.0.0 · 0 DB Streaming)"]
         CRYPTO["digitalterrakey-crypto: 2-char Hash, BLAKE3/SHA3, Argon2id, HKDF, Ed25519, BIP-39/32/SLIP-0010, ZeroizeOnDrop"]
         WAVE["digitalterrakey-wave: Onda Expansiva 1 Hz, Quadkey z=0..30 Cara a Cara, Salud de Entropía Fail-Closed"]
-        API["digitalterrakey-server: REST OpenAPI 3.1, WS 1 Hz, SQLite WAL (14 tablas públicas, 0 secretos)"]
+        MCP["digitalterrakey-mcp: Streamable HTTP/SSE (/mcp), Ríos/Lagos por IP (MMDB 0-PII), Tokens Stateless, Anti-Sesgo"]
+        API["digitalterrakey-server: Streaming 0-DB (Ring Buffers RAM), Malla Relay Distribuida, OpenAPI 3.1, WS 1 Hz"]
     end
 
     subgraph OUT["Productos, Mundos y Economía Real ($DTK)"]
@@ -78,8 +80,15 @@ flowchart TB
 
 ## 3. Plan Maestro Unificado por Fases (4 Sub-proyectos, 1 Sola Hoja de Ruta)
 
-### Fase 1 — Sub-proyecto 1: DigitalTerraKey Core (`ARCHITECT:v1.0.0`) *(Listo para implementar ahora)*
-Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo el **flujo de 6 pasos** (respaldado por las 9 tareas detalladas en `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md`):
+### Fase 1A — Núcleo Base (`ARCHITECT:v1.0.0`) *(Completado y verificado)*
+Construcción completa del núcleo compilado en **Rust** + **WASM** siguiendo las 9 tareas en `docs/superpowers/plans/2026-12-06-digitalterrakey-core.md` (`52/52` pruebas pasando, `0` warnings en Clippy y 3 crates `wasm32-unknown-unknown`).
+
+### Fases 1B a 1D — Streaming Distribuido 0-DB, Boyas Globales, MCP Público y FaceCheck *(Especificación lista en `docs/superpowers/specs/2026-12-06-digitalterrakey-v1-distributed-mcp-design.md`)*
+- **Fase 1B (Pure-Streaming 0-DB + Génesis `Día 0` + Boyas Globales Bulk):** `trait TelemetrySink` con `InMemoryRingSink` (0 DB en producción, SQLite movido a feature opcional `sqlite-archive`), `WorldGenesis` (`DTK-W01`, `Día 0 / Segundo 0`, `existence_seq`), modo `--mode relay` verificado con `Ed25519`, e ingestores *bulk* reales de NOAA NDBC (~787 boyas), CO-OPS (303) y USGS.
+- **Fase 1C (Servidor MCP Público `crates/digitalterrakey-mcp`):** `/mcp` (JSON-RPC 2.0 + SSE `1 Hz`), tokens stateless firmados (`dtk_stream_*` / `dtk_live_*`), 3 colas aisladas por prioridad + anti-sesgo (1 hoja `BLAKE3`/cuenca/tick), lector offline MMDB en RAM (cero IP guardada), ciclo vivo `ACTIVE → FADING → FLATLINE` de `DigitalPulseStream`, límites HTTP, CORS y `/v1/health/metrics`.
+- **Fase 1D (Producción 24/7 + Mapa Vivo + Puente FaceCheck):** Docker Compose open-source (`api`/`mcp.digitalterrakey.com` + perfil `--profile relay`), Mapa Mundo Plano en vivo en `https://digitalterrakey.com` (Hostinger por SSH) y emisor asíncrono no bloqueante en el backend de **FaceCheck** llamando a `dtk_push_facecheck_pulse` en cada enrolamiento.
+
+*(Detalle histórico de los 6 pasos base de Fase 1A:)*
 
 1. **Paso 1 — Base, Toolchain Rust/WASM, Manifiesto `ARCHITECT:v1.0.0` y `digitalterrakey-domain`** *(Tarea 1)*
    - Entorno Rust estable + target `wasm32-unknown-unknown`, manifiesto inmutable `docs/architect/v1.0.0.md` y todos los tipos puros (Boyas, Faros/Aduanas, Marea, Peces/Absorciones/Dieta/KYC, Jugadores Sondeadores, Arrecifes/Nichos, Krakens/Honeypots, Ping/Corrientes, Mapa de Calor y `SecurityTier` `T1..T4`).

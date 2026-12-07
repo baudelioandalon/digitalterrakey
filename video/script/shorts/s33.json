@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s33",
+  "episode": "SHORT 33/85 · Radar physical_only: negocios sin web",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s33_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Radar physical_only: negocios sin web",
+      "accent": "#FFB800",
+      "depth": 0.5,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s33_b1",
+          "text": "En América Latina y todo el mundo, millones de negocios reales con clientes diarios siguen viviendo fuera de buscadores o atrapados en un chat.",
+          "footerLabel": "ECONOMÍA REAL INVISIBLE EN WEB",
+          "footerValue": "Comercios físicos sin presencia digital propia",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s33_b2",
+          "text": "El ecosistema etiqueta esos puntos como physical_only: negocios verificables en tierra firme que todavía carecen de sitio web o app.",
+          "footerLabel": "VISIBILIDAD SIN BUROCRACIA",
+          "footerValue": "Mapa abierto de demanda y oferta local",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s33_b3",
+          "text": "¿Y quién verifica en campo que ese comercio existe de verdad y no es un invento? Humanos reales jugando a sondear su ciudad.",
+          "footerLabel": "VERIFICACIÓN EN CAMPO",
+          "footerValue": "Sigue: S34 · Jugadores Sondeadores Ed25519",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

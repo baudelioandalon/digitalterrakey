@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s31",
+  "episode": "SHORT 31/85 · Qué es un Kraken: caídas masivas en vivo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s31_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Qué es un Kraken: caídas masivas en vivo",
+      "accent": "#FF3B5C",
+      "depth": 0.48,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s31_b1",
+          "text": "Cada cierto tiempo se rompe un cable submarino o cae una gran nube y media economía digital deja de responder al mismo instante.",
+          "footerLabel": "APAGONES SISTÉMICOS",
+          "footerValue": "Cientos de servicios caen a la vez",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s31_b2",
+          "text": "Cuando nuestras sondas detectan correlación masiva de timeouts en una región o proveedor entero, el sistema emite un evento Kraken alertando la falla en vivo.",
+          "footerLabel": "RADAR DE CORTE REAL",
+          "footerValue": "Distingue un fallo local de una caída regional",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s31_b3",
+          "text": "Pero probar alertas de Kraken en desarrollo crea una tentación peligrosa: confundir un simulacro con una caída real. Aquí la regla es tajante.",
+          "footerLabel": "ÉTICA DE SIMULACIÓN",
+          "footerValue": "Sigue: S32 · Exigencia is_simulation: true",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

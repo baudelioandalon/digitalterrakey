@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s15",
+  "episode": "SHORT 15/85 · Cuando un sismo sacude la entropía",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s15_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Cuando un sismo sacude la entropía",
+      "accent": "#00E5FF",
+      "depth": 0.26,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s15_b1",
+          "text": "Cada día ocurren en el planeta decenas de temblores y microsismos que ninguna red humana ni corporación puede programar.",
+          "footerLabel": "SEÑALES DE LA CORTEZA",
+          "footerValue": "Energía liberada de forma imprevisible",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s15_b2",
+          "text": "Al incorporar los flujos del servicio geológico USGS con su hora exacta en nanosegundos, coordenadas y magnitud, la raíz física suma perturbación geológica real.",
+          "footerLabel": "ENTROPÍA TECTÓNICA",
+          "footerValue": "Otro vector independiente fuera de internet",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s15_b3",
+          "text": "Ahora bien: si entran cientos o miles de lecturas físicas al mismo tiempo, ¿cómo probamos cuál entró sin pesar megabytes?",
+          "footerLabel": "ORDENAR SIN PESAR",
+          "footerValue": "Sigue: S16 · Del mar al Merkle Tree BLAKE3",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

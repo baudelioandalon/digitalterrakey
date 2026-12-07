@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s63",
+  "episode": "SHORT 63/85 · Streaming 0-DB a 1 Hz: anillo en RAM de 60 s",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s63_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "Streaming 0-DB a 1 Hz: anillo en RAM de 60 s",
+      "accent": "#00E5FF",
+      "depth": 0.85,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s63_b1",
+          "text": "Si guardaras en disco cada fotograma de ondas, barcos, mareas y miles de peces saltando cada segundo, destruirías cualquier disco sólido en semanas.",
+          "footerLabel": "EL ERROR DE GRABAR EL RÍO ENTERO",
+          "footerValue": "Sobrecarga de almacenamiento e historiales tóxicos",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s63_b2",
+          "text": "El servidor vive el presente en un anillo circular de memoria RAM con los últimos 60 segundos, transmitiendo por WebSocket únicamente diferencias compactas cada tick.",
+          "footerLabel": "STREAMING 0-DB EN VIVO",
+          "footerValue": "60 latidos en memoria que se disuelven al avanzar",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s63_b3",
+          "text": "¿Qué sí vive guardado en SQLite entonces? Un catálogo estructural diminuto e inofensivo.",
+          "footerLabel": "LIMPIEZA DE DISCO",
+          "footerValue": "Sigue: S64 · Catálogo < 5 MB vs. flujo efímero",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

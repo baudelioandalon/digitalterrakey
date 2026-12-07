@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s06",
+  "episode": "SHORT 06/85 · No es solo cripto: el mapa vivo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s06_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "No es solo cripto: el mapa vivo",
+      "accent": "#00E5FF",
+      "depth": 0.11,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s06_b1",
+          "text": "Mucha gente escucha criptografía y piensa enseguida en pantallas llenas de números fríos. DigitalTerraKey va mucho más allá de fabricar llaves.",
+          "footerLabel": "MÁS QUE UN GENERADOR DE LLAVES",
+          "footerValue": "Un mapa ciberfísico en tiempo real",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s06_b2",
+          "text": "Une la telemetría real del océano con cables submarinos, sitios web, comercios locales sin página propia y el ecosistema humano de FaceCheck.",
+          "footerLabel": "TODO CONECTADO EN UN MISMO OCÉANO",
+          "footerValue": "Océano físico + arrecife web + cardumen humano",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s06_b3",
+          "text": "Así, científicos, desarrolladores, comercios y usuarios cotidianos participan en una misma marea viva sin entregar su privacidad.",
+          "footerLabel": "ECOSISTEMA INTEGRAL",
+          "footerValue": "Sigue: S07 · Cero secretos, cero PII",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

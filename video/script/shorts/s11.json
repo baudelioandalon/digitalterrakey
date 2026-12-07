@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s11",
+  "episode": "SHORT 11/85 · Día 0, Segundo 0: WorldGenesis DTK-W01",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s11_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Día 0, Segundo 0: WorldGenesis DTK-W01",
+      "accent": "#00E5FF",
+      "depth": 0.2,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s11_b1",
+          "text": "Toda historia necesita un punto de partida irrepetible. En DigitalTerraKey, el mundo oficial nace con el identificador DTK-W01 y una estructura llamada WorldGenesis.",
+          "footerLabel": "EL PRIMER SEGUNDO DEL RELOJ",
+          "footerValue": "DTK-W01 marca el nacimiento formal del mundo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s11_b2",
+          "text": "Desde ese instante, cada tick de un segundo encadena su raíz previa, las pruebas físicas de ese momento y las firmas Ed25519 del faro primario.",
+          "footerLabel": "CADENA VERIFICABLE TICK A TICK",
+          "footerValue": "Nada aparece en el aire sin historia previa",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s11_b3",
+          "text": "Ahora veamos qué cuatro redes reales del planeta alimentan este reloj desde el mar y la corteza terrestre.",
+          "footerLabel": "ENCENDIENDO SENSORES",
+          "footerValue": "Sigue: S12 · Las 4 redes físicas reales",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

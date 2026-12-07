@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s61",
+  "episode": "SHORT 61/85 · De una ola marina a BIP-39, Ed25519 y AES-256",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s61_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "De una ola marina a BIP-39, Ed25519 y AES-256",
+      "accent": "#00FF9D",
+      "depth": 0.83,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s61_b1",
+          "text": "De nada sirve un generador maestro si luego necesitas herramientas raras para conectarlo con tus servidores o billeteras reales.",
+          "footerLabel": "INTEROPERABILIDAD INMEDIATA",
+          "footerValue": "Formatos estándar listos en producción",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s61_b2",
+          "text": "A través de HKDF-SHA256, el mismo faro del planeta deriva frases BIP-39, identidades Ed25519 y secp256k1, intercambio X25519 o claves de cifrado AES-256-GCM.",
+          "footerLabel": "UN SOLO CORAZÓN, CINCO SALIDAS",
+          "footerValue": "Crypto wallets, TLS, firmas y discos cifrados",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s61_b3",
+          "text": "¿Y cómo aseguramos estadísticamente que los bits generados no tienen ningún sesgo ni fuga oculta en disco?",
+          "footerLabel": "PRUEBAS DE AUDITORÍA",
+          "footerValue": "Sigue: S62 · 10,000 ciclos y test cero retención",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

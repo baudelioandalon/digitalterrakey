@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s69",
+  "episode": "SHORT 69/85 · Regla anti-sesgo: 1 hoja por cuenca y tick",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s69_scene",
+      "layerTag": "ACTO V · MCP & IA",
+      "title": "Regla anti-sesgo: 1 hoja por cuenca y tick",
+      "accent": "#FF3B5C",
+      "depth": 0.91,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s69_b1",
+          "text": "Si permitieras que un solo usuario o agente IA inyectara cien mil paquetes en un segundo, podría intentar sesgar el cálculo de esa ronda.",
+          "footerLabel": "ATAQUE DE INUNDACIÓN",
+          "footerValue": "Acaparar el árbol con volumen artificial",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s69_b2",
+          "text": "Por regla arquitectónica, el agregador acepta como máximo una única hoja BLAKE3 por cuenca registrada dentro de cada tick de un segundo.",
+          "footerLabel": "CUOTA EXACTA POR TICK",
+          "footerValue": "La calidad vence al volumen bruto",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s69_b3",
+          "text": "¿Y cómo autorizas millones de consultas ligeras sin cargar una base de datos cada petición?",
+          "footerLabel": "TOKENS SIN ESTADO",
+          "footerValue": "Sigue: S70 · Tokens stateless vs. scopes",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

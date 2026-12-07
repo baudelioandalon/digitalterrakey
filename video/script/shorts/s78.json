@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s78",
+  "episode": "SHORT 78/85 · Encuestas vivas: 6 distribuciones sin PII",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s78_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Encuestas vivas: 6 distribuciones sin PII",
+      "accent": "#A855F7",
+      "depth": 0.98,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s78_b1",
+          "text": "Las encuestas tradicionales sufren dos plagas: bots contestando cien veces y formularios invasivos llenos de preguntas personales.",
+          "footerLabel": "OPINIÓN DE BAJA CALIDAD",
+          "footerValue": "Datos ruidosos e invasión de datos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s78_b2",
+          "text": "Sobre peces verificados con FaceCheck y cero PII, el motor modela analítica en vivo con seis distribuciones: Bernoulli, Binomial, Poisson, Exponencial, Normal y Uniforme.",
+          "footerLabel": "RIGOR MATEMÁTICO ABIERTO",
+          "footerValue": "Muestreo honesto verificable en el ecosistema",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s78_b3",
+          "text": "Esas métricas alimentan de forma directa los tableros de inteligencia comercial abierta conocida como DaaS.",
+          "footerLabel": "DATOS COMO SERVICIO",
+          "footerValue": "Sigue: S79 · Mapas de calor y Top 5 plazas",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

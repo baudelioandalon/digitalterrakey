@@ -1,5 +1,5 @@
 import React from 'react';
-import { useCurrentFrame } from 'remotion';
+import { Img, staticFile, useCurrentFrame } from 'remotion';
 import { clamp01, formatClock, pulse1Hz } from '../../components/BeatHelpers';
 import { COLORS, FONTS, WIDE_ZONE } from './Tokens16x9';
 
@@ -70,6 +70,11 @@ export const WidescreenChrome: React.FC<WidescreenChromeProps> = ({
             whiteSpace: 'nowrap',
           }}
         >
+          <Img
+            src={staticFile('brand/p4_espejo.svg')}
+            alt="DigitalTerraKey"
+            style={{ width: 24, height: 24, display: 'block' }}
+          />
           <div
             style={{
               width: 10,

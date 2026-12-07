@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s24",
+  "episode": "SHORT 24/85 · La regla de 2 caracteres: tirar el 96.875%",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s24_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "La regla de 2 caracteres: tirar el 96.875%",
+      "accent": "#00FF9D",
+      "depth": 0.4,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s24_b1",
+          "text": "Esta es una de las peculiaridades más famosas de ARCHITECT:v1.0.0. De cualquier evento o hash completo de 64 caracteres, el motor tira a la basura 62 caracteres.",
+          "footerLabel": "DESCARTE MASIVO POR DISEÑO",
+          "footerValue": "31 de cada 32 bytes destruidos al instante",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s24_b2",
+          "text": "Únicamente sobreviven dos caracteres alfanuméricos. ¿Por qué? Porque con dos letras es matemáticamente imposible reconstruir la noticia, la URL ni el usuario original.",
+          "footerLabel": "PRIVACIDAD POR COLISIÓN",
+          "footerValue": "Infinitos textos mapean a los mismos 2 símbolos",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s24_b3",
+          "text": "Pero surge un caso extremo de programador exigente: ¿y si el hash crudo o filtro llegara sin letras o números válidos? Aquí entra el fallback.",
+          "footerLabel": "EDGE CASE RESUELTO",
+          "footerValue": "Sigue: S25 · El fallback determinista",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

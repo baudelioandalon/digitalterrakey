@@ -13,3 +13,8 @@ video/node_modules/
 video/out/
 video/public/audio/
 video/.remotion/
+video/.remotion-bundle/
+video/scratch_tts_raw/
+video/scripts/__pycache__/
+video/scripts/narrator_ref_*.wav
+video/scripts/.youtube_token.json

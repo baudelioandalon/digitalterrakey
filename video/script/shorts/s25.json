@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s25",
+  "episode": "SHORT 25/85 · Caso extremo: hash sin alfanuméricos",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s25_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Caso extremo: hash sin alfanuméricos",
+      "accent": "#2DD4BF",
+      "depth": 0.41,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s25_b1",
+          "text": "Imagina recibir una entrada de texto extraña llena solo de símbolos, acentos o emojis cuando el algoritmo busca exactamente dos caracteres alfanuméricos.",
+          "footerLabel": "CUANDO FALTA EL CARÁCTER VÁLIDO",
+          "footerValue": "El edge case que rompe parsers ingenuos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s25_b2",
+          "text": "En lugar de lanzar un error o dejar un hueco vacío, el extractor proyecta los bytes de un BLAKE3 intermedio sobre los 36 símbolos de 0 a 9 y A a Z.",
+          "footerLabel": "FALLBACK DETERMINISTA LIMPIO",
+          "footerValue": "Siempre exactamente 2 caracteres válidos",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s25_b3",
+          "text": "Así garantizamos cero pánicos en producción y paridad bit a bit entre Rust nativo y WebAssembly. Ahora veamos cómo miden el agua las sondas activas.",
+          "footerLabel": "MÁS ALLÁ DE LOS FEEDS",
+          "footerValue": "Sigue: S26 · Sondas HTTP Ping",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

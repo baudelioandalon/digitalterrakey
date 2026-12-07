@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s58",
+  "episode": "SHORT 58/85 · La escalera T1, T2, T3 y T4 Master (512 bits)",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s58_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "La escalera T1, T2, T3 y T4 Master (512 bits)",
+      "accent": "#00FF9D",
+      "depth": 0.8,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s58_b1",
+          "text": "No toda aplicación necesita el mismo blindaje. Un juego o un sorteo ligero requiere velocidad; una tesorería empresarial exige fortaleza máxima.",
+          "footerLabel": "CUATRO ESCALONES POR DISEÑO",
+          "footerValue": "Desde 128 bits rápidos hasta 512 bits maestros",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s58_b2",
+          "text": "En T1 mezclas física oceánica; en T2 sumas la marea viva digital; en T3 añades el latido FaceCheck; y en T4 Master fundes las tres capas con sal local y Argon2id.",
+          "footerLabel": "COMBINACIÓN MULTICAPA",
+          "footerValue": "Cuatro fuentes independientes en una sola semilla",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s58_b3",
+          "text": "Pero hay algo todavía más radical: todo ese nivel T4 puede forjarse sin que el servidor vea jamás tu resultado final.",
+          "footerLabel": "CERO EXPOSICIÓN EN NUBE",
+          "footerValue": "Sigue: S59 · Modo Sigilo en WebAssembly",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

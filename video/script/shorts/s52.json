@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s52",
+  "episode": "SHORT 52/85 · Cómo FaceCheck blinda encuestas y Honeypots",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s52_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Cómo FaceCheck blinda encuestas y Honeypots",
+      "accent": "#A855F7",
+      "depth": 0.73,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s52_b1",
+          "text": "Imagina lanzar una encuesta de mercado pagada con recompensas o abrir un mercadito digital donde la gente vota o canjea promociones.",
+          "footerLabel": "EL PARAÍSO DE LOS BOTS",
+          "footerValue": "Cualquier encuesta sin identidad se manipula",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s52_b2",
+          "text": "Con FaceCheck en el centro, una promoción o encuesta puede exigir peces activos con nivel kyc_id_verified y sin fusiones pendientes.",
+          "footerLabel": "FILTRO IMPOSIBLE DE FALSEAR",
+          "footerValue": "Sin cuentas clonadas ni granjas automáticas",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s52_b3",
+          "text": "Detente un segundo y mira el panorama completo: ahora cada pieza del rompecabezas muestra por qué pertenece al mismo plano.",
+          "footerLabel": "LA SÍNTESIS COMPLETA",
+          "footerValue": "Sigue: S53 · Cómo todo cobra sentido unido",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

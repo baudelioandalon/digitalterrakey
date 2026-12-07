@@ -10,6 +10,12 @@ import { TIMELINE as EP03_TIMELINE } from './series/ep03/timeline.generated';
 import { Episode04Video } from './series/ep04/Episode04Video';
 import { TIMELINE as EP04_TIMELINE } from './series/ep04/timeline.generated';
 import { WIDE_FPS, WIDE_HEIGHT, WIDE_WIDTH } from './series/shared/Tokens16x9';
+import {
+  DEFAULT_SHORT_TIMELINE,
+  DEFAULT_SHORT_VISUAL,
+  ShortEpisodeVideo,
+  calculateShortMetadata,
+} from './shorts/ShortEpisodeVideo';
 import { TIMELINE } from './timeline.generated';
 import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from './tokens';
 
@@ -55,6 +61,20 @@ export const RemotionRoot: React.FC = () => {
         fps={WIDE_FPS}
         width={WIDE_WIDTH}
         height={WIDE_HEIGHT}
+      />
+      <Composition
+        id="DigitalTerraKeyShort"
+        component={ShortEpisodeVideo}
+        durationInFrames={DEFAULT_SHORT_TIMELINE.totalFrames}
+        fps={VIDEO_FPS}
+        width={VIDEO_WIDTH}
+        height={VIDEO_HEIGHT}
+        defaultProps={{
+          shortId: 's01',
+          timeline: DEFAULT_SHORT_TIMELINE,
+          visual: DEFAULT_SHORT_VISUAL,
+        }}
+        calculateMetadata={calculateShortMetadata}
       />
     </>
   );

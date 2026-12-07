@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s68",
+  "episode": "SHORT 68/85 · Geografía sin guardar IPs: MMDB en RAM",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s68_scene",
+      "layerTag": "ACTO V · MCP & IA",
+      "title": "Geografía sin guardar IPs: MMDB en RAM",
+      "accent": "#2DD4BF",
+      "depth": 0.9,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s68_b1",
+          "text": "Saber si una petición viene de México, Japón o Alemania sirve para situar olas y cuencas en el mapa, pero almacenar direcciones IP rompe la privacidad.",
+          "footerLabel": "UBICACIÓN SIN VIGILANCIA",
+          "footerValue": "Conocer la cuenca sin fichar tu router",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s68_b2",
+          "text": "El servidor carga una base geográfica MMDB en memoria RAM, obtiene la región gruesa redondeada y olvida la dirección IP antes de tocar cualquier registro.",
+          "footerLabel": "DISOLUCIÓN INSTANTÁNEA",
+          "footerValue": "Ninguna IP entra a logs ni a SQLite",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s68_b3",
+          "text": "Ahora surge otra trampa clásica cuando abres un grifo público para agentes: ¿y si alguien inunda la cuenca para dominar la mezcla aleatoria?",
+          "footerLabel": "DEFENSA CONTRA SESGO",
+          "footerValue": "Sigue: S69 · Máximo 1 hoja por cuenca y tick",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

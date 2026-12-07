@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s14",
+  "episode": "SHORT 14/85 · Mareógrafos CO-OPS y clima Open-Meteo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s14_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Mareógrafos CO-OPS y clima Open-Meteo",
+      "accent": "#00E5FF",
+      "depth": 0.25,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s14_b1",
+          "text": "Mientras las boyas leen mar abierto, los mareógrafos costeros miden al milímetro cómo respira el nivel del mar frente a puertos y bahías.",
+          "footerLabel": "RESPIRACIÓN DEL LITORAL",
+          "footerValue": "Nivel de marea y ráfagas en tiempo real",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s14_b2",
+          "text": "A eso se suman las estaciones y mallas atmosféricas de Open-Meteo, cubriendo zonas continentales lejos de cualquier océano.",
+          "footerLabel": "CONTINENTE Y OCÉANO UNIDOS",
+          "footerValue": "Sin puntos ciegos geográficos en la malla",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s14_b3",
+          "text": "Y debajo de los mares y continentes queda todavía una cuarta capa imposible de falsificar: la corteza terrestre.",
+          "footerLabel": "BAJO LA SUPERFICIE",
+          "footerValue": "Sigue: S15 · Sismos USGS en la entropía",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s12",
+  "episode": "SHORT 12/85 · Las 4 redes reales que anclan el reloj",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s12_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Las 4 redes reales que anclan el reloj",
+      "accent": "#00E5FF",
+      "depth": 0.22,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s12_b1",
+          "text": "Para que nadie pueda controlar la fuente de azar, el sistema escucha al mismo tiempo cuatro redes abiertas distribuidas por todo el mundo.",
+          "footerLabel": "DIVERSIDAD GEOGRÁFICA",
+          "footerValue": "Océano, costas, atmósfera y subsuelo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s12_b2",
+          "text": "Boyas oceánicas de la NOAA, mareógrafos costeros, modelos atmosféricos de Open-Meteo y los reportes sísmicos en vivo del servicio geológico estadounidense.",
+          "footerLabel": "DATOS PÚBLICOS AUDITABLES",
+          "footerValue": "Cualquiera puede contrastar las lecturas originales",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s12_b3",
+          "text": "¿Cómo entra exactamente la altura de una ola a un árbol criptográfico? Empezamos mar adentro con las boyas reales.",
+          "footerLabel": "INMERSIÓN OCEÁNICA",
+          "footerValue": "Sigue: S13 · Boyas NOAA NDBC",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

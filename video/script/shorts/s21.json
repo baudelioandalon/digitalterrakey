@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s21",
+  "episode": "SHORT 21/85 · Onda geodésica Haversine a 1,500 km/s",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s21_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Onda geodésica Haversine a 1,500 km/s",
+      "accent": "#00E5FF",
+      "depth": 0.33,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s21_b1",
+          "text": "Cuando una gota cae en Manzanillo o un sismo sacude Japón, su efecto no golpea todos los rincones de la esfera digital exactamente igual.",
+          "footerLabel": "LA GEOMETRÍA IMPORTA",
+          "footerValue": "Tu ubicación respecto al epicentro cambia el bit",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s21_b2",
+          "text": "El motor wave calcula la distancia esférica Haversine desde cada foco activo propagando ondas virtuales a una velocidad constante de 1,500 kilómetros por segundo.",
+          "footerLabel": "INTERFERENCIA PLANETARIA VIVA",
+          "footerValue": "Mismo segundo, distinta distancia = mezcla distinta",
+          "sfx": "foghorn_soft"
+        },
+        {
+          "id": "s21_b3",
+          "text": "Ahora surge una pregunta crítica: si una API del océano se cae o tarda en responder, ¿se congela todo el planeta digital?",
+          "footerLabel": "RESISTENCIA A FALLOS",
+          "footerValue": "Sigue: S22 · Circuit Breakers oceánicos",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

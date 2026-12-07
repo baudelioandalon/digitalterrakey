@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s03",
+  "episode": "SHORT 03/85 · El límite de la semilla aislada",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s03_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "El límite de la semilla aislada",
+      "accent": "#00E5FF",
+      "depth": 0.07,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s03_b1",
+          "text": "Piensa en qué pasa cuando mil servidores virtuales arrancan al mismo segundo desde la misma imagen en la nube, con el reloj recién reiniciado.",
+          "footerLabel": "EL PROBLEMA DEL ARRANQUE EN FRÍO",
+          "footerValue": "Estados iniciales casi idénticos al encender",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s03_b2",
+          "text": "Durante años, errores históricos permitieron adivinar llaves criptográficas enteras porque dos máquinas arrancaron demasiado parecido y compartieron semilla.",
+          "footerLabel": "COLISIÓN DE ESTADOS INICIALES",
+          "footerValue": "Poca variación física dentro de centros aislados",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s03_b3",
+          "text": "Mientras una máquina siga mirando solo su propio ombligo de silicio, ese riesgo vuelve. ¿La salida? Conectar el algoritmo al caos físico irrepetible del planeta.",
+          "footerLabel": "SALIR DEL CHIP",
+          "footerValue": "Sigue: S04 · Por qué nadie hackea una ola",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

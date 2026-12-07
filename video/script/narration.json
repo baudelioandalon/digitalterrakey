@@ -3,7 +3,7 @@
   "ticker": "$DTK",
   "domain": "digitalterrakey.com",
   "architectVersion": "ARCHITECT:v1.0.0",
-  "voice": "es-MX-DaliaNeural",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
   "targetDurationSec": 400.0,
   "fps": 30,
   "scenes": [

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s49",
+  "episode": "SHORT 49/85 · Los 3 estados: ACTIVE → FADING → FLATLINE",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s49_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Los 3 estados: ACTIVE → FADING → FLATLINE",
+      "accent": "#FFB800",
+      "depth": 0.7,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s49_b1",
+          "text": "Mientras envías verificaciones periódicas desde FaceCheck, tu pez permanece en estado ACTIVE con amplitud ECG máxima de 1.0.",
+          "footerLabel": "ESTADO ACTIVO · AMPLITUD 1.0",
+          "footerValue": "Presencia humana confirmada recientemente",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s49_b2",
+          "text": "Si transcurre demasiado tiempo sin un nuevo latido, entra en FADING: su onda baja linealmente entre 0.95 y 0.05 como un eco que espera señal.",
+          "footerLabel": "ATENUACIÓN PROGRESIVA",
+          "footerValue": "Ventana de gracia antes de apagarse",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s49_b3",
+          "text": "Al superar el límite completo de inactividad, o recibir un cierre explícito, cae a FLATLINE con amplitud cero. Veamos ese momento crítico.",
+          "footerLabel": "EL ÚLTIMO LATIDO",
+          "footerValue": "Sigue: S50 · Qué pasa al fallecer (PulseEnd)",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

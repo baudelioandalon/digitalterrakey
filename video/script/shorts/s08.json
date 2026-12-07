@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s08",
+  "episode": "SHORT 08/85 · Qué es ARCHITECT:v1.0.0",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s08_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "Qué es ARCHITECT:v1.0.0",
+      "accent": "#2DD4BF",
+      "depth": 0.13,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s08_b1",
+          "text": "En muchos proyectos de software las reglas cambian de noche sin avisar. Aquí toda la física criptográfica base lleva un sello congelado llamado ARCHITECT:v1.0.0.",
+          "footerLabel": "CONTRATO CRIPTOGRÁFICO INMUTABLE",
+          "footerValue": "Versión base congelada desde el día cero",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s08_b2",
+          "text": "Esa versión fija para siempre constantes críticas: cómo se recorta un fragmento a dos caracteres, cómo se calcula el Quadkey zoom 30 y qué exige el nivel maestro.",
+          "footerLabel": "CONSTANTES COMPARTIDAS",
+          "footerValue": "Misma matemática en servidor, relay y navegador",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s08_b3",
+          "text": "Si alguien intentara alterar una sola fórmula en secreto, cualquier nodo o cliente lo detectaría al instante gracias a su huella matemática pública.",
+          "footerLabel": "CERO CAMBIOS SILENCIOSOS",
+          "footerValue": "Sigue: S09 · La huella spec_sha256",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

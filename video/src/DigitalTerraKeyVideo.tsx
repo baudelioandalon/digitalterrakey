@@ -16,7 +16,7 @@ export const DigitalTerraKeyVideo: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: COLORS.bgAbyss }}>
-      {/* Mastered Voice (es-MX-DaliaNeural) + Ambient-Tech Oceanic Music + Beat SFX */}
+      {/* Mastered Voice (DTK-Narrator-Clone) + Ambient-Tech Oceanic Music + Beat SFX */}
       <Audio src={staticFile('audio/master_audio.wav')} />
 
       {/* Linear Layer-by-Layer Scenes */}

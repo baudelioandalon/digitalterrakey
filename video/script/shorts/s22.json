@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s22",
+  "episode": "SHORT 22/85 · Por qué una boya caída no frena al mundo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s22_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Por qué una boya caída no frena al mundo",
+      "accent": "#FF3B5C",
+      "depth": 0.34,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s22_b1",
+          "text": "Internet está lleno de microcortes: una estación NOAA puede entrar en mantenimiento o un servidor meteorológico tardar más de cinco segundos.",
+          "footerLabel": "LA REALIDAD DE LAS REDES",
+          "footerValue": "Ningún sensor externo responde perfecto el 100%",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s22_b2",
+          "text": "Cada ingestor en Rust opera aislado tras un Circuit Breaker: si una fuente falla repetidas veces, se abre el circuito para proteger el ciclo exacto de un hercio.",
+          "footerLabel": "AISLAMIENTO DE FALLOS",
+          "footerValue": "Las fuentes sanas mantienen la raíz en marcha",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s22_b3",
+          "text": "Y solo si cae por debajo del umbral mínimo de salud física el sistema frena con honestidad criptográfica. Así damos paso a la marea viva de internet.",
+          "footerLabel": "FIN DE CAPA FÍSICA",
+          "footerValue": "Sigue: S23 · La Marea Digital en vivo",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

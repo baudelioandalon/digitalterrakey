@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s85",
+  "episode": "SHORT 85/85 · El corazón de la Tierra late contigo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s85_scene",
+      "layerTag": "ACTO VII · FIN",
+      "title": "El corazón de la Tierra late contigo",
+      "accent": "#00FF9D",
+      "depth": 1.0,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s85_b1",
+          "text": "Recorrimos juntos ochenta y cinco capítulos: desde el fallo silencioso del azar en silicio hasta las boyas oceánicas, sismos, faros y aduanas sin datos privados.",
+          "footerLabel": "FIN DEL RECORRIDO COMPLETO",
+          "footerValue": "De la ola real al arrecife digital vivo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s85_b2",
+          "text": "Vimos cómo FaceCheck une la identidad humana de cero exposición con reglas como Master sobre edad y DigitalPulseStream para dar sentido real a todo el ecosistema.",
+          "footerLabel": "EL PUENTE HUMANO DEFINITIVO",
+          "footerValue": "Un pez, una vida, un latido a un hercio",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s85_b3",
+          "text": "Descubre la arquitectura completa, la identidad del pez y la documentación viva en digitalterrakey punto com. Nos vemos en la marea.",
+          "footerLabel": "DIGITALTERRAKEY.COM · $DTK",
+          "footerValue": "hello@digitalterrakey.com · Fin de temporada",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

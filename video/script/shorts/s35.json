@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s35",
+  "episode": "SHORT 35/85 · Demostrar que vives sin entregar tu cara",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s35_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Demostrar que vives sin entregar tu cara",
+      "accent": "#A855F7",
+      "depth": 0.54,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s35_b1",
+          "text": "Cualquier red digital abierta enfrenta el mismo callejón sin salida: si no verificas humanidad, los bots lo destruyen; si pides fotos o INE, creas vigilancia.",
+          "footerLabel": "BOTS VS. VIGILANCIA",
+          "footerValue": "Dos extremos igual de dañinos para el usuario",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s35_b2",
+          "text": "Para resolver esa trampa nacen juntos FaceCheck y DigitalTerraKey como dos mitades que nunca comparten secretos crudos entre sí.",
+          "footerLabel": "SEPARACIÓN DE PODERES",
+          "footerValue": "Identidad en un extremo, entropía en el otro",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s35_b3",
+          "text": "Entender exactamente qué queda dentro de FaceCheck y qué logra cruzar el muro hacia DigitalTerraKey explica por qué todo el sistema encaja.",
+          "footerLabel": "CRUZAR SIN EXPONERSE",
+          "footerValue": "Sigue: S36 · Qué hace FaceCheck vs. DTK",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s48",
+  "episode": "SHORT 48/85 · DigitalPulseStream: el ECG vivo de un humano",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s48_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "DigitalPulseStream: el ECG vivo de un humano",
+      "accent": "#00FF9D",
+      "depth": 0.69,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s48_b1",
+          "text": "La mayoría de cuentas digitales parecen interruptores muertos: estás conectado o estás desconectado, sin noción real del paso del tiempo.",
+          "footerLabel": "MÁS QUE UN SIMPLE ESTADO ONLINE",
+          "footerValue": "Representar vida y continuidad reales",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s48_b2",
+          "text": "En DigitalTerraKey, el flujo de FaceCheck alimenta un electrocardiograma llamado DigitalPulseStream donde cada humano verificado emite amplitud real en el mapa.",
+          "footerLabel": "TU LATIDO EN LA CORRIENTE",
+          "footerValue": "Integrado al latido de 1 Hz del planeta",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s48_b3",
+          "text": "Ese electrocardiograma atraviesa tres estados claros que todo desarrollador e inversionista debe entender a la perfección.",
+          "footerLabel": "TRES ESTADOS DE VIDA",
+          "footerValue": "Sigue: S49 · ACTIVE, FADING y FLATLINE",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

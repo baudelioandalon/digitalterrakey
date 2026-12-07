@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s80",
+  "episode": "SHORT 80/85 · $DTK: la moneda nativa que liquida el mapa",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s80_scene",
+      "layerTag": "ACTO VI · ECONOMÍA $DTK",
+      "title": "$DTK: la moneda nativa que liquida el mapa",
+      "accent": "#FFB800",
+      "depth": 0.99,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s80_b1",
+          "text": "Muchos tokens cripto nacen buscando primero un precio especulativo sin tener una economía real donde circular.",
+          "footerLabel": "DEL HYPE A LA UTILIDAD REAL",
+          "footerValue": "Una moneda diseñada al final sobre uso verdadero",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s80_b2",
+          "text": "En DigitalTerraKey, D T K es la moneda nativa donde liquidan compras en mercaditos, anuncios locales, consultas DaaS, sorteos y pagos a Sondeadores.",
+          "footerLabel": "CONSENSO ANCLADO AL FARO",
+          "footerValue": "Ed25519 + pruebas BLAKE3 + atestaciones reales",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s80_b3",
+          "text": "Veamos exactamente cómo gira todo el círculo económico entre comercios, FaceCheck y usuarios para sostenerse solo.",
+          "footerLabel": "CÍRCULO COMPLETO",
+          "footerValue": "Sigue: S81 · Economía circular del ecosistema",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s79",
+  "episode": "SHORT 79/85 · Inteligencia DaaS: mapas de calor y Top 5 plazas",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s79_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Inteligencia DaaS: mapas de calor y Top 5 plazas",
+      "accent": "#FFB800",
+      "depth": 0.99,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s79_b1",
+          "text": "Si estás por abrir un negocio o lanzar campaña, quieres saber dónde late más demanda comercial sin espiar a personas individuales.",
+          "footerLabel": "RADAR DE ACTIVIDAD REGIONAL",
+          "footerValue": "Tendencias vivas sobre zonas agregadas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s79_b2",
+          "text": "Los servicios de datos DaaS agregan tráfico verificado en mapas de calor por Quadkey y rankings Top 5 en tiempo real —desde Puerto Vallarta hasta grandes metrópolis.",
+          "footerLabel": "INTELIGENCIA ACCIONABLE",
+          "footerValue": "Acceso comercial vía API Keys con scopes",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s79_b3",
+          "text": "Y aquí llegamos al combustible financiero que liquida absolutamente todo el sistema sin depender de monedas fiduciarias.",
+          "footerLabel": "LA MONEDA DEL ECOSISTEMA",
+          "footerValue": "Sigue: S80 · La criptomoneda $DTK",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

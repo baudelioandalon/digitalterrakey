@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s13",
+  "episode": "SHORT 13/85 · Boyas NOAA: olas convertidas en hash",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s13_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Boyas NOAA: olas convertidas en hash",
+      "accent": "#00E5FF",
+      "depth": 0.24,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s13_b1",
+          "text": "En medio de aguas abiertas, miles de boyas flotan registrando cada oscilación del mar: altura de ola, periodo, temperatura superficial y presión atmosférica.",
+          "footerLabel": "SENSORES SOBRE EL ABISMO",
+          "footerValue": "Lecturas físicas continuas en aguas reales",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s13_b2",
+          "text": "DigitalTerraKey normaliza esas mediciones físicas y calcula con el algoritmo BLAKE3 una huella fija para cada boya que reportó en la ventana activa.",
+          "footerLabel": "NORMALIZACIÓN CRIPTOGRÁFICA",
+          "footerValue": "Mismos bytes exactos = mismo hash verificable",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s13_b3",
+          "text": "Pero el océano abierto no basta: también miramos el empuje exacto de las mareas costeras y el aire sobre nuestras cabezas.",
+          "footerLabel": "DE ALTA MAR A LA COSTA",
+          "footerValue": "Sigue: S14 · Mareógrafos y Open-Meteo",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

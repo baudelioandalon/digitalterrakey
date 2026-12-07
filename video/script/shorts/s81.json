@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s81",
+  "episode": "SHORT 81/85 · El círculo completo: FaceCheck, comercios y $DTK",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s81_scene",
+      "layerTag": "ACTO VI · ECONOMÍA $DTK",
+      "title": "El círculo completo: FaceCheck, comercios y $DTK",
+      "accent": "#00FF9D",
+      "depth": 0.99,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s81_b1",
+          "text": "Mira cómo encajan todas las piezas: los comercios atraen compradores con Mercaditos y encuestas limpias; las marcas conectan sus webhooks al estuario.",
+          "footerLabel": "OFERTA Y DEMANDA CONECTADAS",
+          "footerValue": "Incentivos alineados dentro de un solo mapa",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s81_b2",
+          "text": "FaceCheck blinda cada interacción asegurando humanos únicos sin bots y aportando DigitalPulseStream para herencia y continuidad en D T K.",
+          "footerLabel": "CONFIANZA SIN VIGILANCIA",
+          "footerValue": "La biometría valida, nunca se almacena en cadena",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s81_b3",
+          "text": "Y las boyas, sismos y mareas sostienen el reloj de un hercio que da raíz criptográfica a todo. Ahora cerramos con el compromiso abierto del código.",
+          "footerLabel": "ÚLTIMO ACTO: FUTURO",
+          "footerValue": "Sigue: S82 · 100% Apache-2.0 Open Source",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

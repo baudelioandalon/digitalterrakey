@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s56",
+  "episode": "SHORT 56/85 · Telemetría atrasada sin romper el reloj",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s56_scene",
+      "layerTag": "ACTO V · CASOS EXTREMOS",
+      "title": "Telemetría atrasada sin romper el reloj",
+      "accent": "#00E5FF",
+      "depth": 0.78,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s56_b1",
+          "text": "Una boya en mitad del océano puede enviar un paquete que rebota por satélite y llega cuatro segundos después de haberse tomado la lectura.",
+          "footerLabel": "DATOS FUERA DE ORDEN",
+          "footerValue": "Latencia satelital normal en el océano",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s56_b2",
+          "text": "Si reescribieras un tick ya pasado cambiarías las pruebas Merkle que otros nodos acaban de firmar. Por eso los ticks cerrados jamás retroceden ni se reescriben.",
+          "footerLabel": "HISTORIA INMUTABLE HACIA DELANTE",
+          "footerValue": "Cada tick publicado queda sellado para siempre",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s56_b3",
+          "text": "Cualquier lectura tardía dentro de tolerancia alimenta el tick presente con su sello de origen intacto. Ahora bajemos a nivel de centímetros en el mapa.",
+          "footerLabel": "PRECISIÓN GEOGRÁFICA",
+          "footerValue": "Sigue: S57 · Quadkey u64 hasta zoom 30",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

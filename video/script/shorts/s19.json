@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s19",
+  "episode": "SHORT 19/85 · Barcos reales en vivo con Marine AIS",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s19_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Barcos reales en vivo con Marine AIS",
+      "accent": "#00E5FF",
+      "depth": 0.31,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s19_b1",
+          "text": "En este momento miles de buques cargueros y pesqueros transmiten por radio su rumbo, velocidad y posición pública mediante el protocolo marítimo AIS.",
+          "footerLabel": "EL PULSO NAVAL DEL PLANETA",
+          "footerValue": "Miles de embarcaciones cambiando rumbo real",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s19_b2",
+          "text": "Fuentes abiertas como Digitraffic Marine AIS entregan ese movimiento continuo en tiempo real al motor de ingestión en Rust.",
+          "footerLabel": "INGESTIÓN CONCURRENTE TOKIO",
+          "footerValue": "Señales limpias que nadie puede predecir",
+          "sfx": "foghorn_soft"
+        },
+        {
+          "id": "s19_b3",
+          "text": "Pero ¿qué ocurre cuando entra un dato sensible de puerto, como un pedimento aduanal? Ahí nace una de las piezas más ingeniosas del diseño.",
+          "footerLabel": "COMERCIO SIN FILTRAR DATOS",
+          "footerValue": "Sigue: S20 · Aduanas 0-PII MARITIME_DROP",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

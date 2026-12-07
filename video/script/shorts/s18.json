@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s18",
+  "episode": "SHORT 18/85 · Los Faros: de Manzanillo a Singapur",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s18_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Los Faros: de Manzanillo a Singapur",
+      "accent": "#00E5FF",
+      "depth": 0.3,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s18_b1",
+          "text": "En la costa, DigitalTerraKey instala nodos lógicos llamados Faros, identificados con códigos portuarios oficiales internacionales UN/LOCODE.",
+          "footerLabel": "PUERTOS REALES COMO FAROS",
+          "footerValue": "Manzanillo, Veracruz, Róterdam o Singapur",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s18_b2",
+          "text": "Cada puerto real actúa como puente entre el movimiento físico de contenedores, buques y aduanas, y la marea digital del ecosistema.",
+          "footerLabel": "DONDE TOCA TIERRA LA OLA",
+          "footerValue": "Coordenadas portuarias reales verificadas",
+          "sfx": "foghorn_soft"
+        },
+        {
+          "id": "s18_b3",
+          "text": "Y los propios buques cruzando frente a esos puertos ya emiten señales públicas en vivo que podemos observar segundo a segundo.",
+          "footerLabel": "RUTAS VIVAS EN EL MAR",
+          "footerValue": "Sigue: S19 · Barcos reales con AIS",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

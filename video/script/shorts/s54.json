@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s54",
+  "episode": "SHORT 54/85 · Escenario: ¿qué pasa si caen las boyas?",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s54_scene",
+      "layerTag": "ACTO V · CASOS EXTREMOS",
+      "title": "Escenario: ¿qué pasa si caen las boyas?",
+      "accent": "#FF3B5C",
+      "depth": 0.76,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s54_b1",
+          "text": "Pongamos al sistema contra la pared: ¿qué sucede si ocurre un apagón masivo de redes o alguien intenta inyectar relojes congelados sin boyas frescas?",
+          "footerLabel": "PRUEBA DE ESTRÉS FÍSICA",
+          "footerValue": "Sensores obsoletos o sin actualización reciente",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s54_b2",
+          "text": "El motor wave mide constantemente la antigüedad de la última ingesta física y clasifica el latido en tres estados: Healthy, Degraded o Halted.",
+          "footerLabel": "TRANSPARENCIA DE SALUD",
+          "footerValue": "Cada tick publica su estado real de entropía",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s54_b3",
+          "text": "Y si cruza la frontera crítica hacia Halted, la respuesta del servidor es opuesta a la de cualquier servicio comercial común: se apaga antes que mentir.",
+          "footerLabel": "SEGURIDAD SIN CONCESIONES",
+          "footerValue": "Sigue: S55 · Fail-Closed HTTP 503",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

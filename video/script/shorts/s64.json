@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s64",
+  "episode": "SHORT 64/85 · Separación crítica: Catálogo < 5 MB vs. río vivo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s64_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "Separación crítica: Catálogo < 5 MB vs. río vivo",
+      "accent": "#00E5FF",
+      "depth": 0.86,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s64_b1",
+          "text": "Un sistema que mezcla configuraciones públicas con telemetría efímera termina lento, pesado y difícil de replicar en la nube o en nodos pequeños.",
+          "footerLabel": "EL COSTO DE MEZCLAR TODO",
+          "footerValue": "Bases enormes difíciles de auditar",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s64_b2",
+          "text": "Aquí el catálogo estructural —faros, especies, puertos e índice mínimo de peces sin PII— pesa menos de cinco megabytes y se versiona con claridad.",
+          "footerLabel": "MENOS DE 5 MEGABYTES",
+          "footerValue": "Arranca en milisegundos en cualquier servidor",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s64_b3",
+          "text": "Gracias a esa ligereza puedes levantar múltiples espejos globales verificando al nodo maestro sin copiar bases gigantescas.",
+          "footerLabel": "ESCALADO DISTRIBUIDO",
+          "footerValue": "Sigue: S65 · Topología Relay con Ed25519",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

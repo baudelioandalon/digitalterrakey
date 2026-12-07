@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s57",
+  "episode": "SHORT 57/85 · Quadkey zoom 30: cara a cara cambia cada bit",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s57_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "Quadkey zoom 30: cara a cara cambia cada bit",
+      "accent": "#00FF9D",
+      "depth": 0.79,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s57_b1",
+          "text": "Dos personas paradas en la misma ciudad escuchan las mismas boyas oceánicas del mundo. ¿Cómo podrían obtener llaves completamente diferentes en el mismo segundo?",
+          "footerLabel": "EL PODER DE LA POSICIÓN",
+          "footerValue": "Separar llaves por centímetros exactos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s57_b2",
+          "text": "La librería geométrica codifica latitud y longitud en una clave Morton Quadkey de 60 bits con soporte hasta zoom 30, equivalente a escala cara a cara.",
+          "footerLabel": "CODIFICACIÓN MORTON U64",
+          "footerValue": "Mover un paso cambia el entero geométrico",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s57_b3",
+          "text": "Ese entero Quadkey entra directo en la derivación de llaves en tu navegador, sumándose a una escalera de cuatro niveles de seguridad.",
+          "footerLabel": "ESCALERA CRIPTOGRÁFICA",
+          "footerValue": "Sigue: S58 · Niveles T1, T2, T3 y T4 Master",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

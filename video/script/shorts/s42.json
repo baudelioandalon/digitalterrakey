@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s42",
+  "episode": "SHORT 42/85 · La dieta del pez: hora, día, semana y mes",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s42_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "La dieta del pez: hora, día, semana y mes",
+      "accent": "#2DD4BF",
+      "depth": 0.63,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s42_b1",
+          "text": "Para un biólogo, observar cuánto come y cuán seguido nada un pez revela la vitalidad completa de un arrecife entero.",
+          "footerLabel": "ECOLOGÍA DE VERIFICACIONES",
+          "footerValue": "Frecuencia humana medida sin invadir vidas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s42_b2",
+          "text": "DigitalTerraKey resume las verificaciones históricas de cada pez en cuatro ventanas limpias: por hora, por día, por semana y por mes, cada una con recibo Ed25519.",
+          "footerLabel": "MÉTRICAS DE CONSTANCIA",
+          "footerValue": "Hora, Día, Semana, Mes en un solo perfil",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "s42_b3",
+          "text": "Eso permite evaluar actividad humana real para premios o reputación sin guardar jamás tu nombre. Y se vuelve aún más fuerte si verificas nivel KYC.",
+          "footerLabel": "NIVEL SUPERIOR DE CONFIANZA",
+          "footerValue": "Sigue: S43 · Identidad kyc_id_verified sin INE",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s50",
+  "episode": "SHORT 50/85 · El último latido: pulse_end y fallecimiento",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s50_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "El último latido: pulse_end y fallecimiento",
+      "accent": "#FF3B5C",
+      "depth": 0.71,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s50_b1",
+          "text": "Tarde o temprano todo ser humano termina su ciclo vital, o cierra definitivamente su vínculo biométrico activo.",
+          "footerLabel": "LA REALIDAD QUE CASI NADIE DISEÑA",
+          "footerValue": "Cuentas eternas sin estado de término",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s50_b2",
+          "text": "Cuando FaceCheck emite el evento pulse_end firmado con HMAC, el motor cambia el estado del pez en el siguiente tick directo a FLATLINE, amplitud cero.",
+          "footerLabel": "LÍNEA PLANA INMEDIATA",
+          "footerValue": "Sale del cardumen activo sin borrar historia",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s50_b3",
+          "text": "Lejos de ser solo un símbolo poético, ese cambio de señal verificable resuelve uno de los dolores más caros del mundo cripto: la herencia.",
+          "footerLabel": "CONTINUIDAD DE BIENES",
+          "footerValue": "Sigue: S51 · Herencia digital sin invadir privacidad",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

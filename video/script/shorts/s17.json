@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s17",
+  "episode": "SHORT 17/85 · Cómo auditas una boya en tu segundo exacto",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s17_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Cómo auditas una boya en tu segundo exacto",
+      "accent": "#00FF9D",
+      "depth": 0.29,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s17_b1",
+          "text": "Supón que quieres comprobar por tu cuenta si la boya 41049 formó parte del pulso del mundo exactamente en un segundo determinado.",
+          "footerLabel": "AUDITORÍA SIN CONFIANZA CIEGA",
+          "footerValue": "No le crees al servidor: recalculas la prueba",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s17_b2",
+          "text": "Consultas la ruta de prueba para ese tick y esa boya; el servidor te entrega solo la ruta hermana de hashes en el árbol BLAKE3, sin mandarte mil boyas enteras.",
+          "footerLabel": "PRUEBA MERKLE COMPACTA",
+          "footerValue": "Solo unos cuantos hashes logarítmicos",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s17_b3",
+          "text": "Recalculas en tu computadora hasta llegar a la cima y confirmas si coincide con el BuoyRoot firmado de ese instante. Y eso también aplica en puertos.",
+          "footerLabel": "DE ALTA MAR A PUERTOS",
+          "footerValue": "Sigue: S18 · Los Faros UN/LOCODE",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

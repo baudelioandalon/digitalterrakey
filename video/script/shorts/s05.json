@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s05",
+  "episode": "SHORT 05/85 · EARTH y HEART: latir a 1.0 Hz",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s05_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "EARTH y HEART: latir a 1.0 Hz",
+      "accent": "#00FF9D",
+      "depth": 0.1,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s05_b1",
+          "text": "En inglés, la palabra Tierra, Earth, y la palabra Corazón, Heart, se escriben exactamente con las mismas cinco letras, solo reordenadas.",
+          "footerLabel": "UN ANAGRAMA CON PROPÓSITO",
+          "footerValue": "EARTH ↔ HEART: cinco letras, dos caras del mundo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s05_b2",
+          "text": "De ahí nace el diseño de DigitalTerraKey: tratar al planeta como un organismo cuyo corazón late exactamente a un hercio, una vez por cada segundo UTC.",
+          "footerLabel": "RELOJ MONOTÓNICO GLOBAL",
+          "footerValue": "1 latido universal por segundo sin pausa",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s05_b3",
+          "text": "En cada latido confluyen el mar, la actividad humana de internet y el pulso anónimo de personas vivas verificadas con FaceCheck.",
+          "footerLabel": "TRES LATIDOS EN UNO",
+          "footerValue": "Sigue: S06 · No es solo cripto",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

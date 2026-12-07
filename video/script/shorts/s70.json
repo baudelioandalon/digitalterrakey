@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s70",
+  "episode": "SHORT 70/85 · Tokens Stateless vs. llaves por scopes",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s70_scene",
+      "layerTag": "ACTO V · MCP & IA",
+      "title": "Tokens Stateless vs. llaves por scopes",
+      "accent": "#FFB800",
+      "depth": 0.92,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s70_b1",
+          "text": "No es lo mismo entrar a explorar el stream vivo en tiempo real que consultar analítica comercial o administrar webhooks de una marca global.",
+          "footerLabel": "DOS PERFILES DE ACCESO",
+          "footerValue": "Exploración abierta frente a uso comercial",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s70_b2",
+          "text": "Los tokens efímeros tipo stream permiten leer flujos públicos sin fricción, mientras que las llaves comerciales llevan scopes granulares firmados y cuotas claras.",
+          "footerLabel": "PERMISOS GRANULARES",
+          "footerValue": "Cada llave accede solo a lo autorizado",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s70_b3",
+          "text": "Y por si millones de agentes llenaran las peticiones gratuitas, existe una última barrera de ingeniería impecable.",
+          "footerLabel": "AISLAMIENTO TOTAL",
+          "footerValue": "Sigue: S71 · Prioridad en 3 colas aisladas",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

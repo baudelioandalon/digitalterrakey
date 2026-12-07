@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s47",
+  "episode": "SHORT 47/85 · Transparencia de linaje: consumed_fish",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s47_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Transparencia de linaje: consumed_fish",
+      "accent": "#A855F7",
+      "depth": 0.68,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s47_b1",
+          "text": "Cuando buscas hoy el identificador del pez que perdió en el encuentro, la API resuelve automáticamente la redirección hacia el pez ganador.",
+          "footerLabel": "CONTINUIDAD SIN PÉRDIDA",
+          "footerValue": "Las referencias previas apuntan al titular vivo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s47_b2",
+          "text": "Además, el perfil del ganador conserva el arreglo consumed_fish con la razón exacta de absorción, la fecha y el pulso donde ocurrió la fusión.",
+          "footerLabel": "TRAZABILIDAD CONTRA GRANJAS DE BOTS",
+          "footerValue": "Prueba pública de consolidación sin datos civiles",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "s47_b3",
+          "text": "Ahora damos el paso más humano y profundo de todo el ecosistema: ¿cómo vive este pez a lo largo de los años junto a ti?",
+          "footerLabel": "DEL DÍA A TODA UNA VIDA",
+          "footerValue": "Sigue: S48 · DigitalPulseStream ECG",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s32",
+  "episode": "SHORT 32/85 · Ética estricta: is_simulation: true",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s32_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Ética estricta: is_simulation: true",
+      "accent": "#FF3B5C",
+      "depth": 0.49,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s32_b1",
+          "text": "Imagina la catástrofe si alguien lanzara una prueba de corte bancario o de puertos y los usuarios creyeran que está ocurriendo una crisis real.",
+          "footerLabel": "EL PELIGRO DE SIMULAR EN SILENCIO",
+          "footerValue": "Nunca mezclar ensayos con telemetría real",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s32_b2",
+          "text": "Por regla arquitectónica estricta, todo simulacro de Kraken o de caída masiva debe llevar explícito el campo booleano is_simulation: true.",
+          "footerLabel": "SELLO INQUEBRANTABLE",
+          "footerValue": "Rechazado si intenta disfrazarse de evento real",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s32_b3",
+          "text": "Salgamos un momento de los servidores: ¿qué pasa con la taquería, el taller o el comercio real de tu esquina que ni siquiera tiene página web?",
+          "footerLabel": "EL MUNDO SIN PÁGINA WEB",
+          "footerValue": "Sigue: S33 · Radar physical_only",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

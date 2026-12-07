@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s30",
+  "episode": "SHORT 30/85 · Honeypots defensivos dentro del mapa",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s30_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Honeypots defensivos dentro del mapa",
+      "accent": "#FF3B5C",
+      "depth": 0.47,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s30_b1",
+          "text": "Un escáner automático que intenta forzar rutas falsas suele pasar desapercibido en servidores aislados hasta que logra causar daño.",
+          "footerLabel": "AMENAZAS SILENCIOSAS EN RED",
+          "footerValue": "Escaneos masivos y credenciales robadas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s30_b2",
+          "text": "DigitalTerraKey despliega sensores trampa llamados Honeypots dentro del arrecife. Al tocarlos un bot malicioso, su propia firma de ataque alimenta señales defensivas del mapa.",
+          "footerLabel": "DEL ATAQUE A LA ALERTA",
+          "footerValue": "El ruido hostil queda marcado al instante",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s30_b3",
+          "text": "¿Y qué pasa cuando el fallo no es un simple bot, sino medio continente apagándose de golpe? Entonces despierta un Kraken.",
+          "footerLabel": "FALLOS A GRAN ESCALA",
+          "footerValue": "Sigue: S31 · Qué es un Kraken en vivo",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

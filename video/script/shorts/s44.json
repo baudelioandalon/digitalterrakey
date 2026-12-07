@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s44",
+  "episode": "SHORT 44/85 · Escenario: ¿qué pasa si duplicas tu cuenta?",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s44_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Escenario: ¿qué pasa si duplicas tu cuenta?",
+      "accent": "#FFB800",
+      "depth": 0.65,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s44_b1",
+          "text": "Imagina la situación clásica: pierdes tu celular, abres otra cuenta en un equipo nuevo o intentas duplicar cuentas para cobrar dos veces una recompensa en un mercadito.",
+          "footerLabel": "EL ATAQUE O ERROR MÁS COMÚN",
+          "footerValue": "Duplicidad intencional o cambio de teléfono",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s44_b2",
+          "text": "Cuando FaceCheck detecta que dos registros pertenecen al mismo ser humano, no borra el pasado ni deja dos clones vivos: dispara el evento consume hacia DigitalTerraKey.",
+          "footerLabel": "UN PEZ SE COME A OTRO PEZ",
+          "footerValue": "Resolución determinista sin fuga biométrica",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "s44_b3",
+          "text": "Pero ¿cómo decide el motor cuál de los dos peces sobrevive y cuál queda dentro del estómago del ganador? Aquí manda una regla absoluta.",
+          "footerLabel": "LA JERARQUÍA DEL OCÉANO",
+          "footerValue": "Sigue: S45 · Por qué Master siempre gana",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

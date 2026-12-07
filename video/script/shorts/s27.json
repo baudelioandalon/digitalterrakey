@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s27",
+  "episode": "SHORT 27/85 · Los 3 Arrecifes: Salada, Dulce y Estuario",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s27_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Los 3 Arrecifes: Salada, Dulce y Estuario",
+      "accent": "#00E5FF",
+      "depth": 0.44,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s27_b1",
+          "text": "Como en la biología marina, la red mundial tiene hábitats con reglas distintas. En DigitalTerraKey los agrupamos en tres grandes arrecifes.",
+          "footerLabel": "ECOSISTEMAS CONECTADOS",
+          "footerValue": "Tres entornos con flujos complementarios",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s27_b2",
+          "text": "Agua Salada es la web abierta; Agua Dulce son intranets y redes corporativas cerradas; y los Estuarios son las APIs y webhooks donde ambos mundos se mezclan.",
+          "footerLabel": "EL LUGAR DONDE CHOCAN MAREAS",
+          "footerValue": "Estuarios = APIs conectando negocios reales",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s27_b3",
+          "text": "Justo en esos estuarios ocurren los cruces comerciales más interesantes: marcas conectadas verificando su estado mutuamente.",
+          "footerLabel": "VIDA EN LOS ESTUARIOS",
+          "footerValue": "Sigue: S28 · Webhooks entre marcas",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

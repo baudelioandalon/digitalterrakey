@@ -1,5 +1,5 @@
 import React from 'react';
-import { useCurrentFrame } from 'remotion';
+import { Img, staticFile, useCurrentFrame } from 'remotion';
 import { TIMELINE } from '../timeline.generated';
 import { COLORS, FONTS, SAFE_ZONE } from '../tokens';
 import { clamp01, formatClock, pulse1Hz } from './BeatHelpers';
@@ -114,6 +114,11 @@ export const LayerChrome: React.FC<LayerChromeProps> = ({
             border: `1px solid ${accent}55`,
           }}
         >
+          <Img
+            src={staticFile('brand/p4_espejo.svg')}
+            alt="DigitalTerraKey"
+            style={{ width: 22, height: 22, display: 'block' }}
+          />
           <div
             style={{
               width: 10,

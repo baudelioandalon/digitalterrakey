@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s55",
+  "episode": "SHORT 55/85 · Fail-Closed: HTTP 503 ENTROPY_HALTED",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s55_scene",
+      "layerTag": "ACTO V · CASOS EXTREMOS",
+      "title": "Fail-Closed: HTTP 503 ENTROPY_HALTED",
+      "accent": "#FF3B5C",
+      "depth": 0.77,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s55_b1",
+          "text": "Un servicio web cualquiera nunca quiere mostrar errores: si le falta aleatoriedad, inventa cualquier número local para seguir cobrando peticiones.",
+          "footerLabel": "LA MENTIRA DEL FAIL-OPEN",
+          "footerValue": "Entregar llaves débiles en silencio",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s55_b2",
+          "text": "DigitalTerraKey hace exactamente lo contrario. Cuando EntropyHealth entra en Halted, todas las rutas de derivación de llaves devuelven HTTP 503 ENTROPY_HALTED.",
+          "footerLabel": "FRENO CRIPTOGRÁFICO EXACTO",
+          "footerValue": "Ni una sola semilla sale sin respaldo físico vivo",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s55_b3",
+          "text": "Pero existe un segundo problema sutil con sensores reales: ¿qué pasa si un satélite o estación entrega un dato válido con segundos de retraso?",
+          "footerLabel": "ORDEN EN EL TIEMPO",
+          "footerValue": "Sigue: S56 · Telemetría atrasada o fuera de orden",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s09",
+  "episode": "SHORT 09/85 · Tu huella pública spec_sha256",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s09_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "Tu huella pública spec_sha256",
+      "accent": "#00FF9D",
+      "depth": 0.14,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s09_b1",
+          "text": "¿Cómo confías en que un servidor remoto ejecuta de verdad las reglas matemáticas que promete y no una versión alterada por detrás?",
+          "footerLabel": "VERIFICAR ANTES DE CONFIAR",
+          "footerValue": "Desafío técnico en sistemas distribuidos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s09_b2",
+          "text": "El núcleo en Rust compila la misma matemática a WebAssembly y publica su huella exacta en una ruta estándar: .well-known diagonal digitalterrakey punto json.",
+          "footerLabel": "PRUEBA CRIPTOGRÁFICA EN VIVO",
+          "footerValue": "spec_sha256 + llave pública beacon Ed25519",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s09_b3",
+          "text": "Tanto el navegador del usuario como un nodo espejo pueden comprobar ese sello antes de aceptar un solo pulso de entropía.",
+          "footerLabel": "SIMETRÍA TOTAL",
+          "footerValue": "Sigue: S10 · El mapa completo en 85 pasos",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

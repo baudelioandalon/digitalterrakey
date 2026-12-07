@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s34",
+  "episode": "SHORT 34/85 · Jugadores Sondeadores firmando con Ed25519",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s34_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Jugadores Sondeadores firmando con Ed25519",
+      "accent": "#00FF9D",
+      "depth": 0.52,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s34_b1",
+          "text": "Caminas por tu ciudad, encuentras un negocio nuevo o verificas un punto físico y envías un reporte de sondeo al ecosistema.",
+          "footerLabel": "EXPLORACIÓN REAL EN PRIMERA PERSONA",
+          "footerValue": "Ciudadanos validando comercios reales",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s34_b2",
+          "text": "Tu cliente firma criptográficamente el sondeo con Ed25519 demostrando autenticidad de emisión y recibe trazabilidad verificable en D T K.",
+          "footerLabel": "FIRMA LIMPIA SIN INVASIÓN",
+          "footerValue": "Verificable al instante sin rastrear tu casa",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s34_b3",
+          "text": "Aquí surge la pregunta más importante de toda la arquitectura: ¿cómo evitamos que alguien cree diez mil bots falsos? Ahí entra FaceCheck y todo cobra sentido.",
+          "footerLabel": "EL CORAZÓN DEL SISTEMA",
+          "footerValue": "Sigue: S35 · El dilema imposible sin tu cara",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

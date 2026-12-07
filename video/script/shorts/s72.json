@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s72",
+  "episode": "SHORT 72/85 · Subproyecto 2: La Superficie viva del planeta",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s72_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Subproyecto 2: La Superficie viva del planeta",
+      "accent": "#00E5FF",
+      "depth": 0.94,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s72_b1",
+          "text": "Todo este motor en Rust no nació para quedarse oculto dentro de terminales negras. Su segunda gran etapa se llama La Superficie.",
+          "footerLabel": "DEL BACKEND AL MAPA VIVO",
+          "footerValue": "Ver latir al mundo segundo a segundo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s72_b2",
+          "text": "Sobre un mapa plano continuo observas las ondas de los faros cruzando océanos, los barcos AIS, las marcas conectadas y los cardúmenes de FaceCheck.",
+          "footerLabel": "SIN EXPOSICIÓN PERSONAL",
+          "footerValue": "Densidades vivas en lugar de espiar personas",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s72_b3",
+          "text": "Pero la superficie terrestre es apenas la cubierta superior. Debajo del agua espera una experiencia visual todavía más espectacular.",
+          "footerLabel": "BAJAR AL ABISMO",
+          "footerValue": "Sigue: S73 · Las Profundidades 3D estilo Matrix",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

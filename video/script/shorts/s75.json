@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s75",
+  "episode": "SHORT 75/85 · Modo Pez vivo: nadar en cardumen real",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s75_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Modo Pez vivo: nadar en cardumen real",
+      "accent": "#A855F7",
+      "depth": 0.97,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s75_b1",
+          "text": "En las redes sociales tradicionales un algoritmo secreto te encierra solo frente a una pantalla manipulada para retener tu atención.",
+          "footerLabel": "ROMPER EL ALGORITMO OPACO",
+          "footerValue": "Explorar por corrientes reales de actividad",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s75_b2",
+          "text": "En Modo Pez, el stream active_school_delta te permite nadar junto a otros humanos verificados en FaceCheck siguiendo arrecifes de reels, marcas y catálogos vivos.",
+          "footerLabel": "COMUNIDAD VIVA SIN BOTS",
+          "footerValue": "Cada pez cercano es un latido humano auténtico",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s75_b3",
+          "text": "Y ahora imagina un escenario súper práctico cuando quieres enseñarle o pasarle ese lugar vivo a un amigo a distancia.",
+          "footerLabel": "ESCENARIO COMPARTIDO",
+          "footerValue": "Sigue: S76 · Ubicación virtual compartible",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

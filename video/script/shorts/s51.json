@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s51",
+  "episode": "SHORT 51/85 · Herencia digital sobre DigitalPulseStream",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s51_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Herencia digital sobre DigitalPulseStream",
+      "accent": "#FFB800",
+      "depth": 0.72,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s51_b1",
+          "text": "Miles de millones en activos digitales se pierden para siempre porque su dueño falleció y sus familiares jamás tuvieron acceso ni prueba técnica limpia.",
+          "footerLabel": "EL AGUJERO NEGRO DE LAS LLAVES",
+          "footerValue": "Fondos atrapados al faltar el titular",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s51_b2",
+          "text": "Conectado a la economía de la fase cuatro, DigitalPulseStream aporta señales verificables de FADING y FLATLINE para activar protocolos de sucesión programados por el dueño.",
+          "footerLabel": "CONTINUIDAD SIN SUBIR ACTAS NI ROSTROS",
+          "footerValue": "Señal criptográfica en lugar de trámites lentos",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s51_b3",
+          "text": "Y mientras estás vivo y activo, esa misma humanidad verificada se convierte en el escudo número uno de todo el comercio digital.",
+          "footerLabel": "ESCUDO DEL ECOSISTEMA",
+          "footerValue": "Sigue: S52 · FaceCheck blinda Honeypots y Encuestas",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s76",
+  "episode": "SHORT 76/85 · Ubicación virtual: pasar el celular sin darlo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s76_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Ubicación virtual: pasar el celular sin darlo",
+      "accent": "#00E5FF",
+      "depth": 0.97,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s76_b1",
+          "text": "Quieres mostrarle a alguien qué está pasando en un mercadito en Puerto Vallarta o en un puerto lejano, como si le pasaras tu teléfono un momento.",
+          "footerLabel": "MOSTRAR EL MUNDO EN VIVO",
+          "footerValue": "Sin prestar el equipo ni filtrar tu ubicación real",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s76_b2",
+          "text": "El sistema soporta ubicación virtual compartible por coordenadas públicas de arrecife para sincronizar vista, corrientes y hallazgos al instante.",
+          "footerLabel": "VENTANA PORTÁTIL",
+          "footerValue": "Exploras cualquier plaza conservando tu privacidad",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s76_b3",
+          "text": "Justamente en esas plazas urbanas aparece una herramienta cotidiana pensada para comerciantes reales.",
+          "footerLabel": "ECONOMÍA DE BARRIO",
+          "footerValue": "Sigue: S77 · Mercaditos Digitales en tiempo real",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

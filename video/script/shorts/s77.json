@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s77",
+  "episode": "SHORT 77/85 · Mercaditos Digitales: salir de WhatsApp al mapa",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s77_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Mercaditos Digitales: salir de WhatsApp al mapa",
+      "accent": "#FFB800",
+      "depth": 0.98,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s77_b1",
+          "text": "Hoy millones de pequeños negocios publican sus productos en estados efímeros de WhatsApp que desaparecen en veinticuatro horas y nadie de fuera encuentra.",
+          "footerLabel": "VENTAS ATRAPADAS EN CHATS",
+          "footerValue": "Oferta real invisible fuera de tus contactos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s77_b2",
+          "text": "Los Mercaditos Digitales de DigitalTerraKey les dan vitrina viva geolocalizada en el mapa, conectada con humanos reales verificados y liquidación directa.",
+          "footerLabel": "DESCUBRIMIENTO CERCANO REAL",
+          "footerValue": "Catálogo vivo unido a reputación anti-bot",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s77_b3",
+          "text": "Y esos mismos visitantes reales pueden responder estudios de opinión sin regalar su privacidad.",
+          "footerLabel": "OPINIÓN CON VALOR",
+          "footerValue": "Sigue: S78 · Encuestas con 6 distribuciones",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

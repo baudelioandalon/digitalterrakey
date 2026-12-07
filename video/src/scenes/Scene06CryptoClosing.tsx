@@ -11,6 +11,7 @@ import {
   pulse1Hz,
 } from '../components/BeatHelpers';
 import { LayerChrome } from '../components/LayerChrome';
+import { P4EspejoSvgGroup } from '../components/P4EspejoMark';
 import { SafeFooterCard } from '../components/SafeFooterCard';
 import { TIMELINE } from '../timeline.generated';
 import { COLORS, FONTS, SAFE_ZONE } from '../tokens';
@@ -271,16 +272,18 @@ export const Scene06CryptoClosing: React.FC = () => {
                       stroke={COLORS.layerCommerce}
                       strokeWidth={3.5}
                     />
-                    <text x={cx} y={736} textAnchor="middle" fontFamily={FONTS.mono} fontSize={26} fontWeight={900} letterSpacing={6} fill={COLORS.layerMatrix}>
+                    <text x={cx} y={718} textAnchor="middle" fontFamily={FONTS.mono} fontSize={26} fontWeight={900} letterSpacing={6} fill={COLORS.layerMatrix}>
                       EARTH  ↔  HEART  ·  1.0 Hz
                     </text>
 
+                    <P4EspejoSvgGroup x={cx} y={778} size={88} eyeColor={COLORS.layerMatrix} />
+
                     <text
                       x={cx}
-                      y={836}
+                      y={868}
                       textAnchor="middle"
                       fontFamily={FONTS.display}
-                      fontSize={80}
+                      fontSize={74}
                       fontWeight={900}
                       letterSpacing={-2}
                       fill={COLORS.textPrimary}
@@ -290,11 +293,11 @@ export const Scene06CryptoClosing: React.FC = () => {
                       <tspan fill={COLORS.layerMatrix}>Key</tspan>
                     </text>
 
-                    <text x={cx} y={904} textAnchor="middle" fontFamily={FONTS.mono} fontSize={28} fontWeight={800} letterSpacing={2.5} fill={COLORS.layerCommerce}>
+                    <text x={cx} y={922} textAnchor="middle" fontFamily={FONTS.mono} fontSize={28} fontWeight={800} letterSpacing={2.5} fill={COLORS.layerCommerce}>
                       digitalterrakey.com
                     </text>
 
-                    <text x={cx} y={966} textAnchor="middle" fontFamily={FONTS.mono} fontSize={20} fill={COLORS.textSecondary}>
+                    <text x={cx} y={978} textAnchor="middle" fontFamily={FONTS.mono} fontSize={20} fill={COLORS.textSecondary}>
                       $DTK · DigitalPulseStream · ARCHITECT:v1.0.0 · Apache-2.0
                     </text>
                   </g>

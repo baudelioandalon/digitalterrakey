@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s62",
+  "episode": "SHORT 62/85 · La prueba de 10,000 ciclos y Cero Retención",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s62_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "La prueba de 10,000 ciclos y Cero Retención",
+      "accent": "#2DD4BF",
+      "depth": 0.84,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s62_b1",
+          "text": "En criptografía no basta decir que un generador luce bien: hay que torturarlo estadísticamente en cada compilación del repositorio.",
+          "footerLabel": "PRUEBAS ESTADÍSTICAS AUTOMÁTICAS",
+          "footerValue": "Distribución uniforme comprobada en CI",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s62_b2",
+          "text": "La suite ejecuta 10,000 ciclos midiendo equilibrio de bits y chi-cuadrada, además de una auditoría centinela que inspecciona cada tabla y WAL de SQLite.",
+          "footerLabel": "ZERO RETENTION AUDIT",
+          "footerValue": "Falla el build si aparece un IP o secreto en disco",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s62_b3",
+          "text": "Y esa misma disciplina explica por qué el flujo en vivo a un hercio funciona enteramente sin tocar base de datos.",
+          "footerLabel": "VELOCIDAD PURA EN RAM",
+          "footerValue": "Sigue: S63 · Streaming puro 0-DB a 1 Hz",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

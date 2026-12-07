@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s41",
+  "episode": "SHORT 41/85 · Cada verificación alimenta y late en el mar",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s41_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Cada verificación alimenta y late en el mar",
+      "accent": "#00FF9D",
+      "depth": 0.62,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s41_b1",
+          "text": "Piensa en qué significa una checada diaria de asistencia o un acceso en FaceCheck: es un ser humano real probando su vida en un instante físico irrepetible.",
+          "footerLabel": "PRUEBA DE VIDA EN CAMPO",
+          "footerValue": "Trabajo, comercio y accesos reales en el mundo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s41_b2",
+          "text": "Ese heartbeat genera una firma Ed25519 verificable que alimenta a tu pez dentro del sistema y aporta dos caracteres nuevos a la marea criptográfica de ese segundo.",
+          "footerLabel": "EL PULSO HUMANO FORTALECE LA RED",
+          "footerValue": "Cada humano ayuda a blindar la entropía mundial",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s41_b3",
+          "text": "¿Y cómo puedes demostrar tu historial de constancia ante un servicio o auditor sin exhibir tus entradas de oficina?",
+          "footerLabel": "DIETA VERIFICABLE",
+          "footerValue": "Sigue: S42 · Analítica por hora, día, semana y mes",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s23",
+  "episode": "SHORT 23/85 · La Marea Digital: GDELT, Wikipedia y RSS",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s23_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "La Marea Digital: GDELT, Wikipedia y RSS",
+      "accent": "#2DD4BF",
+      "depth": 0.38,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s23_b1",
+          "text": "Encima del océano físico existe otra marea igual de viva: el pulso colectivo de lo que la humanidad edita, publica y consulta en internet cada segundo.",
+          "footerLabel": "LA MAREA DE INTERNET",
+          "footerValue": "Millones de ediciones y noticias simultáneas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s23_b2",
+          "text": "El sistema escucha eventos en vivo de Wikimedia SSE, cambios globales en GDELT y canales RSS, capturando el instante en nanosegundos de llegada.",
+          "footerLabel": "TIEMPO DE ARRIBO IRREPRODUCIBLE",
+          "footerValue": "Latencia de red real sumada al evento",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s23_b3",
+          "text": "Pero observar ese tráfico trae un peligro enorme de privacidad. ¿Cómo evitar convertirse en un vigilante de lo que la gente lee o escribe?",
+          "footerLabel": "FILTRO RADICAL DE PRIVACIDAD",
+          "footerValue": "Sigue: S24 · Regla de los 2 caracteres",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

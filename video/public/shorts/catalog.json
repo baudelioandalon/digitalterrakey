@@ -1,0 +1,1617 @@
+[
+  {
+    "shortId": "s01",
+    "number": 1,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "¿De dónde salen tus llaves privadas?",
+    "hookBadge": "SHORT 01/85 · INICIO",
+    "accent": "#00E5FF",
+    "depth": 0.05,
+    "visualKind": "prng-trap",
+    "keyNodes": [
+      "PRNG SILICIO",
+      "SEMILLA FIJA",
+      "OLA OCEÁNICA"
+    ],
+    "metricLabel": "PARADOJA",
+    "metricValue": "Azar simulado vs. planeta",
+    "nextHint": "Sigue: S02 · Cajas negras en la nube"
+  },
+  {
+    "shortId": "s02",
+    "number": 2,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "Cajas negras en la nube",
+    "hookBadge": "SHORT 02/85 · INICIO",
+    "accent": "#00E5FF",
+    "depth": 0.06,
+    "visualKind": "prng-trap",
+    "keyNodes": [
+      "SERVIDOR OPACO",
+      "SIN AUDITORÍA",
+      "PUNTO ÚNICO"
+    ],
+    "metricLabel": "RIESGO OCULTO",
+    "metricValue": "Confianza ciega centralizada",
+    "nextHint": "Sigue: S03 · El límite de la semilla aislada"
+  },
+  {
+    "shortId": "s03",
+    "number": 3,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "El límite de la semilla aislada",
+    "hookBadge": "SHORT 03/85 · INICIO",
+    "accent": "#00E5FF",
+    "depth": 0.07,
+    "visualKind": "prng-trap",
+    "keyNodes": [
+      "ARRANQUE EN FRÍO",
+      "VM CLONADA",
+      "ENTROPÍA POBRE"
+    ],
+    "metricLabel": "CASO CLÁSICO",
+    "metricValue": "Máquinas virtuales duplicadas",
+    "nextHint": "Sigue: S04 · Por qué nadie puede hackear una ola"
+  },
+  {
+    "shortId": "s04",
+    "number": 4,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "Por qué nadie puede hackear una ola",
+    "hookBadge": "SHORT 04/85 · INICIO",
+    "accent": "#00E5FF",
+    "depth": 0.08,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "OLA PACÍFICO",
+      "CICLÓN",
+      "MICROSISMO"
+    ],
+    "metricLabel": "TERMODINÁMICA",
+    "metricValue": "Entropía física irreproducible",
+    "nextHint": "Sigue: S05 · EARTH y HEART: latir a 1.0 Hz"
+  },
+  {
+    "shortId": "s05",
+    "number": 5,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "EARTH y HEART: latir a 1.0 Hz",
+    "hookBadge": "SHORT 05/85 · INICIO",
+    "accent": "#00FF9D",
+    "depth": 0.1,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "E-A-R-T-H",
+      "H-E-A-R-T",
+      "PULSO 1.0 Hz"
+    ],
+    "metricLabel": "SIMBOLOGÍA",
+    "metricValue": "Mismas 5 letras · 1 tick/seg",
+    "nextHint": "Sigue: S06 · No es solo cripto: el mapa vivo"
+  },
+  {
+    "shortId": "s06",
+    "number": 6,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "No es solo cripto: el mapa vivo",
+    "hookBadge": "SHORT 06/85 · INICIO",
+    "accent": "#00E5FF",
+    "depth": 0.11,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "BOYAS REALES",
+      "INTERNET VIVO",
+      "FACECHECK"
+    ],
+    "metricLabel": "VISIÓN",
+    "metricValue": "Puente físico-digital completo",
+    "nextHint": "Sigue: S07 · La promesa central: cero PII"
+  },
+  {
+    "shortId": "s07",
+    "number": 7,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "La promesa central: cero PII",
+    "hookBadge": "SHORT 07/85 · INICIO",
+    "accent": "#00FF9D",
+    "depth": 0.12,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "0 LLAVES GUARDADAS",
+      "0 FOTOS / INE",
+      "0 GPS PRIVADO"
+    ],
+    "metricLabel": "REGLA DE ORO",
+    "metricValue": "Cero retención de secretos",
+    "nextHint": "Sigue: S08 · Qué es ARCHITECT:v1.0.0"
+  },
+  {
+    "shortId": "s08",
+    "number": 8,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "Qué es ARCHITECT:v1.0.0",
+    "hookBadge": "SHORT 08/85 · INICIO",
+    "accent": "#2DD4BF",
+    "depth": 0.13,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "INMUTABLE",
+      "AUDITABLE",
+      "v1 → v4 ROADMAP"
+    ],
+    "metricLabel": "ESPECIFICACIÓN",
+    "metricValue": "Reglas fijas verificables",
+    "nextHint": "Sigue: S09 · Tu huella pública spec_sha256"
+  },
+  {
+    "shortId": "s09",
+    "number": 9,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "Tu huella pública spec_sha256",
+    "hookBadge": "SHORT 09/85 · INICIO",
+    "accent": "#00FF9D",
+    "depth": 0.14,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "RUST CORE",
+      "WASM NAVEGADOR",
+      "/.well-known"
+    ],
+    "metricLabel": "VERIFICACIÓN",
+    "metricValue": "spec_sha256 + Ed25519",
+    "nextHint": "Sigue: S10 · 85 capítulos: cómo encaja todo"
+  },
+  {
+    "shortId": "s10",
+    "number": 10,
+    "totalShorts": 85,
+    "actLabel": "ACTO I · INICIO",
+    "title": "85 capítulos: cómo encaja todo",
+    "hookBadge": "SHORT 10/85 · INICIO",
+    "accent": "#FFB800",
+    "depth": 0.15,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "OCÉANO FÍSICO",
+      "MAREA DIGITAL",
+      "FACECHECK + $DTK"
+    ],
+    "metricLabel": "RUTA DE LA SERIE",
+    "metricValue": "7 actos · De la ola a FaceCheck",
+    "nextHint": "Sigue: S11 · Día 0, Segundo 0: WorldGenesis DTK-W01"
+  },
+  {
+    "shortId": "s11",
+    "number": 11,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Día 0, Segundo 0: WorldGenesis DTK-W01",
+    "hookBadge": "SHORT 11/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.2,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "MUNDO DTK-W01",
+      "GENESIS HASH",
+      "TICK #1"
+    ],
+    "metricLabel": "ORIGEN",
+    "metricValue": "WorldGenesis anclado",
+    "nextHint": "Sigue: S12 · Las 4 redes reales que anclan el reloj"
+  },
+  {
+    "shortId": "s12",
+    "number": 12,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Las 4 redes reales que anclan el reloj",
+    "hookBadge": "SHORT 12/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.22,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "NOAA NDBC",
+      "CO-OPS · OPEN-METEO",
+      "USGS SISMOS"
+    ],
+    "metricLabel": "FUENTES ABIERTAS",
+    "metricValue": "4 redes planetarias en vivo",
+    "nextHint": "Sigue: S13 · Boyas NOAA: olas convertidas en hash"
+  },
+  {
+    "shortId": "s13",
+    "number": 13,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Boyas NOAA: olas convertidas en hash",
+    "hookBadge": "SHORT 13/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.24,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "ALTURA DE OLA",
+      "PRESIÓN Y VIENTO",
+      "HOJA BLAKE3"
+    ],
+    "metricLabel": "TELEMETRÍA NDBC",
+    "metricValue": "Lectura física → hoja BLAKE3",
+    "nextHint": "Sigue: S14 · Mareógrafos CO-OPS y clima Open-Meteo"
+  },
+  {
+    "shortId": "s14",
+    "number": 14,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Mareógrafos CO-OPS y clima Open-Meteo",
+    "hookBadge": "SHORT 14/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.25,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "MAREAS COSTERAS",
+      "VIENTO Y PRESIÓN",
+      "COBERTURA GLOBAL"
+    ],
+    "metricLabel": "CAPA LITORAL",
+    "metricValue": "Nivel del mar + atmósfera global",
+    "nextHint": "Sigue: S15 · Cuando un sismo sacude la entropía"
+  },
+  {
+    "shortId": "s15",
+    "number": 15,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Cuando un sismo sacude la entropía",
+    "hookBadge": "SHORT 15/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.26,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "PLACAS TECTÓNICAS",
+      "MAGNITUD Y PROFUNDIDAD",
+      "PULSO SÍSMICO"
+    ],
+    "metricLabel": "ENERGÍA DE CORTEZA",
+    "metricValue": "Eventos USGS en la raíz física",
+    "nextHint": "Sigue: S16 · De 1,000 boyas reales al Merkle Tree"
+  },
+  {
+    "shortId": "s16",
+    "number": 16,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "De 1,000 boyas reales al Merkle Tree",
+    "hookBadge": "SHORT 16/85 · HISTORIA",
+    "accent": "#00FF9D",
+    "depth": 0.28,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "1,000 HOJAS",
+      "ÁRBOL BLAKE3",
+      "1 RAÍZ DE 32B"
+    ],
+    "metricLabel": "COMPRESIÓN PURA",
+    "metricValue": "Cualquier red → 1 BuoyRoot",
+    "nextHint": "Sigue: S17 · Cómo auditas una boya en tu segundo exacto"
+  },
+  {
+    "shortId": "s17",
+    "number": 17,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Cómo auditas una boya en tu segundo exacto",
+    "hookBadge": "SHORT 17/85 · HISTORIA",
+    "accent": "#00FF9D",
+    "depth": 0.29,
+    "visualKind": "buoy-merkle",
+    "keyNodes": [
+      "TICK UTC",
+      "RUTA DE PRUEBA",
+      "BUOY_ROOT"
+    ],
+    "metricLabel": "ENDPOINT PÚBLICO",
+    "metricValue": "GET /v1/beacon/{tick}/proof/{buoy_id}",
+    "nextHint": "Sigue: S18 · Los Faros: de Manzanillo a Singapur"
+  },
+  {
+    "shortId": "s18",
+    "number": 18,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Los Faros: de Manzanillo a Singapur",
+    "hookBadge": "SHORT 18/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.3,
+    "visualKind": "maritime-drop",
+    "keyNodes": [
+      "MXZLO MANZANILLO",
+      "NLRTM RÓTERDAM",
+      "SGSIN SINGAPUR"
+    ],
+    "metricLabel": "NODOS COSTEROS",
+    "metricValue": "Faros con código UN/LOCODE",
+    "nextHint": "Sigue: S19 · Barcos reales en vivo con Marine AIS"
+  },
+  {
+    "shortId": "s19",
+    "number": 19,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Barcos reales en vivo con Marine AIS",
+    "hookBadge": "SHORT 19/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.31,
+    "visualKind": "maritime-drop",
+    "keyNodes": [
+      "TELEMETRÍA AIS",
+      "RUMBO Y VELOCIDAD",
+      "ENTROPÍA NAVAL"
+    ],
+    "metricLabel": "TRÁFICO MARÍTIMO",
+    "metricValue": "Flujos Digitraffic AIS en tiempo real",
+    "nextHint": "Sigue: S20 · Aduanas sin PII: qué es MARITIME_DROP"
+  },
+  {
+    "shortId": "s20",
+    "number": 20,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Aduanas sin PII: qué es MARITIME_DROP",
+    "hookBadge": "SHORT 20/85 · HISTORIA",
+    "accent": "#FFB800",
+    "depth": 0.32,
+    "visualKind": "maritime-drop",
+    "keyNodes": [
+      "PEDIMENTO ADUANAL",
+      "SHA3 + MARITIME_DROP",
+      "GOTA DE 2 CHARS"
+    ],
+    "metricLabel": "DESTILADO MARÍTIMO",
+    "metricValue": "Entropía pura sin datos de carga",
+    "nextHint": "Sigue: S21 · Onda geodésica Haversine a 1,500 km/s"
+  },
+  {
+    "shortId": "s21",
+    "number": 21,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Onda geodésica Haversine a 1,500 km/s",
+    "hookBadge": "SHORT 21/85 · HISTORIA",
+    "accent": "#00E5FF",
+    "depth": 0.33,
+    "visualKind": "maritime-drop",
+    "keyNodes": [
+      "DISTANCIA ESFÉRICA",
+      "1,500 km/s",
+      "FASE POR LUGAR"
+    ],
+    "metricLabel": "PROPAGACIÓN",
+    "metricValue": "Física esférica en digitalterrakey-wave",
+    "nextHint": "Sigue: S22 · Por qué una boya caída no frena al mundo"
+  },
+  {
+    "shortId": "s22",
+    "number": 22,
+    "totalShorts": 85,
+    "actLabel": "ACTO II · HISTORIA FÍSICA",
+    "title": "Por qué una boya caída no frena al mundo",
+    "hookBadge": "SHORT 22/85 · HISTORIA",
+    "accent": "#FF3B5C",
+    "depth": 0.34,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "CIRCUIT BREAKER",
+      "FALLO AISLADO",
+      "RELOJ CONTINUO"
+    ],
+    "metricLabel": "TOLERANCIA",
+    "metricValue": "Fallo aislado sin bloquear 1 Hz",
+    "nextHint": "Sigue: S23 · La Marea Digital: GDELT, Wikipedia y RSS"
+  },
+  {
+    "shortId": "s23",
+    "number": 23,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "La Marea Digital: GDELT, Wikipedia y RSS",
+    "hookBadge": "SHORT 23/85 · DESARROLLO",
+    "accent": "#2DD4BF",
+    "depth": 0.38,
+    "visualKind": "tide-twochar",
+    "keyNodes": [
+      "WIKIMEDIA SSE",
+      "GDELT EVENTOS",
+      "FEEDS RSS"
+    ],
+    "metricLabel": "CAPA 2",
+    "metricValue": "Flujo global de eventos humanos",
+    "nextHint": "Sigue: S24 · La regla de 2 caracteres: tirar el 96.875%"
+  },
+  {
+    "shortId": "s24",
+    "number": 24,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "La regla de 2 caracteres: tirar el 96.875%",
+    "hookBadge": "SHORT 24/85 · DESARROLLO",
+    "accent": "#00FF9D",
+    "depth": 0.4,
+    "visualKind": "tide-twochar",
+    "keyNodes": [
+      "64 CARACTERES HEX",
+      "SOLO 2 QUEDAN",
+      "96.875% BASURA ÚTIL"
+    ],
+    "metricLabel": "TWOCHARFRAGMENT",
+    "metricValue": "Destrucción matemática irreversible",
+    "nextHint": "Sigue: S25 · Caso extremo: hash sin alfanuméricos"
+  },
+  {
+    "shortId": "s25",
+    "number": 25,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Caso extremo: hash sin alfanuméricos",
+    "hookBadge": "SHORT 25/85 · DESARROLLO",
+    "accent": "#2DD4BF",
+    "depth": 0.41,
+    "visualKind": "tide-twochar",
+    "keyNodes": [
+      "EXTRACTOR ASCII",
+      "ALFABETO BASE36",
+      "0 PANICS EN RUST"
+    ],
+    "metricLabel": "ROBUSTEZ RUST",
+    "metricValue": "TwoCharFragment nunca falla",
+    "nextHint": "Sigue: S26 · Sondas HTTP Ping: la latencia crea marea"
+  },
+  {
+    "shortId": "s26",
+    "number": 26,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Sondas HTTP Ping: la latencia crea marea",
+    "hookBadge": "SHORT 26/85 · DESARROLLO",
+    "accent": "#2DD4BF",
+    "depth": 0.42,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "SONDA LIGERA",
+      "RTT MILISEGUNDOS",
+      "LATENCIA = MAREA"
+    ],
+    "metricLabel": "TELEMETRÍA WEB",
+    "metricValue": "rtt_ms convierte congestión en señal",
+    "nextHint": "Sigue: S27 · Los 3 Arrecifes: Salada, Dulce y Estuario"
+  },
+  {
+    "shortId": "s27",
+    "number": 27,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Los 3 Arrecifes: Salada, Dulce y Estuario",
+    "hookBadge": "SHORT 27/85 · DESARROLLO",
+    "accent": "#00E5FF",
+    "depth": 0.44,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "AGUA SALADA (WEB)",
+      "AGUA DULCE (PRIVADA)",
+      "ESTUARIOS (APIS)"
+    ],
+    "metricLabel": "TAXONOMÍA DIGITAL",
+    "metricValue": "3 ecosistemas dentro del mapa",
+    "nextHint": "Sigue: S28 · Webhooks que auto-generan enlaces vivos"
+  },
+  {
+    "shortId": "s28",
+    "number": 28,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Webhooks que auto-generan enlaces vivos",
+    "hookBadge": "SHORT 28/85 · DESARROLLO",
+    "accent": "#FFB800",
+    "depth": 0.45,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "MARCA VERIFICADA",
+      "GET / POST FIRMA",
+      "ENLACE AUTOGENERADO"
+    ],
+    "metricLabel": "INTERCONEXIÓN",
+    "metricValue": "Puentes entre aplicaciones reales",
+    "nextHint": "Sigue: S29 · Especies y Simbiontes en el océano web"
+  },
+  {
+    "shortId": "s29",
+    "number": 29,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Especies y Simbiontes en el océano web",
+    "hookBadge": "SHORT 29/85 · DESARROLLO",
+    "accent": "#A855F7",
+    "depth": 0.46,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "UBER · DIDI",
+      "COCA-COLA · BANCA",
+      "MISMA ESPECIE"
+    ],
+    "metricLabel": "MODELO ECOLÓGICO",
+    "metricValue": "Una marca habita varios arrecifes",
+    "nextHint": "Sigue: S30 · Honeypots defensivos dentro del mapa"
+  },
+  {
+    "shortId": "s30",
+    "number": 30,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Honeypots defensivos dentro del mapa",
+    "hookBadge": "SHORT 30/85 · DESARROLLO",
+    "accent": "#FF3B5C",
+    "depth": 0.47,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "TRAMPA PASIVA",
+      "BOTNET DETECTADA",
+      "ENTROPÍA DEFENSIVA"
+    ],
+    "metricLabel": "CIBERSEGURIDAD",
+    "metricValue": "Ataques convertidos en alerta",
+    "nextHint": "Sigue: S31 · Qué es un Kraken: caídas masivas en vivo"
+  },
+  {
+    "shortId": "s31",
+    "number": 31,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Qué es un Kraken: caídas masivas en vivo",
+    "hookBadge": "SHORT 31/85 · DESARROLLO",
+    "accent": "#FF3B5C",
+    "depth": 0.48,
+    "visualKind": "reef-symbiont",
+    "keyNodes": [
+      "CORTE DE CABLE",
+      "NUBE CAÍDA",
+      "ALERTA KRAKEN"
+    ],
+    "metricLabel": "RESILIENCIA",
+    "metricValue": "Correlación de apagones simultáneos",
+    "nextHint": "Sigue: S32 · Ética estricta: is_simulation: true"
+  },
+  {
+    "shortId": "s32",
+    "number": 32,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Ética estricta: is_simulation: true",
+    "hookBadge": "SHORT 32/85 · DESARROLLO",
+    "accent": "#FF3B5C",
+    "depth": 0.49,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "SIMULACRO EXPLÍCITO",
+      "CERO PÁNICO FALSO",
+      "VALIDACIÓN RUST"
+    ],
+    "metricLabel": "REGLA TRANSVERSAL",
+    "metricValue": "Todo ensayo exige is_simulation: true",
+    "nextHint": "Sigue: S33 · Radar physical_only: negocios sin web"
+  },
+  {
+    "shortId": "s33",
+    "number": 33,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Radar physical_only: negocios sin web",
+    "hookBadge": "SHORT 33/85 · DESARROLLO",
+    "accent": "#FFB800",
+    "depth": 0.5,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "SIN DOMINIO WEB",
+      "SIN APP PROPIA",
+      "BRECHA DIGITAL"
+    ],
+    "metricLabel": "OPORTUNIDAD B2B",
+    "metricValue": "Detección de negocios physical_only",
+    "nextHint": "Sigue: S34 · Jugadores Sondeadores firmando con Ed25519"
+  },
+  {
+    "shortId": "s34",
+    "number": 34,
+    "totalShorts": 85,
+    "actLabel": "ACTO III · MAREA DIGITAL",
+    "title": "Jugadores Sondeadores firmando con Ed25519",
+    "hookBadge": "SHORT 34/85 · DESARROLLO",
+    "accent": "#00FF9D",
+    "depth": 0.52,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "SONDEO LOCAL",
+      "FIRMA ED25519",
+      "SIN GPS PRIVADO"
+    ],
+    "metricLabel": "MODO EXPLORADOR",
+    "metricValue": "Atestación de lugares + recompensas",
+    "nextHint": "Sigue: S35 · Demostrar que vives sin entregar tu cara"
+  },
+  {
+    "shortId": "s35",
+    "number": 35,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Demostrar que vives sin entregar tu cara",
+    "hookBadge": "SHORT 35/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.54,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "ANTI-BOTS",
+      "CERO ROSTROS EN NUBE",
+      "PUENTE FACECHECK"
+    ],
+    "metricLabel": "DILEMA DEL SIGLO XXI",
+    "metricValue": "Prueba de humanidad sin vigilancia",
+    "nextHint": "Sigue: S36 · Qué hace FaceCheck vs. qué cruza a DTK"
+  },
+  {
+    "shortId": "s36",
+    "number": 36,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Qué hace FaceCheck vs. qué cruza a DTK",
+    "hookBadge": "SHORT 36/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.56,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "ENCLAVE FACECHECK",
+      "PUENTE HMAC",
+      "OCÉANO DTK"
+    ],
+    "metricLabel": "ARQUITECTURA DIVIDIDA",
+    "metricValue": "Biometría local · Solo hash en DTK",
+    "nextHint": "Sigue: S37 · Barrera HMAC-SHA256 en tiempo constante"
+  },
+  {
+    "shortId": "s37",
+    "number": 37,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Barrera HMAC-SHA256 en tiempo constante",
+    "hookBadge": "SHORT 37/85 · FACECHECK",
+    "accent": "#00FF9D",
+    "depth": 0.57,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "HMAC-SHA256",
+      "CONSTANT TIME EQ",
+      "0 FOTOS · 0 INE"
+    ],
+    "metricLabel": "VERIFICADOR RUST",
+    "metricValue": "subtle::ConstantTimeEq sin atajos",
+    "nextHint": "Sigue: S38 · Por qué rechaza cualquier campo biométrico"
+  },
+  {
+    "shortId": "s38",
+    "number": 38,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Por qué rechaza cualquier campo biométrico",
+    "hookBadge": "SHORT 38/85 · FACECHECK",
+    "accent": "#FF3B5C",
+    "depth": 0.58,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "DENY_UNKNOWN_FIELDS",
+      "HEX 64 ESTRICTO",
+      "PRIVACY VIOLATION"
+    ],
+    "metricLabel": "DEFENSA EN SERDE",
+    "metricValue": "Contrato cerrado a nivel compilador",
+    "nextHint": "Sigue: S39 · 1 Pez = 1 cuenta y el caso de dos rostros"
+  },
+  {
+    "shortId": "s39",
+    "number": 39,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "1 Pez = 1 cuenta y el caso de dos rostros",
+    "hookBadge": "SHORT 39/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.6,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "1 PEZ = 1 CUENTA",
+      "AISLAMIENTO LOCAL",
+      "ZERO MEZCLAS"
+    ],
+    "metricLabel": "CASO COMPLEJO",
+    "metricValue": "Dos personas en escena nunca se fusionan",
+    "nextHint": "Sigue: S40 · Nacimiento (birth): existir sin nombre"
+  },
+  {
+    "shortId": "s40",
+    "number": 40,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Nacimiento (birth): existir sin nombre",
+    "hookBadge": "SHORT 40/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.61,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "EVENTO BIRTH",
+      "SPECIES Y CARDUMEN",
+      "REGIÓN GRUESA"
+    ],
+    "metricLabel": "PRIMER LATIDO",
+    "metricValue": "Identidad viva sin GPS privado",
+    "nextHint": "Sigue: S41 · Cada verificación alimenta y late en el mar"
+  },
+  {
+    "shortId": "s41",
+    "number": 41,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Cada verificación alimenta y late en el mar",
+    "hookBadge": "SHORT 41/85 · FACECHECK",
+    "accent": "#00FF9D",
+    "depth": 0.62,
+    "visualKind": "pulse-ecg",
+    "keyNodes": [
+      "HEARTBEAT LIVE",
+      "HUELLA DE 2 CHARS",
+      "COMIDA DEL PEZ"
+    ],
+    "metricLabel": "SIMBIOSIS TOTAL",
+    "metricValue": "Humano vivo fortalece llaves globales",
+    "nextHint": "Sigue: S42 · La dieta del pez: hora, día, semana y mes"
+  },
+  {
+    "shortId": "s42",
+    "number": 42,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "La dieta del pez: hora, día, semana y mes",
+    "hookBadge": "SHORT 42/85 · FACECHECK",
+    "accent": "#2DD4BF",
+    "depth": 0.63,
+    "visualKind": "fish-consume",
+    "keyNodes": [
+      "HORA · DÍA",
+      "SEMANA · MES",
+      "RECIBO ED25519"
+    ],
+    "metricLabel": "FISH DIET SUMMARY",
+    "metricValue": "Métricas auditables sin datos personales",
+    "nextHint": "Sigue: S43 · Nivel kyc_id_verified sin guardar jamás tu INE"
+  },
+  {
+    "shortId": "s43",
+    "number": 43,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Nivel kyc_id_verified sin guardar jamás tu INE",
+    "hookBadge": "SHORT 43/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.64,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "UNVERIFIED",
+      "BIOMETRIC ONLY",
+      "KYC_ID_VERIFIED"
+    ],
+    "metricLabel": "ESCALERA DE CONFIANZA",
+    "metricValue": "Prueba de documento cero-retención",
+    "nextHint": "Sigue: S44 · Escenario: ¿qué pasa si duplicas tu cuenta?"
+  },
+  {
+    "shortId": "s44",
+    "number": 44,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Escenario: ¿qué pasa si duplicas tu cuenta?",
+    "hookBadge": "SHORT 44/85 · FACECHECK",
+    "accent": "#FFB800",
+    "depth": 0.65,
+    "visualKind": "fish-consume",
+    "keyNodes": [
+      "TELÉFONO NUEVO",
+      "CUENTA PARALELA",
+      "EVENTO CONSUME"
+    ],
+    "metricLabel": "CASO LÍMITE REAL",
+    "metricValue": "Un pez absorbe a otro pez",
+    "nextHint": "Sigue: S45 · Regla consume: Master siempre gana"
+  },
+  {
+    "shortId": "s45",
+    "number": 45,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Regla consume: Master siempre gana",
+    "hookBadge": "SHORT 45/85 · FACECHECK",
+    "accent": "#00FF9D",
+    "depth": 0.66,
+    "visualKind": "fish-consume",
+    "keyNodes": [
+      "IS_MASTER = TRUE",
+      "MASTER PRECEDENCE",
+      "EVEN IF YOUNGER"
+    ],
+    "metricLabel": "FUNCIÓN RUST REAL",
+    "metricValue": "resolve_fish_winner → MasterPrecedence",
+    "nextHint": "Sigue: S46 · Empate en consume: prevalece el más antiguo"
+  },
+  {
+    "shortId": "s46",
+    "number": 46,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Empate en consume: prevalece el más antiguo",
+    "hookBadge": "SHORT 46/85 · FACECHECK",
+    "accent": "#2DD4BF",
+    "depth": 0.67,
+    "visualKind": "fish-consume",
+    "keyNodes": [
+      "BORN_AT_MS MENOR",
+      "AGE PRECEDENCE",
+      "DESEMPATE HEX"
+    ],
+    "metricLabel": "ANTI-SYBIL POR EDAD",
+    "metricValue": "El pez más antiguo absorbe al joven",
+    "nextHint": "Sigue: S47 · Transparencia de linaje: consumed_fish"
+  },
+  {
+    "shortId": "s47",
+    "number": 47,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Transparencia de linaje: consumed_fish",
+    "hookBadge": "SHORT 47/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.68,
+    "visualKind": "fish-consume",
+    "keyNodes": [
+      "MERGED_INTO_FISH",
+      "LISTA CONSUMED_FISH",
+      "AUDITORÍA ANTI-SYBIL"
+    ],
+    "metricLabel": "MEMORIA DEL LINAJE",
+    "metricValue": "Historia completa sin filtrar identidad",
+    "nextHint": "Sigue: S48 · DigitalPulseStream: el ECG vivo de un humano"
+  },
+  {
+    "shortId": "s48",
+    "number": 48,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "DigitalPulseStream: el ECG vivo de un humano",
+    "hookBadge": "SHORT 48/85 · FACECHECK",
+    "accent": "#00FF9D",
+    "depth": 0.69,
+    "visualKind": "pulse-ecg",
+    "keyNodes": [
+      "PULSO DE VIDA",
+      "AMPLITUD ECG",
+      "HERCIO TERRESTRE"
+    ],
+    "metricLabel": "SEÑAL VIVA",
+    "metricValue": "DigitalPulseStream en tiempo real",
+    "nextHint": "Sigue: S49 · Los 3 estados: ACTIVE → FADING → FLATLINE"
+  },
+  {
+    "shortId": "s49",
+    "number": 49,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Los 3 estados: ACTIVE → FADING → FLATLINE",
+    "hookBadge": "SHORT 49/85 · FACECHECK",
+    "accent": "#FFB800",
+    "depth": 0.7,
+    "visualKind": "pulse-ecg",
+    "keyNodes": [
+      "ACTIVE (1.0)",
+      "FADING (0.95→0.05)",
+      "FLATLINE (0.0)"
+    ],
+    "metricLabel": "RING_STREAM.RS",
+    "metricValue": "Atenuación progresiva por inactividad",
+    "nextHint": "Sigue: S50 · El último latido: pulse_end y fallecimiento"
+  },
+  {
+    "shortId": "s50",
+    "number": 50,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "El último latido: pulse_end y fallecimiento",
+    "hookBadge": "SHORT 50/85 · FACECHECK",
+    "accent": "#FF3B5C",
+    "depth": 0.71,
+    "visualKind": "pulse-ecg",
+    "keyNodes": [
+      "EVENTO PULSE_END",
+      "FLATLINE INMEDIATO",
+      "AMPLITUD 0.0"
+    ],
+    "metricLabel": "CIERRE DE CICLO",
+    "metricValue": "Transición explícita ACTIVE → FLATLINE",
+    "nextHint": "Sigue: S51 · Herencia digital sobre DigitalPulseStream"
+  },
+  {
+    "shortId": "s51",
+    "number": 51,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Herencia digital sobre DigitalPulseStream",
+    "hookBadge": "SHORT 51/85 · FACECHECK",
+    "accent": "#FFB800",
+    "depth": 0.72,
+    "visualKind": "pulse-ecg",
+    "keyNodes": [
+      "PRUEBA FLATLINE",
+      "BLOQUEOS DE TIEMPO",
+      "CERO EXPOSICIÓN"
+    ],
+    "metricLabel": "CONTINUIDAD $DTK",
+    "metricValue": "Sucesión respaldada por atestación viva",
+    "nextHint": "Sigue: S52 · Cómo FaceCheck blinda encuestas y Honeypots"
+  },
+  {
+    "shortId": "s52",
+    "number": 52,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Cómo FaceCheck blinda encuestas y Honeypots",
+    "hookBadge": "SHORT 52/85 · FACECHECK",
+    "accent": "#A855F7",
+    "depth": 0.73,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "1 HUMANO = 1 VOTO",
+      "ANTI-SYBIL KYC",
+      "DEFENSA ACTIVA"
+    ],
+    "metricLabel": "CONFIANZA COMERCIAL",
+    "metricValue": "Granjas de bots neutralizadas de raíz",
+    "nextHint": "Sigue: S53 · Cómo FaceCheck une y da sentido a todo"
+  },
+  {
+    "shortId": "s53",
+    "number": 53,
+    "totalShorts": 85,
+    "actLabel": "ACTO IV · FACECHECK",
+    "title": "Cómo FaceCheck une y da sentido a todo",
+    "hookBadge": "SHORT 53/85 · FACECHECK",
+    "accent": "#00FF9D",
+    "depth": 0.74,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "OCÉANO FÍSICO",
+      "MAREA DIGITAL",
+      "PULSO HUMANO"
+    ],
+    "metricLabel": "TRÍADA CIBERFÍSICA",
+    "metricValue": "Tierra + Red + Humano vivo sin PII",
+    "nextHint": "Sigue: S54 · Escenario: ¿qué pasa si caen las boyas?"
+  },
+  {
+    "shortId": "s54",
+    "number": 54,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · CASOS EXTREMOS",
+    "title": "Escenario: ¿qué pasa si caen las boyas?",
+    "hookBadge": "SHORT 54/85 · EXTREMO",
+    "accent": "#FF3B5C",
+    "depth": 0.76,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "HEALTHY",
+      "DEGRADED",
+      "HALTED"
+    ],
+    "metricLabel": "ENTROPY HEALTH",
+    "metricValue": "Semáforo de salud física en tiempo real",
+    "nextHint": "Sigue: S55 · Fail-Closed: HTTP 503 ENTROPY_HALTED"
+  },
+  {
+    "shortId": "s55",
+    "number": 55,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · CASOS EXTREMOS",
+    "title": "Fail-Closed: HTTP 503 ENTROPY_HALTED",
+    "hookBadge": "SHORT 55/85 · EXTREMO",
+    "accent": "#FF3B5C",
+    "depth": 0.77,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "SIN FÍSICA FRESCA",
+      "HTTP 503",
+      "CERO LLAVES DÉBILES"
+    ],
+    "metricLabel": "POLÍTICA FAIL-CLOSED",
+    "metricValue": "Prefiere frenar antes que degradar llaves",
+    "nextHint": "Sigue: S56 · Telemetría atrasada sin romper el reloj"
+  },
+  {
+    "shortId": "s56",
+    "number": 56,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · CASOS EXTREMOS",
+    "title": "Telemetría atrasada sin romper el reloj",
+    "hookBadge": "SHORT 56/85 · EXTREMO",
+    "accent": "#00E5FF",
+    "depth": 0.78,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "RELOJ MONOTÓNICO",
+      "VENTANA ACTIVA",
+      "CERO REGRESIÓN"
+    ],
+    "metricLabel": "CONCURRENCIA SEGURA",
+    "metricValue": "Ticks inmutables hacia adelante",
+    "nextHint": "Sigue: S57 · Quadkey zoom 30: cara a cara cambia cada bit"
+  },
+  {
+    "shortId": "s57",
+    "number": 57,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "Quadkey zoom 30: cara a cara cambia cada bit",
+    "hookBadge": "SHORT 57/85 · INGENIERÍA",
+    "accent": "#00FF9D",
+    "depth": 0.79,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "CURVA MORTON 60b",
+      "ZOOM 0 AL 30",
+      "EFECTO CENTÍMETRO"
+    ],
+    "metricLabel": "PRECISIÓN ESPACIAL",
+    "metricValue": "Quadkey u64 cara a cara en el planeta",
+    "nextHint": "Sigue: S58 · La escalera T1, T2, T3 y T4 Master (512 bits)"
+  },
+  {
+    "shortId": "s58",
+    "number": 58,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "La escalera T1, T2, T3 y T4 Master (512 bits)",
+    "hookBadge": "SHORT 58/85 · INGENIERÍA",
+    "accent": "#00FF9D",
+    "depth": 0.8,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "T1 128b FÍSICA",
+      "T2 256b + T3 384b",
+      "T4 512b MASTER"
+    ],
+    "metricLabel": "NIVELES KDF",
+    "metricValue": "T1 (128b) → T2 (256b) → T3 (384b) → T4 (512b)",
+    "nextHint": "Sigue: S59 · Modo Sigilo WASM: forjar a 1 dígito/segundo"
+  },
+  {
+    "shortId": "s59",
+    "number": 59,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "Modo Sigilo WASM: forjar a 1 dígito/segundo",
+    "hookBadge": "SHORT 59/85 · INGENIERÍA",
+    "accent": "#00FF9D",
+    "depth": 0.81,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "WASM EN BROWSER",
+      "SAL LOCAL",
+      "0 BYTES AL SERVER"
+    ],
+    "metricLabel": "MODO SIGILO",
+    "metricValue": "Forja local en WebAssembly",
+    "nextHint": "Sigue: S60 · ZeroizeOnDrop: borrar secretos de la RAM"
+  },
+  {
+    "shortId": "s60",
+    "number": 60,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "ZeroizeOnDrop: borrar secretos de la RAM",
+    "hookBadge": "SHORT 60/85 · INGENIERÍA",
+    "accent": "#00E5FF",
+    "depth": 0.82,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "MEMORIA EFÍMERA",
+      "SOBRESCRITURA CERO",
+      "ZEROIZE ON DROP"
+    ],
+    "metricLabel": "HIGIENE EN RUST",
+    "metricValue": "Secretos sobrescritos al salir de ámbito",
+    "nextHint": "Sigue: S61 · De una ola marina a BIP-39, Ed25519 y AES-256"
+  },
+  {
+    "shortId": "s61",
+    "number": 61,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "De una ola marina a BIP-39, Ed25519 y AES-256",
+    "hookBadge": "SHORT 61/85 · INGENIERÍA",
+    "accent": "#00FF9D",
+    "depth": 0.83,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "BIP-39 / BIP-32",
+      "ED25519 · X25519",
+      "AES-256-GCM"
+    ],
+    "metricLabel": "CRATE CRYPTO",
+    "metricValue": "Cinco formatos nativos verificados",
+    "nextHint": "Sigue: S62 · La prueba de 10,000 ciclos y Cero Retención"
+  },
+  {
+    "shortId": "s62",
+    "number": 62,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "La prueba de 10,000 ciclos y Cero Retención",
+    "hookBadge": "SHORT 62/85 · INGENIERÍA",
+    "accent": "#2DD4BF",
+    "depth": 0.84,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "MONOBIT & CHI²",
+      "10,000 CICLOS",
+      "SQLITE WAL AUDIT"
+    ],
+    "metricLabel": "CI AUTOMATIZADO",
+    "metricValue": "Test centinela contra PII en SQLite",
+    "nextHint": "Sigue: S63 · Streaming 0-DB a 1 Hz: anillo en RAM de 60 s"
+  },
+  {
+    "shortId": "s63",
+    "number": 63,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "Streaming 0-DB a 1 Hz: anillo en RAM de 60 s",
+    "hookBadge": "SHORT 63/85 · INGENIERÍA",
+    "accent": "#00E5FF",
+    "depth": 0.85,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "RING BUFFER 60S",
+      "0 DISCO EN STREAM",
+      "WEBSOCKET DELTA"
+    ],
+    "metricLabel": "RENDIMIENTO EXTREMO",
+    "metricValue": "Latido en RAM sin saturar I/O",
+    "nextHint": "Sigue: S64 · Separación crítica: Catálogo < 5 MB vs. río vivo"
+  },
+  {
+    "shortId": "s64",
+    "number": 64,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "Separación crítica: Catálogo < 5 MB vs. río vivo",
+    "hookBadge": "SHORT 64/85 · INGENIERÍA",
+    "accent": "#00E5FF",
+    "depth": 0.86,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "CATÁLOGO < 5 MB",
+      "FLUJO EFÍMERO",
+      "0 RASTROS PRIVADOS"
+    ],
+    "metricLabel": "DISEÑO LIGERO",
+    "metricValue": "Separación total de estado estructural",
+    "nextHint": "Sigue: S65 · Topología Relay: espejos verificando con Ed25519"
+  },
+  {
+    "shortId": "s65",
+    "number": 65,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "Topología Relay: espejos verificando con Ed25519",
+    "hookBadge": "SHORT 65/85 · INGENIERÍA",
+    "accent": "#00FF9D",
+    "depth": 0.87,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "NODO PRIMARIO",
+      "FIRMA ED25519",
+      "ESPEJO GLOBAL"
+    ],
+    "metricLabel": "RED DISTRIBUIDA",
+    "metricValue": "Relays que verifican antes de retransmitir",
+    "nextHint": "Sigue: S66 · Escenario: ataque Replay y ventana de 60 s"
+  },
+  {
+    "shortId": "s66",
+    "number": 66,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · CASOS EXTREMOS",
+    "title": "Escenario: ataque Replay y ventana de 60 s",
+    "hookBadge": "SHORT 66/85 · EXTREMO",
+    "accent": "#FF3B5C",
+    "depth": 0.88,
+    "visualKind": "facecheck-barrier",
+    "keyNodes": [
+      "VENTANA 60 S",
+      "SEEN_HASHES",
+      "REPLAY DETECTED"
+    ],
+    "metricLabel": "DEFENSA ACTIVA",
+    "metricValue": "Paquetes repetidos o vencidos bloqueados",
+    "nextHint": "Sigue: S67 · Servidor MCP /mcp: Ríos y Lagos para agentes IA"
+  },
+  {
+    "shortId": "s67",
+    "number": 67,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · MCP & IA",
+    "title": "Servidor MCP /mcp: Ríos y Lagos para agentes IA",
+    "hookBadge": "SHORT 67/85 · MCP IA",
+    "accent": "#FFB800",
+    "depth": 0.89,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "RÍOS PÚBLICOS",
+      "LAGOS PRIVADOS",
+      "PROTOCOLO MCP"
+    ],
+    "metricLabel": "ECOSISTEMA AGENTES",
+    "metricValue": "Model Context Protocol abierto en /mcp",
+    "nextHint": "Sigue: S68 · Geografía sin guardar IPs: MMDB en RAM"
+  },
+  {
+    "shortId": "s68",
+    "number": 68,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · MCP & IA",
+    "title": "Geografía sin guardar IPs: MMDB en RAM",
+    "hookBadge": "SHORT 68/85 · MCP IA",
+    "accent": "#2DD4BF",
+    "depth": 0.9,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "SIN IP EN DISCO",
+      "MMDB EN MEMORIA",
+      "REGIÓN GRUESA"
+    ],
+    "metricLabel": "PRIVACIDAD DE RED",
+    "metricValue": "Resolución efímera y descarte inmediato",
+    "nextHint": "Sigue: S69 · Regla anti-sesgo: 1 hoja por cuenca y tick"
+  },
+  {
+    "shortId": "s69",
+    "number": 69,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · MCP & IA",
+    "title": "Regla anti-sesgo: 1 hoja por cuenca y tick",
+    "hookBadge": "SHORT 69/85 · MCP IA",
+    "accent": "#FF3B5C",
+    "depth": 0.91,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "TASA CONTROLADA",
+      "1 HOJA POR CUENCA",
+      "SIN ACAPARAMIENTO"
+    ],
+    "metricLabel": "JUSTICIA CRIPTOGRÁFICA",
+    "metricValue": "Ningún agente domina el BuoyRoot",
+    "nextHint": "Sigue: S70 · Tokens Stateless vs. llaves por scopes"
+  },
+  {
+    "shortId": "s70",
+    "number": 70,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · MCP & IA",
+    "title": "Tokens Stateless vs. llaves por scopes",
+    "hookBadge": "SHORT 70/85 · MCP IA",
+    "accent": "#FFB800",
+    "depth": 0.92,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "DTK_STREAM_*",
+      "DTK_LIVE_* SCOPES",
+      "VERIFICACIÓN RAM"
+    ],
+    "metricLabel": "CONTROL DE ACCESO",
+    "metricValue": "Tokens públicos ligeros y llaves DaaS",
+    "nextHint": "Sigue: S71 · 3 colas aisladas: la IA jamás ahoga una boya"
+  },
+  {
+    "shortId": "s71",
+    "number": 71,
+    "totalShorts": 85,
+    "actLabel": "ACTO V · INGENIERÍA",
+    "title": "3 colas aisladas: la IA jamás ahoga una boya",
+    "hookBadge": "SHORT 71/85 · INGENIERÍA",
+    "accent": "#00E5FF",
+    "depth": 0.93,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "CARRIL FÍSICO",
+      "CARRIL FACECHECK",
+      "CARRIL MCP PÚBLICO"
+    ],
+    "metricLabel": "AISLAMIENTO DE TRÁFICO",
+    "metricValue": "Prioridad estricta en tokio runtime",
+    "nextHint": "Sigue: S72 · Subproyecto 2: La Superficie viva del planeta"
+  },
+  {
+    "shortId": "s72",
+    "number": 72,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Subproyecto 2: La Superficie viva del planeta",
+    "hookBadge": "SHORT 72/85 · MUNDOS",
+    "accent": "#00E5FF",
+    "depth": 0.94,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "MAPA 2D EN VIVO",
+      "ONDAS Y FAROS",
+      "ARRECIFES REALES"
+    ],
+    "metricLabel": "VISUALIZACIÓN PLANETA",
+    "metricValue": "El pulso físico y humano en 2D",
+    "nextHint": "Sigue: S73 · Subproyecto 3: Las Profundidades 3D"
+  },
+  {
+    "shortId": "s73",
+    "number": 73,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Subproyecto 3: Las Profundidades 3D",
+    "hookBadge": "SHORT 73/85 · MUNDOS",
+    "accent": "#00FF9D",
+    "depth": 0.95,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "CABLES SUBMARINOS",
+      "GALAXIAS WEB",
+      "3D TIEMPO REAL"
+    ],
+    "metricLabel": "ARQUITECTURA 3D",
+    "metricValue": "Infraestructura abisal e internet vivos",
+    "nextHint": "Sigue: S74 · Tres roles vivos: Pez, Humano o Ave"
+  },
+  {
+    "shortId": "s74",
+    "number": 74,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Tres roles vivos: Pez, Humano o Ave",
+    "hookBadge": "SHORT 74/85 · MUNDOS",
+    "accent": "#2DD4BF",
+    "depth": 0.96,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "MODO PEZ",
+      "MODO HUMANO",
+      "MODO AVE"
+    ],
+    "metricLabel": "PRIMERA PERSONA",
+    "metricValue": "Tres escalas del mismo ecosistema",
+    "nextHint": "Sigue: S75 · Modo Pez vivo: nadar en cardumen real"
+  },
+  {
+    "shortId": "s75",
+    "number": 75,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Modo Pez vivo: nadar en cardumen real",
+    "hookBadge": "SHORT 75/85 · MUNDOS",
+    "accent": "#A855F7",
+    "depth": 0.97,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "ACTIVE_SCHOOL_DELTA",
+      "CARDUMEN VERIFICADO",
+      "DESCUBRIMIENTO VIVO"
+    ],
+    "metricLabel": "PRESENCIA ORGÁNICA",
+    "metricValue": "Humanos reales sin feeds manipulados",
+    "nextHint": "Sigue: S76 · Ubicación virtual: pasar el celular sin darlo"
+  },
+  {
+    "shortId": "s76",
+    "number": 76,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Ubicación virtual: pasar el celular sin darlo",
+    "hookBadge": "SHORT 76/85 · MUNDOS",
+    "accent": "#00E5FF",
+    "depth": 0.97,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "(LAT, LON) COMPARTIBLE",
+      "CAMBIO DE ARRECIFE",
+      "CERO GPS PRIVADO"
+    ],
+    "metricLabel": "TELEPRESENCIA SEGURA",
+    "metricValue": "Compartir zona sin entregar equipo ni IP",
+    "nextHint": "Sigue: S77 · Mercaditos Digitales: salir de WhatsApp al mapa"
+  },
+  {
+    "shortId": "s77",
+    "number": 77,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Mercaditos Digitales: salir de WhatsApp al mapa",
+    "hookBadge": "SHORT 77/85 · MUNDOS",
+    "accent": "#FFB800",
+    "depth": 0.98,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "COMERCIO LOCAL",
+      "MAPA EN VIVO",
+      "LIQUIDACIÓN $DTK"
+    ],
+    "metricLabel": "COMERCIO REAL",
+    "metricValue": "De estados efímeros a escaparate vivo",
+    "nextHint": "Sigue: S78 · Encuestas vivas: 6 distribuciones sin PII"
+  },
+  {
+    "shortId": "s78",
+    "number": 78,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Encuestas vivas: 6 distribuciones sin PII",
+    "hookBadge": "SHORT 78/85 · MUNDOS",
+    "accent": "#A855F7",
+    "depth": 0.98,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "BERNOULLI · BINOMIAL",
+      "POISSON · NORMAL",
+      "EXPONENCIAL · UNIFORME"
+    ],
+    "metricLabel": "ESTADÍSTICA REAL",
+    "metricValue": "6 modelos probabilísticos verificables",
+    "nextHint": "Sigue: S79 · Inteligencia DaaS: mapas de calor y Top 5 plazas"
+  },
+  {
+    "shortId": "s79",
+    "number": 79,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · MUNDOS VIVOS",
+    "title": "Inteligencia DaaS: mapas de calor y Top 5 plazas",
+    "hookBadge": "SHORT 79/85 · MUNDOS",
+    "accent": "#FFB800",
+    "depth": 0.99,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "HEATMAP QUADKEY",
+      "TOP 5 PLAZAS",
+      "LLAVES POR SCOPES"
+    ],
+    "metricLabel": "ANALÍTICA ABIERTA",
+    "metricValue": "Demanda viva por región sin espiar",
+    "nextHint": "Sigue: S80 · $DTK: la moneda nativa que liquida el mapa"
+  },
+  {
+    "shortId": "s80",
+    "number": 80,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · ECONOMÍA $DTK",
+    "title": "$DTK: la moneda nativa que liquida el mapa",
+    "hookBadge": "SHORT 80/85 · MONEDA $DTK",
+    "accent": "#FFB800",
+    "depth": 0.99,
+    "visualKind": "worlds-dtk",
+    "keyNodes": [
+      "MERCADITOS & ADS",
+      "SONDEADORES & DAAS",
+      "HERENCIA PULSESTREAM"
+    ],
+    "metricLabel": "ARCHITECT:v4.0.0",
+    "metricValue": "Moneda nativa respaldada por flujo real",
+    "nextHint": "Sigue: S81 · El círculo completo: FaceCheck, comercios y $DTK"
+  },
+  {
+    "shortId": "s81",
+    "number": 81,
+    "totalShorts": 85,
+    "actLabel": "ACTO VI · ECONOMÍA $DTK",
+    "title": "El círculo completo: FaceCheck, comercios y $DTK",
+    "hookBadge": "SHORT 81/85 · ECONOMÍA",
+    "accent": "#00FF9D",
+    "depth": 0.99,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "USO COMERCIAL",
+      "ANTI-SYBIL HUMANO",
+      "VALOR CIRCULAR"
+    ],
+    "metricLabel": "SINERGIA REAL",
+    "metricValue": "Cada parte fortalece a las demás",
+    "nextHint": "Sigue: S82 · Por qué es 100% Apache-2.0 Open Source"
+  },
+  {
+    "shortId": "s82",
+    "number": 82,
+    "totalShorts": 85,
+    "actLabel": "ACTO VII · CIERRE",
+    "title": "Por qué es 100% Apache-2.0 Open Source",
+    "hookBadge": "SHORT 82/85 · CIERRE",
+    "accent": "#00FF9D",
+    "depth": 1.0,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "APACHE-2.0",
+      "5 CRATES RUST",
+      "AUDITORÍA LIBRE"
+    ],
+    "metricLabel": "TRANSPARENCIA TOTAL",
+    "metricValue": "Cualquiera puede auditar cada línea",
+    "nextHint": "Sigue: S83 · Rama protegida y rumbo de v1.0.0 a v4.0.0"
+  },
+  {
+    "shortId": "s83",
+    "number": 83,
+    "totalShorts": 85,
+    "actLabel": "ACTO VII · CIERRE",
+    "title": "Rama protegida y rumbo de v1.0.0 a v4.0.0",
+    "hookBadge": "SHORT 83/85 · CIERRE",
+    "accent": "#00E5FF",
+    "depth": 1.0,
+    "visualKind": "quadkey-ladder",
+    "keyNodes": [
+      "CODEOWNERS",
+      "CI VERDE ESTRICTO",
+      "FASES 1 A 4"
+    ],
+    "metricLabel": "INGENIERÍA SOSTENIBLE",
+    "metricValue": "Cero secretos y CI verde obligatorio",
+    "nextHint": "Sigue: S84 · Cómo conectar tu nodo, marca o agente hoy"
+  },
+  {
+    "shortId": "s84",
+    "number": 84,
+    "totalShorts": 85,
+    "actLabel": "ACTO VII · CIERRE",
+    "title": "Cómo conectar tu nodo, marca o agente hoy",
+    "hookBadge": "SHORT 84/85 · CIERRE",
+    "accent": "#FFB800",
+    "depth": 1.0,
+    "visualKind": "mcp-relay",
+    "keyNodes": [
+      "NODO RELAY",
+      "WEBHOOK MARCA",
+      "SERVIDOR /MCP"
+    ],
+    "metricLabel": "DIGITALTERRAKEY.COM",
+    "metricValue": "OpenAPI 3.1 + WASM + MCP listos",
+    "nextHint": "Sigue: S85 · El corazón de la Tierra late contigo"
+  },
+  {
+    "shortId": "s85",
+    "number": 85,
+    "totalShorts": 85,
+    "actLabel": "ACTO VII · FIN",
+    "title": "El corazón de la Tierra late contigo",
+    "hookBadge": "SHORT 85/85 · FINAL",
+    "accent": "#00FF9D",
+    "depth": 1.0,
+    "visualKind": "earth-heart",
+    "keyNodes": [
+      "EARTH ↔ HEART",
+      "FACECHECK + $DTK",
+      "DIGITALTERRAKEY.COM"
+    ],
+    "metricLabel": "TEMPORADA COMPLETA",
+    "metricValue": "85 capítulos · 1.0 Hz vivo",
+    "nextHint": "Fin de temporada · digitalterrakey.com"
+  }
+]

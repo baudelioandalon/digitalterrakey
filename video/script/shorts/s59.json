@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s59",
+  "episode": "SHORT 59/85 · Modo Sigilo WASM: forjar a 1 dígito/segundo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s59_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "Modo Sigilo WASM: forjar a 1 dígito/segundo",
+      "accent": "#00FF9D",
+      "depth": 0.81,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s59_b1",
+          "text": "¿Por qué pedirle a un servidor remoto que arme tu llave privada si tu navegador puede compilar la misma matemática exactamente dentro de tu pestaña?",
+          "footerLabel": "DESCONFIANZA SALUDABLE",
+          "footerValue": "El servidor solo da faro público, nunca llaves",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s59_b2",
+          "text": "Con digitalterrakey-crypto compilado a WebAssembly, tu dispositivo absorbe el faro de un hercio, añade tu entropía local y forja la llave en modo sigilo sin subir un solo byte.",
+          "footerLabel": "A UN DÍGITO POR SEGUNDO",
+          "footerValue": "Cada segundo aporta imprevisibilidad física fresca",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s59_b3",
+          "text": "Y apenas esa llave termina de entregarse o usarse en memoria, Rust ejecuta una limpieza drástica para que nadie la lea de la RAM.",
+          "footerLabel": "LIMPIEZA DE MEMORIA",
+          "footerValue": "Sigue: S60 · ZeroizeOnDrop en Rust",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

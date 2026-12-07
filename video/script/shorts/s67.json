@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s67",
+  "episode": "SHORT 67/85 · Servidor MCP /mcp: Ríos y Lagos para agentes IA",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s67_scene",
+      "layerTag": "ACTO V · MCP & IA",
+      "title": "Servidor MCP /mcp: Ríos y Lagos para agentes IA",
+      "accent": "#FFB800",
+      "depth": 0.89,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s67_b1",
+          "text": "Hoy millones de agentes autónomos de inteligencia artificial ejecutan tareas, sorteos y flujos sin una buena fuente abierta de entropía verificable.",
+          "footerLabel": "AGENTES IA NECESITAN AZAR REAL",
+          "footerValue": "Infraestructura lista para herramientas autónomas",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s67_b2",
+          "text": "DigitalTerraKey expone un servidor Model Context Protocol en diagonal mcp con una metáfora clara: Cuencas, Ríos abiertos y Lagos privados por aplicación.",
+          "footerLabel": "CUENCAS HYDRO-DIGITALES",
+          "footerValue": "Cada aplicación o agente aporta y consulta",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s67_b3",
+          "text": "Pero si un agente público manda peticiones desde internet, su dirección IP toca el servidor. ¿Cómo protegemos su privacidad geográfica sin guardarla?",
+          "footerLabel": "GEOGRAFÍA SIN RASTREO",
+          "footerValue": "Sigue: S68 · Lectura MMDB en RAM sin IP",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

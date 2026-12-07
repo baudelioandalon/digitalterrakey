@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s83",
+  "episode": "SHORT 83/85 · Rama protegida y rumbo de v1.0.0 a v4.0.0",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s83_scene",
+      "layerTag": "ACTO VII · CIERRE",
+      "title": "Rama protegida y rumbo de v1.0.0 a v4.0.0",
+      "accent": "#00E5FF",
+      "depth": 1.0,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s83_b1",
+          "text": "Construir una arquitectura pensada para durar décadas exige disciplina desde el primer commit hasta cada liberación pública.",
+          "footerLabel": "GOBERNANZA EN GITHUB",
+          "footerValue": "Rama main protegida sin atajos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s83_b2",
+          "text": "Cada cambio pasa por clippy estricto, compilación a WebAssembly, pruebas de integración y revisión obligatoria mientras avanzamos desde v1.0.0 hacia v4.0.0.",
+          "footerLabel": "EVOLUCIÓN POR FASES",
+          "footerValue": "Criptografía → Superficie → Profundidades → $DTK",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s83_b3",
+          "text": "Y tú no tienes que esperar años para empezar a probarlo o integrarlo en tus proyectos hoy.",
+          "footerLabel": "MANOS A LA OBRA",
+          "footerValue": "Sigue: S84 · Conecta tu nodo o marca hoy",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

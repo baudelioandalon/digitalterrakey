@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s66",
+  "episode": "SHORT 66/85 · Escenario: ataque Replay y ventana de 60 s",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s66_scene",
+      "layerTag": "ACTO V · CASOS EXTREMOS",
+      "title": "Escenario: ataque Replay y ventana de 60 s",
+      "accent": "#FF3B5C",
+      "depth": 0.88,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s66_b1",
+          "text": "Imagina que un atacante intercepta en la red un pulso válido de FaceCheck enviado hace dos minutos e intenta reinyectarlo hoy diez veces seguidas.",
+          "footerLabel": "EL ATAQUE REPLAY CLÁSICO",
+          "footerValue": "Reusar un mensaje legítimo fuera de tiempo",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s66_b2",
+          "text": "El verificador compara la marca temporal contra una ventana máxima de sesenta segundos y registra cada event_hash en una cola en memoria para rechazar duplicados.",
+          "footerLabel": "BLOQUEO REPLAY DETECTED",
+          "footerValue": "Ni repetido al segundo ni vencido tras un minuto",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s66_b3",
+          "text": "Hasta aquí vimos cómo humanos y nodos consumen la energía del mar. Pero falta una audiencia clave del futuro: los agentes de inteligencia artificial.",
+          "footerLabel": "PUENTE PARA AGENTES IA",
+          "footerValue": "Sigue: S67 · Servidor MCP Ríos y Lagos",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

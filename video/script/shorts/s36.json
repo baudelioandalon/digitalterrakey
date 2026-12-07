@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s36",
+  "episode": "SHORT 36/85 · Qué hace FaceCheck vs. qué cruza a DTK",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s36_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Qué hace FaceCheck vs. qué cruza a DTK",
+      "accent": "#A855F7",
+      "depth": 0.56,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s36_b1",
+          "text": "Cuando usas FaceCheck Checador, todo el análisis de prueba de vida, geometría facial o documento ocurre exclusivamente del lado de FaceCheck.",
+          "footerLabel": "FRONTERA INQUEBRANTABLE",
+          "footerValue": "La biometría nunca viaja al mapa público",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s36_b2",
+          "text": "Hacia DigitalTerraKey únicamente cruza un pulso mínimo firmado que dice: esta cuenta hex de 64 caracteres nació, latió, absorbió o terminó.",
+          "footerLabel": "CUATRO EVENTOS LIMPIOS",
+          "footerValue": "birth · heartbeat · consume · pulse_end",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s36_b3",
+          "text": "Ese muro se sostiene con criptografía en tiempo constante para que ni un ataque de red ni un error humano filtre una foto.",
+          "footerLabel": "BLINDAJE MATEMÁTICO",
+          "footerValue": "Sigue: S37 · Barrera HMAC-SHA256",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s84",
+  "episode": "SHORT 84/85 · Cómo conectar tu nodo, marca o agente hoy",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s84_scene",
+      "layerTag": "ACTO VII · CIERRE",
+      "title": "Cómo conectar tu nodo, marca o agente hoy",
+      "accent": "#FFB800",
+      "depth": 1.0,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s84_b1",
+          "text": "Si eres desarrollador puedes levantar tu propio nodo Relay en Rust o conectar tus agentes al servidor MCP público.",
+          "footerLabel": "PARA BUILDERS Y CRIPTÓGRAFOS",
+          "footerValue": "Especificaciones OpenAPI y WASM abiertas",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s84_b2",
+          "text": "Si representas una marca o comercio local, puedes enlazar webhooks verificados al estuario o prepararte para los Mercaditos y FaceCheck.",
+          "footerLabel": "PARA COMERCIOS Y MARCAS",
+          "footerValue": "Contacto directo en hello@digitalterrakey.com",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s84_b3",
+          "text": "Llegamos así al último capítulo de esta serie de ochenta y cinco historias. Quédate para el cierre final.",
+          "footerLabel": "CAPÍTULO FINAL",
+          "footerValue": "Sigue: S85 · El corazón late contigo",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

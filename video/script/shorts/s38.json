@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s38",
+  "episode": "SHORT 38/85 · Por qué rechaza cualquier campo biométrico",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s38_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Por qué rechaza cualquier campo biométrico",
+      "accent": "#FF3B5C",
+      "depth": 0.58,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s38_b1",
+          "text": "En muchos servidores modernos, si mandas un campo extra como nombre o foto en un JSON, simplemente se ignora o se queda registrado en algún log.",
+          "footerLabel": "EL RIESGO DE IGNORAR CAMPOS",
+          "footerValue": "Datos personales colándose en logs de servidor",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s38_b2",
+          "text": "En DigitalTerraKey la estructura FaceCheckPulse lleva el atributo de Rust deny_unknown_fields y exige que fish_id tenga exactamente 64 dígitos hexadecimales minúsculos.",
+          "footerLabel": "RECHAZO TOTAL EN COMPILACIÓN",
+          "footerValue": "Un campo extra invalida la petición al instante",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s38_b3",
+          "text": "Ahora pasemos a los escenarios difíciles de la vida real: ¿qué pasa si dos personas aparecen juntas frente a la cámara de FaceCheck?",
+          "footerLabel": "ESCENARIO COMPLEJO",
+          "footerValue": "Sigue: S39 · Dos rostros y 1 Pez = 1 cuenta",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

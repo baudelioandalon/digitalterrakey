@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s01",
+  "episode": "SHORT 01/85 · ¿De dónde salen tus llaves privadas?",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s01_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "¿De dónde salen tus llaves privadas?",
+      "accent": "#00E5FF",
+      "depth": 0.05,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s01_b1",
+          "text": "Hoy casi toda tu vida digital, desde tu billetera hasta tus mensajes, depende de algoritmos encerrados en un chip que intentan fingir aleatoriedad.",
+          "footerLabel": "LA CAJA CERRADA DEL SILICIO",
+          "footerValue": "Fórmulas deterministas simulando el azar",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s01_b2",
+          "text": "El problema es incómodo: una fórmula matemática aislada jamás inventa imprevisibilidad real; con la misma semilla inicial, repite la misma secuencia exacta.",
+          "footerLabel": "REPETICIÓN PREDECIBLE",
+          "footerValue": "Misma semilla → idéntica secuencia matemática",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s01_b3",
+          "text": "Y si alguien logra inferir esa caja cerrada, tu seguridad tiembla. En el siguiente capítulo te muestro qué ocurre cuando esa caja vive en la nube.",
+          "footerLabel": "INICIO DE LA HISTORIA",
+          "footerValue": "Sigue: S02 · Cajas negras en la nube",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

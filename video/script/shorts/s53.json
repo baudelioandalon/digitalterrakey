@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s53",
+  "episode": "SHORT 53/85 · Cómo FaceCheck une y da sentido a todo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s53_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Cómo FaceCheck une y da sentido a todo",
+      "accent": "#00FF9D",
+      "depth": 0.74,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s53_b1",
+          "text": "Sin el océano físico, DigitalTerraKey sería solo otra web sin ancla natural. Sin la marea de internet, no veríamos la actividad de marcas ni comercios.",
+          "footerLabel": "DOS MITADES DEL MUNDO",
+          "footerValue": "Planeta real más tráfico digital vivo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s53_b2",
+          "text": "Y sin FaceCheck, la red carecería de latido humano único: habría ruido sin personas reales detrás de cada pez ni continuidad en el tiempo.",
+          "footerLabel": "EL ESLABÓN HUMANO CERO-PII",
+          "footerValue": "1 Pez = 1 humano único verificable",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s53_b3",
+          "text": "Juntos cierran el triángulo exacto: el planeta marca el pulso, internet aporta la corriente y tú eres el pez que nada en ella. Ahora vamos a los casos extremos.",
+          "footerLabel": "PRÓXIMO ACTO: EXTREMO",
+          "footerValue": "Sigue: S54 · ¿Y si caen todas las boyas?",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

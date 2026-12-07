@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s46",
+  "episode": "SHORT 46/85 · Empate en consume: prevalece el más antiguo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s46_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Empate en consume: prevalece el más antiguo",
+      "accent": "#2DD4BF",
+      "depth": 0.67,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s46_b1",
+          "text": "Si chocan dos peces normales sin privilegio Master, el algoritmo consulta inmediatamente su marca de nacimiento exacta en milisegundos, born_at_ms.",
+          "footerLabel": "LA ANTIGÜEDAD MANDA EN EMPATES",
+          "footerValue": "Imposible crear cuentas nuevas para tumbar una vieja",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s46_b2",
+          "text": "El pez con born_at_ms menor, es decir el más antiguo, absorbe al más joven bajo AgePrecedence. Y si nacieran en el mismo milisegundo, desempata el hash menor.",
+          "footerLabel": "DETERMINISMO AL MILISEGUNDO",
+          "footerValue": "Misma respuesta en todo nodo y SQLite del mundo",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "s46_b3",
+          "text": "Y ojo: el pez que perdió no desaparece como humo sin rastro. Su memoria queda grabada dentro del ganador.",
+          "footerLabel": "HISTORIA PRESERVADA",
+          "footerValue": "Sigue: S47 · Peces absorbidos y linaje",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

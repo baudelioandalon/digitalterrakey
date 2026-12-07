@@ -11,6 +11,7 @@ import {
   seededRand,
 } from '../../../components/BeatHelpers';
 import { COLORS, FONTS, WIDE_ZONE } from '../../shared/Tokens16x9';
+import { P4EspejoSvgGroup } from '../../../components/P4EspejoMark';
 import { WidescreenAbyssBackground } from '../../shared/WidescreenAbyssBackground';
 import { WidescreenChrome } from '../../shared/WidescreenChrome';
 import { WidescreenFooterCard } from '../../shared/WidescreenFooterCard';
@@ -341,7 +342,8 @@ export const Ep1Act1Prologue: React.FC = () => {
                   </text>
 
                   <g opacity={brandIn} transform={`translate(0, ${(1 - brandIn) * 26})`}>
-                    <text x={cx} y={610} textAnchor="middle" fontFamily={FONTS.display} fontSize={86} fontWeight={900} letterSpacing={-2} fill={COLORS.textPrimary}>
+                    <P4EspejoSvgGroup x={cx - 405} y={582} size={102} eyeColor={COLORS.layerMatrix} />
+                    <text x={cx + 38} y={610} textAnchor="middle" fontFamily={FONTS.display} fontSize={86} fontWeight={900} letterSpacing={-2} fill={COLORS.textPrimary}>
                       Digital<tspan fill={COLORS.layerPhysical}>Terra</tspan><tspan fill={COLORS.layerMatrix}>Key</tspan>
                     </text>
 

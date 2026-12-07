@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s26",
+  "episode": "SHORT 26/85 · Sondas HTTP Ping: la latencia crea marea",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s26_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Sondas HTTP Ping: la latencia crea marea",
+      "accent": "#2DD4BF",
+      "depth": 0.42,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s26_b1",
+          "text": "Internet no responde siempre en veinte milisegundos. A veces una ruta se congestiona en el Atlántico o un balanceador en Asia duda medio segundo.",
+          "footerLabel": "EL CLIMA DE LA RED",
+          "footerValue": "Congestión real de routers y cables",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s26_b2",
+          "text": "Nuestras sondas HTTP miden el tiempo de ida y vuelta, rtt_ms, contra sitios públicos y convierten esa latencia real en fragmento de marea sin guardar el contenido.",
+          "footerLabel": "MEDIR EL PULSO, NO EL CONTENIDO",
+          "footerValue": "Solo estado de salud y milisegundos reales",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s26_b3",
+          "text": "Al mapear miles de esas respuestas descubrimos que internet no es un solo bloque plano, sino tres tipos distintos de arrecifes.",
+          "footerLabel": "ECOLOGÍA DE LA RED",
+          "footerValue": "Sigue: S27 · Los 3 Arrecifes de Internet",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

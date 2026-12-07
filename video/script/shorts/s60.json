@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s60",
+  "episode": "SHORT 60/85 · ZeroizeOnDrop: borrar secretos de la RAM",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s60_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "ZeroizeOnDrop: borrar secretos de la RAM",
+      "accent": "#00E5FF",
+      "depth": 0.82,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s60_b1",
+          "text": "En muchos lenguajes de programación, cuando borras una variable con tu llave privada, los bytes siguen flotando en la memoria RAM hasta que otro dato los pisa.",
+          "footerLabel": "EL RASTRO INVISIBLE EN RAM",
+          "footerValue": "Volcados de memoria exponiendo llaves viejas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s60_b2",
+          "text": "Todo buffer sensible en DigitalTerraKey implementa ZeroizeOnDrop: en el microsegundo exacto en que la función termina, el procesador rellena esa memoria con ceros reales.",
+          "footerLabel": "BORRADO GARANTIZADO",
+          "footerValue": "Sin esperar al recolector de basura",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s60_b3",
+          "text": "Ahora veamos en qué formatos listos para producción se transforma esa semilla recién forjada.",
+          "footerLabel": "SALIDA ESTÁNDAR MUNDIAL",
+          "footerValue": "Sigue: S61 · De ola marina a BIP-39 y Ed25519",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s82",
+  "episode": "SHORT 82/85 · Por qué es 100% Apache-2.0 Open Source",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s82_scene",
+      "layerTag": "ACTO VII · CIERRE",
+      "title": "Por qué es 100% Apache-2.0 Open Source",
+      "accent": "#00FF9D",
+      "depth": 1.0,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s82_b1",
+          "text": "Una promesa de privacidad escrita en papel vale poco si el código donde corre permanece cerrado bajo llave.",
+          "footerLabel": "CONFIANZA POR VERIFICACIÓN",
+          "footerValue": "Código abierto verificable por cualquiera",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s82_b2",
+          "text": "Por eso el núcleo de DigitalTerraKey en cinco crates Rust se publica bajo licencia Apache 2.0, permitiendo auditoría independiente completa de cada algoritmo.",
+          "footerLabel": "CINCO CRATES LIMPIOS",
+          "footerValue": "Domain, Crypto, Wave, Ingestors, MCP y Server",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s82_b3",
+          "text": "Y abrir el código al mundo no significa perder el orden de ingeniería ni la seguridad de la rama principal.",
+          "footerLabel": "GOBERNANZA ESTRICTA",
+          "footerValue": "Sigue: S83 · Protección de main y hoja v4.0.0",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

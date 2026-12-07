@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s07",
+  "episode": "SHORT 07/85 · La promesa central: cero PII",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s07_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "La promesa central: cero PII",
+      "accent": "#00FF9D",
+      "depth": 0.12,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s07_b1",
+          "text": "Antes de ver una sola línea de código, existe una regla innegociable en todo el ecosistema: DigitalTerraKey jamás guarda tus llaves privadas ni tus datos personales.",
+          "footerLabel": "ARQUITECTURA ZERO-PII",
+          "footerValue": "Sin nombres, sin rostros, sin coordenadas privadas",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s07_b2",
+          "text": "No almacena fotografías de FaceCheck, ni credenciales oficiales, ni tu ubicación exacta, ni siquiera la semilla final que forjes para tu aplicación.",
+          "footerLabel": "SOLO HUELLAS EFÍMERAS",
+          "footerValue": "Verificación sin vigilancia ni bases tóxicas",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s07_b3",
+          "text": "¿Cómo logra entonces conectar identidades humanas verificadas sin guardar rostros ni cuentas tradicionales? Ese es el truco maestro que veremos paso a paso.",
+          "footerLabel": "PRIVACIDAD POR DISEÑO",
+          "footerValue": "Sigue: S08 · Qué es ARCHITECT:v1.0.0",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

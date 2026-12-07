@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s43",
+  "episode": "SHORT 43/85 · Nivel kyc_id_verified sin guardar jamás tu INE",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s43_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Nivel kyc_id_verified sin guardar jamás tu INE",
+      "accent": "#A855F7",
+      "depth": 0.64,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s43_b1",
+          "text": "Existen niveles donde una simple selfie basta, pero en economía real, votaciones o comercios con dinero necesitas saber que detrás hay un documento oficial único.",
+          "footerLabel": "TRES NIVELES DE IDENTIDAD",
+          "footerValue": "Sin verificar, solo biométrico y KYC oficial",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s43_b2",
+          "text": "Cuando FaceCheck valida localmente un documento oficial, solo envía la etiqueta booleana kyc_id_verified junto al hash HMAC del pez. Cero fotos ni claves de INE cruzan jamás.",
+          "footerLabel": "CERTIFICADO SIN EXPEDIENTE",
+          "footerValue": "Dice verificado, jamás revela tu identidad civil",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s43_b3",
+          "text": "Ahora entremos al escenario más complicado de todo sistema de cuentas: ¿qué pasa cuando la misma persona abre cuentas duplicadas?",
+          "footerLabel": "ESCENARIO COMPLEJO #1",
+          "footerValue": "Sigue: S44 · Cuentas duplicadas en FaceCheck",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

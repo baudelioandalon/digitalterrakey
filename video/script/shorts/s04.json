@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s04",
+  "episode": "SHORT 04/85 · Por qué nadie puede hackear una ola",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s04_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "Por qué nadie puede hackear una ola",
+      "accent": "#00E5FF",
+      "depth": 0.08,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s04_b1",
+          "text": "Nadie en el planeta, ni la supercomputadora más cara del mundo, puede dictar la altura exacta de una ola en medio del Pacífico dentro de tres segundos.",
+          "footerLabel": "CAOS MACROSCÓPICO VIVO",
+          "footerValue": "Océano, atmósfera y corteza en movimiento continuo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s04_b2",
+          "text": "Tampoco puede manipular al mismo instante un ciclón, la vibración sísmica bajo el mar y el pulso real de miles de barcos cruzando el océano.",
+          "footerLabel": "MÚLTIPLES FUENTES INDEPENDIENTES",
+          "footerValue": "Ningún actor controla cuatro capas de la Tierra",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s04_b3",
+          "text": "Si tomas esa física viva como ingrediente raíz y la mezclas con criptografía estricta, obtienes imprevisibilidad real y verificable para cualquiera.",
+          "footerLabel": "FÍSICA + CRIPTOGRAFÍA",
+          "footerValue": "Sigue: S05 · EARTH y HEART a un hercio",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

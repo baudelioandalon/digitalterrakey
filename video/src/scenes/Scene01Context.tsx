@@ -12,6 +12,7 @@ import {
   seededRand,
 } from '../components/BeatHelpers';
 import { LayerChrome } from '../components/LayerChrome';
+import { P4EspejoSvgGroup } from '../components/P4EspejoMark';
 import { SafeFooterCard } from '../components/SafeFooterCard';
 import { TIMELINE } from '../timeline.generated';
 import { COLORS, FONTS, SAFE_ZONE } from '../tokens';
@@ -396,9 +397,10 @@ export const Scene01Context: React.FC = () => {
                     opacity={brandIn}
                     transform={`translate(0, ${(1 - brandIn) * 32})`}
                   >
+                    <P4EspejoSvgGroup x={cx} y={718} size={94} eyeColor={COLORS.layerMatrix} />
                     <text
                       x={cx}
-                      y={812}
+                      y={820}
                       textAnchor="middle"
                       fontFamily={FONTS.display}
                       fontSize={74}

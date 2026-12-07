@@ -6,6 +6,7 @@ import {
   pulse1Hz,
 } from '../../../components/BeatHelpers';
 import { COLORS, FONTS, WIDE_ZONE } from '../../shared/Tokens16x9';
+import { P4EspejoSvgGroup } from '../../../components/P4EspejoMark';
 import { WidescreenAbyssBackground } from '../../shared/WidescreenAbyssBackground';
 import { WidescreenChrome } from '../../shared/WidescreenChrome';
 import { WidescreenFooterCard } from '../../shared/WidescreenFooterCard';
@@ -148,6 +149,7 @@ export const Ep4Act5OpenSourceFinale: React.FC = () => {
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ opacity: bFinale.fadeIn }}>
             <circle cx={W / 2} cy={320} r={296 + hb * 16} fill="rgba(0, 229, 255, 0.05)" stroke="rgba(0, 229, 255, 0.35)" strokeWidth={2.5} />
             <circle cx={W / 2} cy={320} r={246 + hb * 10} fill="rgba(0, 255, 157, 0.05)" stroke="rgba(0, 255, 157, 0.35)" strokeWidth={2.5} />
+            <P4EspejoSvgGroup x={W / 2} y={138} size={140 + hb * 12} eyeColor={COLORS.layerMatrix} />
             <text x={W / 2} y={248} textAnchor="middle" fontFamily={FONTS.mono} fontSize={28} fontWeight={900} letterSpacing={4} fill={COLORS.layerMatrix}>
               EARTH ↔ HEART · 1.0 Hz
             </text>

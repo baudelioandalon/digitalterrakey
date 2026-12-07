@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s65",
+  "episode": "SHORT 65/85 · Topología Relay: espejos verificando con Ed25519",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s65_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "Topología Relay: espejos verificando con Ed25519",
+      "accent": "#00FF9D",
+      "depth": 0.87,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s65_b1",
+          "text": "¿Qué ocurre cuando miles de clientes de Europa, Asia o América consumen el pulso de un hercio a la vez? Un solo servidor quedaría saturado.",
+          "footerLabel": "LÍMITE DE UN SOLO SERVIDOR",
+          "footerValue": "Latencia intercontinental y cuellos de botella",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s65_b2",
+          "text": "La topología Relay permite desplegar nodos espejo cercanos al usuario que reciben cada delta firmado con la llave privada Ed25519 del faro primario.",
+          "footerLabel": "AUTENTICIDAD EN CADA SALTO",
+          "footerValue": "El relay verifica la firma antes de retransmitir",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s65_b3",
+          "text": "Así nadie puede inyectar ticks falsos en un espejo regional. Pero ¿qué ocurre con los mensajes viejos capturados en la red por un atacante?",
+          "footerLabel": "ESCENARIO DE ATAQUE",
+          "footerValue": "Sigue: S66 · Anti-replay HMAC y colas",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

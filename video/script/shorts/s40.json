@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s40",
+  "episode": "SHORT 40/85 · Nacimiento (birth): existir sin nombre",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s40_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Nacimiento (birth): existir sin nombre",
+      "accent": "#A855F7",
+      "depth": 0.61,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s40_b1",
+          "text": "Cuando un humano verifica por primera vez su cuenta FaceCheck, dispara un evento birth hacia el océano vivo de DigitalTerraKey.",
+          "footerLabel": "PRIMER REGISTRO EN EL OCÉANO",
+          "footerValue": "Tu pez entra al tick exacto de 1 Hz",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s40_b2",
+          "text": "Ese pez recibe especie, cardumen, bandera de maestría y marca temporal de nacimiento; opcionalmente una región redondeada a kilómetros sin revelar jamás tu domicilio.",
+          "footerLabel": "COEXISTENCIA SIN EXPOSICIÓN",
+          "footerValue": "Sabemos que existes vivo, nunca quién ni dónde duermes",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s40_b3",
+          "text": "Desde ese segundo de nacimiento, cada vez que vuelves a checar o validar en FaceCheck ocurren dos cosas simultáneas en tu pez.",
+          "footerLabel": "ALIMENTO Y ENTROPÍA",
+          "footerValue": "Sigue: S41 · Cada checada es alimento y latido",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

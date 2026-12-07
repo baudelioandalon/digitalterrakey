@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s28",
+  "episode": "SHORT 28/85 · Webhooks que auto-generan enlaces vivos",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s28_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Webhooks que auto-generan enlaces vivos",
+      "accent": "#FFB800",
+      "depth": 0.45,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s28_b1",
+          "text": "¿Cómo logra el mapa digital saber qué marca, catálogo o servicio sigue realmente activo sin volverse un directorio viejo lleno de enlaces rotos?",
+          "footerLabel": "ADIÓS A LISTAS MUERTAS",
+          "footerValue": "Conexión viva por protocolo",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s28_b2",
+          "text": "Las marcas registradas conectan endpoints GET o POST verificados. Cuando intercambian pulsos de servicio, el ecosistema autogenera el enlace vivo entre sus arrecifes.",
+          "footerLabel": "TOPOLOGÍA AUTODESCUBIERTA",
+          "footerValue": "Solo permanecen vivas las rutas que responden",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s28_b3",
+          "text": "Y al observar qué empresas aparecen juntas una y otra vez en múltiples ciudades, surge un patrón biológico increíble: los simbiontes.",
+          "footerLabel": "BIOLOGÍA APLICADA A NEGOCIOS",
+          "footerValue": "Sigue: S29 · Especies y Simbiontes",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

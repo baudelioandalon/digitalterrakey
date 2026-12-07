@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s16",
+  "episode": "SHORT 16/85 · De 1,000 boyas reales al Merkle Tree",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s16_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "De 1,000 boyas reales al Merkle Tree",
+      "accent": "#00FF9D",
+      "depth": 0.28,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s16_b1",
+          "text": "Cada lectura física convertida en hoja criptográfica se ordena y agrupa por pares en un árbol binario de hashes llamado Merkle Tree con BLAKE3.",
+          "footerLabel": "ESTRUCTURA EN ÁRBOL",
+          "footerValue": "Pares combinados hasta una sola cima",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s16_b2",
+          "text": "En el tope queda una única huella compacta de 32 bytes llamada BuoyRoot. Cambiar el más mínimo decimal de una sola boya cambia por completo esa raíz.",
+          "footerLabel": "EFECTO AVALANCHA TOTAL",
+          "footerValue": "Un milímetro distinto altera todo el BuoyRoot",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s16_b3",
+          "text": "Lo mejor de ese árbol no es comprimir datos: es permitirte auditar en milisegundos si una boya concreta realmente estuvo dentro.",
+          "footerLabel": "VERIFICACIÓN LIGERA",
+          "footerValue": "Sigue: S17 · Auditar una boya paso a paso",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

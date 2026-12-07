@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s74",
+  "episode": "SHORT 74/85 · Tres roles vivos: Pez, Humano o Ave",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s74_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Tres roles vivos: Pez, Humano o Ave",
+      "accent": "#2DD4BF",
+      "depth": 0.96,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s74_b1",
+          "text": "Cada usuario entra al ecosistema buscando algo distinto: descubrir contenido, comprar en negocios locales o vigilar el pulso macro del planeta.",
+          "footerLabel": "EXPERIENCIA ADAPTATIVA",
+          "footerValue": "Un mundo visto desde tres alturas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s74_b2",
+          "text": "Como Ave miras desde lo alto tormentas, cables y caídas Kraken; como Humano caminas por mercaditos locales; y como Pez nadas bajo el agua entre arrecifes.",
+          "footerLabel": "DE LO ORBITAL A LO ÍNTIMO",
+          "footerValue": "Mismo backend alimentando tres experiencias",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s74_b3",
+          "text": "Detengámonos un instante en el modo Pez, porque ahí vuelve a brillar la conexión con FaceCheck.",
+          "footerLabel": "NADAR EN CARDUMEN",
+          "footerValue": "Sigue: S75 · Modo Pez vivo (active_school_delta)",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

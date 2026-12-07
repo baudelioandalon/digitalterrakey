@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s37",
+  "episode": "SHORT 37/85 · Barrera HMAC-SHA256 en tiempo constante",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s37_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Barrera HMAC-SHA256 en tiempo constante",
+      "accent": "#00FF9D",
+      "depth": 0.57,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s37_b1",
+          "text": "Cada pulso que envía FaceCheck llega firmado con HMAC-SHA256 sobre el segundo exacto y el cuerpo del mensaje.",
+          "footerLabel": "AUTENTICIDAD DE ORIGEN",
+          "footerValue": "Solo un enclave autorizado puede firmar",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s37_b2",
+          "text": "En el código Rust, el verificador compara la firma byte a byte usando igualdad en tiempo constante para bloquear ataques de sincronización temporal.",
+          "footerLabel": "CERO TIMING ATTACKS",
+          "footerValue": "Tarda los mismos nanosegundos si falla o acierta",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s37_b3",
+          "text": "Y si alguien modificara el cliente para intentar inyectar un campo oculto con nombre o foto, el servidor rechaza todo paquete en la puerta.",
+          "footerLabel": "RECHAZO ESTRICTO",
+          "footerValue": "Sigue: S38 · deny_unknown_fields",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

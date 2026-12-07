@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s20",
+  "episode": "SHORT 20/85 · Aduanas sin PII: qué es MARITIME_DROP",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s20_scene",
+      "layerTag": "ACTO II · HISTORIA FÍSICA",
+      "title": "Aduanas sin PII: qué es MARITIME_DROP",
+      "accent": "#FFB800",
+      "depth": 0.32,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s20_b1",
+          "text": "Un pedimento o despacho portuario contiene información comercial confidencial: clientes, valores, fracciones arancelarias y mercancía que jamás debe publicarse.",
+          "footerLabel": "EL DILEMA PORTUARIO",
+          "footerValue": "Cómo usar un evento físico sin filtrar secretos",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s20_b2",
+          "text": "Antes de entrar a la red, el sistema aplica SHA3-256 añadiendo la etiqueta fija MARITIME_DROP y recorta el resultado a apenas dos caracteres.",
+          "footerLabel": "IRREVERSIBLE DE ORIGEN",
+          "footerValue": "Ni empresa ni mercancía sobreviven al recorte",
+          "sfx": "foghorn_soft"
+        },
+        {
+          "id": "s20_b3",
+          "text": "En el Faro cae literalmente una gota física de dos caracteres, y esa gota dispara una onda matemática alrededor de todo el planeta.",
+          "footerLabel": "EFECTO EXPANSIVO",
+          "footerValue": "Sigue: S21 · Onda geodésica Haversine",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

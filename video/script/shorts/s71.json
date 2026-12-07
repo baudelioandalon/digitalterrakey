@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s71",
+  "episode": "SHORT 71/85 · 3 colas aisladas: la IA jamás ahoga una boya",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s71_scene",
+      "layerTag": "ACTO V · INGENIERÍA",
+      "title": "3 colas aisladas: la IA jamás ahoga una boya",
+      "accent": "#00E5FF",
+      "depth": 0.93,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s71_b1",
+          "text": "Imagina que diez mil agentes de IA descubren el endpoint público de repente y disparan una oleada gigante de peticiones.",
+          "footerLabel": "PICO MASIVO INESPERADO",
+          "footerValue": "¿Sobrevive el corazón de 1 Hz?",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s71_b2",
+          "text": "El servidor separa la ingestión en tres colas independientes con prioridad: la física oceánica, los pulsos de FaceCheck y las cuencas MCP públicas.",
+          "footerLabel": "TRES CARRILES SEPARADOS",
+          "footerValue": "Sin mezcla de contención bajo carga",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s71_b3",
+          "text": "Aunque el carril público trabaje al cien por ciento, las boyas reales y los latidos humanos de FaceCheck siguen latiendo sin perder un solo hercio.",
+          "footerLabel": "PASO A MUNDOS VIVOS",
+          "footerValue": "Sigue: S72 · La Superficie en tiempo real",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

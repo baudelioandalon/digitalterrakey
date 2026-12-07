@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s02",
+  "episode": "SHORT 02/85 · Cajas negras en la nube",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s02_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "Cajas negras en la nube",
+      "accent": "#00E5FF",
+      "depth": 0.06,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s02_b1",
+          "text": "Imagina pedirle a un banco que invente la combinación de tu caja fuerte dentro de una oficina sin ventanas, y que te pida simplemente confiar en su palabra.",
+          "footerLabel": "EL MODELO ACTUAL DE CONFIANZA",
+          "footerValue": "Entropía generada en servidores privados sin prueba",
+          "sfx": "glitch_lock"
+        },
+        {
+          "id": "s02_b2",
+          "text": "Eso pasa hoy con millones de llaves creadas en servidores remotos: no puedes probar si esa semilla se guardó en un registro o si otro proceso la observó.",
+          "footerLabel": "OPACIDAD CENTRALIZADA",
+          "footerValue": "Imposible auditar de qué instante salió el bit",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s02_b3",
+          "text": "Para romper ese silencio hacía falta un faro público imposible de ocultar o comprar. Así empezó la idea de anclar la criptografía a la Tierra entera.",
+          "footerLabel": "HACIA UN FARO PÚBLICO",
+          "footerValue": "Sigue: S03 · El límite de la semilla aislada",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

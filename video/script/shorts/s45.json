@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s45",
+  "episode": "SHORT 45/85 · Regla consume: Master siempre gana",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s45_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "Regla consume: Master siempre gana",
+      "accent": "#00FF9D",
+      "depth": 0.66,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s45_b1",
+          "text": "Supón que tu cuenta principal de trabajo o billetera está marcada en FaceCheck como cuenta Master, aunque hayas cambiado o re-emitido el registro hace pocos días.",
+          "footerLabel": "CUENTA PRINCIPAL VS. SECUNDARIA",
+          "footerValue": "Master joven frente a secundaria antigua",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s45_b2",
+          "text": "La función resolve_fish_winner en Rust impone una regla inflexible: si un pez es is_master = true y el otro no, el Master SIEMPRE absorbe al otro sin importar su edad.",
+          "footerLabel": "MASTER PRECEDENCE SIEMPRE GANA",
+          "footerValue": "Tu cuenta raíz nunca queda secuestrada por un clon viejo",
+          "sfx": "bio_absorb"
+        },
+        {
+          "id": "s45_b3",
+          "text": "¿Y qué pasa si ninguno de los dos peces tiene bandera Master, o ambos luchan en igualdad de condiciones?",
+          "footerLabel": "DESEMPATE HISTÓRICO",
+          "footerValue": "Sigue: S46 · Empate de estatus: gana el más antiguo",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

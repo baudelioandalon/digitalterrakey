@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s73",
+  "episode": "SHORT 73/85 · Subproyecto 3: Las Profundidades 3D",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s73_scene",
+      "layerTag": "ACTO VI · MUNDOS VIVOS",
+      "title": "Subproyecto 3: Las Profundidades 3D",
+      "accent": "#00FF9D",
+      "depth": 0.95,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s73_b1",
+          "text": "Sumergirse en Las Profundidades convierte la topología de cables submarinos, estuarios de APIs y constelaciones de sitios web en un universo 3D navegable.",
+          "footerLabel": "NAVEGAR DENTRO DE INTERNET",
+          "footerValue": "Corrientes reales de latencia en el espacio",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s73_b2",
+          "text": "En lugar de aburridas listas de URLs, los flujos de datos se ven como corrientes oceánicas iluminadas por eventos reales a un hercio.",
+          "footerLabel": "BELLEZA Y TELEMETRÍA",
+          "footerValue": "Cables físicos y tráfico vivo en una escena",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s73_b3",
+          "text": "Lo mejor de este mundo vivo es que no estás atrapado en una sola cámara: tú eliges cómo recorrerlo según quién eres.",
+          "footerLabel": "CAMBIAR DE PERSPECTIVA",
+          "footerValue": "Sigue: S74 · Explorar como Pez, Humano o Ave",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

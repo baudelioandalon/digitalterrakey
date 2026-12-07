@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s39",
+  "episode": "SHORT 39/85 · 1 Pez = 1 cuenta y el caso de dos rostros",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s39_scene",
+      "layerTag": "ACTO IV · FACECHECK",
+      "title": "1 Pez = 1 cuenta y el caso de dos rostros",
+      "accent": "#A855F7",
+      "depth": 0.6,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s39_b1",
+          "text": "En el mundo real las cámaras no están en laboratorios vacíos: dos compañeros pueden cruzar frente al mismo checador o probar juntos la pantalla.",
+          "footerLabel": "ESCENARIO DE FRICCIÓN REAL",
+          "footerValue": "Múltiples rostros o sesiones próximas",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "s39_b2",
+          "text": "FaceCheck resuelve y aísla cada verificación individual en su dominio biométrico antes de emitir cualquier token, siguiendo una regla de oro: 1 Pez equivale a 1 cuenta FaceCheck.",
+          "footerLabel": "IDENTIDAD ATÓMICA LIMPIA",
+          "footerValue": "Cada usuario conservado en su propia huella",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s39_b3",
+          "text": "DigitalTerraKey jamás recibe dos rostros ni decide parecidos faciales; solo recibe el nacimiento limpio de un pez único dentro del océano.",
+          "footerLabel": "EL PRIMER DÍA DEL PEZ",
+          "footerValue": "Sigue: S40 · Nacimiento del pez (birth)",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s29",
+  "episode": "SHORT 29/85 · Especies y Simbiontes en el océano web",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s29_scene",
+      "layerTag": "ACTO III · MAREA DIGITAL",
+      "title": "Especies y Simbiontes en el océano web",
+      "accent": "#A855F7",
+      "depth": 0.46,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s29_b1",
+          "text": "Piensa en plataformas de transporte como Uber o DiDi, o bebidas globales como Coca-Cola: no viven en una sola ciudad ni en una única aplicación.",
+          "footerLabel": "ORGANISMOS MULTI-ARRECIFE",
+          "footerValue": "Misma marca operando en decenas de ecosistemas",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s29_b2",
+          "text": "En el catálogo de DigitalTerraKey se modelan como Especies y Simbiontes: presencia compartida que colabora o compite por tráfico real en múltiples zonas.",
+          "footerLabel": "SIN DUPLICAR DATOS PRIVADOS",
+          "footerValue": "Relaciones de servicio visibles en el mapa",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "s29_b3",
+          "text": "Claro que donde hay valor real en internet también llegan atacantes y curiosos maliciosos. Para ellos existe otro habitante del arrecife.",
+          "footerLabel": "DEFENSA ACTIVA",
+          "footerValue": "Sigue: S30 · Honeypots defensivos",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

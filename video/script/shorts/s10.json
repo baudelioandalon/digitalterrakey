@@ -1,0 +1,44 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "format": "short-9x16",
+  "shortId": "s10",
+  "episode": "SHORT 10/85 · 85 capítulos: cómo encaja todo",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "s10_scene",
+      "layerTag": "ACTO I · INICIO",
+      "title": "85 capítulos: cómo encaja todo",
+      "accent": "#FFB800",
+      "depth": 0.15,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "s10_b1",
+          "text": "Con el problema claro, arrancamos el recorrido completo. Primero bajaremos al océano real para ver cómo olas, faros y sismos crean la raíz del mundo.",
+          "footerLabel": "CAPA FÍSICA Y MARÍTIMA",
+          "footerValue": "Boyas NOAA, sismos USGS, faros y aduanas sin PII",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "s10_b2",
+          "text": "Luego subiremos a la marea viva de internet, sus sondas, sus defensas contra ataques y el puente exacto donde FaceCheck da vida a cada pez humano.",
+          "footerLabel": "EL CORAZÓN QUE UNE TODO",
+          "footerValue": "FaceCheck 0-PII, absorción Master y DigitalPulseStream",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "s10_b3",
+          "text": "Al final veremos los casos más extremos de ingeniería, el servidor para agentes de IA y la economía circular sobre la moneda D T K.",
+          "footerLabel": "COMIENZA LA HISTORIA",
+          "footerValue": "Sigue: S11 · Día 0, Segundo 0 (WorldGenesis)",
+          "sfx": "layer_chime"
+        }
+      ]
+    }
+  ]
+}

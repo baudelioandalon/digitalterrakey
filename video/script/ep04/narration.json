@@ -4,7 +4,7 @@
   "domain": "digitalterrakey.com",
   "architectVersion": "ARCHITECT:v1.0.0",
   "episode": "EP. 04/04 · LOS MUNDOS VIVOS Y $DTK",
-  "voice": "es-MX-DaliaNeural",
+  "voice": "DTK-Narrator-Clone (Qwen3-TTS)",
   "targetDurationSec": 540.0,
   "fps": 30,
   "scenes": [

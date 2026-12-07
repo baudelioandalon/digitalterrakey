@@ -1,10 +1,18 @@
 use crate::catalog::{CatalogError, DtkCatalogStore};
+use crate::mmdb::OfflineMmdbLocator;
+use crate::queues::{PriorityIngestQueues, PriorityMessage, RamIpTokenBucket};
 use crate::ring_stream::InMemoryRingSink;
+use crate::routes::HttpError;
 use crate::storage::PublicStore;
-use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
+use axum::http::StatusCode;
+use digitalterrakey_crypto::{
+    architect_v1_spec_sha256_hex, verify_stateless_token, BeaconSigner, CryptoError,
+};
 use digitalterrakey_domain::{
-    ArchitectVersionManifest, SecurityTier, SignedCatalogManifest, SpatialPointZoom,
+    ArchitectVersionManifest, BasinRegistrationRequest, BasinRegistrationResult, SecurityTier,
+    SignedCatalogManifest, SpatialPointZoom, StatelessTokenClaims, StreamBasinSpec,
     StreamTickMessage, TwoCharFragment, ARCHITECT_VERSION, DEFAULT_WORLD_ID,
+    DTK_STREAM_TOKEN_PREFIX,
 };
 use digitalterrakey_ingestors::{seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
 use digitalterrakey_wave::WaveEngine;
@@ -12,10 +20,12 @@ use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq;
 use tokio::sync::{broadcast, mpsc, Mutex, RwLock};
+use uuid::Uuid;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 pub type ForgePick = TwoCharFragment;
@@ -83,6 +93,9 @@ pub struct AppConfig {
     pub allow_anonymous_derive: bool,
     pub facecheck_secrets: HashMap<String, String>,
     pub enable_live_ingestors: bool,
+    pub mmdb_path: Option<String>,
+    pub trusted_proxies: Vec<IpAddr>,
+    pub cors_origins: Vec<String>,
 }
 
 impl fmt::Debug for AppConfig {
@@ -103,6 +116,9 @@ impl fmt::Debug for AppConfig {
             .field("allow_anonymous_derive", &self.allow_anonymous_derive)
             .field("facecheck_secrets", &"[REDACTED]")
             .field("enable_live_ingestors", &self.enable_live_ingestors)
+            .field("mmdb_path", &self.mmdb_path)
+            .field("trusted_proxy_count", &self.trusted_proxies.len())
+            .field("cors_origins", &self.cors_origins)
             .finish()
     }
 }
@@ -139,6 +155,9 @@ impl AppConfig {
             allow_anonymous_derive: false,
             facecheck_secrets: fc,
             enable_live_ingestors: false,
+            mmdb_path: None,
+            trusted_proxies: Vec::new(),
+            cors_origins: Vec::new(),
         }
     }
 
@@ -222,6 +241,25 @@ impl AppConfig {
         let enable_live_ingestors = lookup("DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS")
             .map(|v| v != "false" && v != "0")
             .unwrap_or(true);
+        let mmdb_path = lookup("DIGITALTERRAKEY_MMDB_PATH")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let mut trusted_proxies = Vec::new();
+        if let Some(raw) = lookup("DIGITALTERRAKEY_TRUSTED_PROXIES") {
+            for item in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                let ip: IpAddr = item
+                    .parse()
+                    .map_err(|_| "DIGITALTERRAKEY_TRUSTED_PROXIES: invalid IP address".to_string())?;
+                trusted_proxies.push(ip);
+            }
+        }
+        let cors_origins = lookup("DIGITALTERRAKEY_CORS_ORIGINS")
+            .unwrap_or_default()
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect();
         Ok(Self {
             bind_addr,
             db_path,
@@ -238,6 +276,9 @@ impl AppConfig {
             allow_anonymous_derive,
             facecheck_secrets,
             enable_live_ingestors,
+            mmdb_path,
+            trusted_proxies,
+            cors_origins,
         })
     }
 
@@ -356,6 +397,13 @@ pub struct AppState {
     pub last_tick: Mutex<i64>,
     pub ingest_tx: mpsc::Sender<IngestMessage>,
     pub ingest_rx: Mutex<Option<mpsc::Receiver<IngestMessage>>>,
+    pub verified_tx: mpsc::Sender<PriorityMessage>,
+    pub verified_rx: Mutex<Option<mpsc::Receiver<PriorityMessage>>>,
+    pub public_mcp_tx: mpsc::Sender<PriorityMessage>,
+    pub public_mcp_rx: Mutex<Option<mpsc::Receiver<PriorityMessage>>>,
+    pub mmdb: Arc<OfflineMmdbLocator>,
+    pub mcp_rate_limiter: Mutex<RamIpTokenBucket>,
+    pub revoked_key_ids: RwLock<HashSet<String>>,
     pub stream_tx: broadcast::Sender<StreamTickMessage>,
     pub facecheck: Mutex<FaceCheckVerifier>,
     pub forge_sessions: Mutex<HashMap<String, ForgeSession>>,
@@ -368,6 +416,13 @@ impl AppState {
         if is_relay {
             config.archive_pulses_to_sqlite = false;
         }
+        let mmdb = Arc::new(
+            OfflineMmdbLocator::from_path(
+                config.mmdb_path.as_deref(),
+                config.trusted_proxies.clone(),
+            )
+            .map_err(CatalogError::InvalidInput)?,
+        );
         let effective_catalog_path = if is_relay {
             ":memory:"
         } else {
@@ -380,6 +435,7 @@ impl AppState {
             &signer,
         )?;
         let cached_catalog = catalog.export_signed_manifest(&signer)?;
+        let revoked_key_ids = catalog.list_revoked_key_ids()?;
         let genesis = catalog.genesis()?;
         let buoys = catalog.list_buoy_origins()?;
         let ring = InMemoryRingSink::new(genesis);
@@ -418,7 +474,7 @@ impl AppState {
             }
         }
 
-        let (ingest_tx, ingest_rx) = mpsc::channel(4096);
+        let (queues, receivers) = PriorityIngestQueues::new();
         let (stream_tx, _) = broadcast::channel(64);
         let facecheck = FaceCheckVerifier::new(config.facecheck_secrets.clone());
 
@@ -433,12 +489,151 @@ impl AppState {
             signer,
             last_pulse_hash: Mutex::new(initial_hash),
             last_tick: Mutex::new(initial_tick),
-            ingest_tx,
-            ingest_rx: Mutex::new(Some(ingest_rx)),
+            ingest_tx: queues.physical_tx,
+            ingest_rx: Mutex::new(Some(receivers.physical_rx)),
+            verified_tx: queues.verified_tx,
+            verified_rx: Mutex::new(Some(receivers.verified_rx)),
+            public_mcp_tx: queues.public_mcp_tx,
+            public_mcp_rx: Mutex::new(Some(receivers.public_mcp_rx)),
+            mmdb,
+            mcp_rate_limiter: Mutex::new(RamIpTokenBucket::new()),
+            revoked_key_ids: RwLock::new(revoked_key_ids),
             stream_tx,
             facecheck: Mutex::new(facecheck),
             forge_sessions: Mutex::new(HashMap::new()),
         }))
+    }
+
+    pub fn priority_queues(&self) -> PriorityIngestQueues {
+        PriorityIngestQueues {
+            physical_tx: self.ingest_tx.clone(),
+            verified_tx: self.verified_tx.clone(),
+            public_mcp_tx: self.public_mcp_tx.clone(),
+        }
+    }
+
+    pub async fn verify_stateless_stream_token(
+        &self,
+        bearer_or_raw: &str,
+        required_scope: Option<&str>,
+        now_sec: i64,
+    ) -> Result<(String, StatelessTokenClaims), HttpError> {
+        let trimmed = bearer_or_raw.trim();
+        let token = trimmed
+            .get(..7)
+            .filter(|prefix| prefix.eq_ignore_ascii_case("bearer "))
+            .map(|_| trimmed[7..].trim())
+            .unwrap_or(trimmed);
+        if token.is_empty() {
+            return Err(HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "INVALID_TOKEN",
+                "missing stream token",
+            ));
+        }
+
+        let (prefix, claims) = verify_stateless_token(token, &self.signer.public_key_hex(), now_sec)
+            .map_err(|err| match err {
+                CryptoError::TokenExpired => HttpError::new(
+                    StatusCode::UNAUTHORIZED,
+                    "TOKEN_EXPIRED",
+                    "stateless token expired",
+                ),
+                _ => HttpError::new(
+                    StatusCode::UNAUTHORIZED,
+                    "INVALID_SIGNATURE",
+                    "invalid stateless token",
+                ),
+            })?;
+
+        if self.revoked_key_ids.read().await.contains(&claims.key_id) {
+            return Err(HttpError::new(
+                StatusCode::UNAUTHORIZED,
+                "TOKEN_REVOKED",
+                "stateless token has been revoked",
+            ));
+        }
+
+        if let Some(scope) = required_scope {
+            if !claims.scopes.iter().any(|s| s == scope || s == "*") {
+                return Err(HttpError::new(
+                    StatusCode::FORBIDDEN,
+                    "INSUFFICIENT_SCOPE",
+                    "stateless token lacks required scope",
+                ));
+            }
+        }
+
+        Ok((prefix, claims))
+    }
+
+    pub async fn register_basin_and_mint_token(
+        &self,
+        req: BasinRegistrationRequest,
+        client_name: &str,
+    ) -> Result<BasinRegistrationResult, CatalogError> {
+        let client_name = client_name.trim();
+        if client_name.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "client_name must not be empty".to_string(),
+            ));
+        }
+
+        let spec = StreamBasinSpec {
+            basin_id: req.basin_id.trim().to_string(),
+            display_name: req.display_name.trim().to_string(),
+            kind: req.kind,
+            expected_hz: req.expected_hz,
+            approx_lat: req.approx_lat,
+            approx_lon: req.approx_lon,
+            approx_country: req
+                .approx_country
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string),
+        };
+
+        let key_id = format!("bsn-{}", Uuid::new_v4());
+        let scopes = vec!["mcp:push".to_string(), "stream:read".to_string()];
+        let claims = StatelessTokenClaims {
+            key_id: key_id.clone(),
+            client_name: client_name.to_string(),
+            basin_id: Some(spec.basin_id.clone()),
+            scopes: scopes.clone(),
+            issued_at_sec: current_unix_sec(),
+            expires_at_sec: None,
+        };
+        let stream_token = self
+            .signer
+            .mint_stateless_token(DTK_STREAM_TOKEN_PREFIX, &claims)?;
+        let token_sha256 = sha256_hex(&stream_token);
+
+        let manifest = {
+            let catalog = self.catalog.lock().await;
+            catalog.upsert_basin(&spec)?;
+            catalog.insert_access_control_key(&key_id, client_name, &token_sha256, &scopes)?;
+            catalog.export_signed_manifest(&self.signer)?
+        };
+        *self.cached_catalog.write().await = manifest;
+
+        Ok(BasinRegistrationResult {
+            basin: spec,
+            stream_token,
+            key_id,
+            beacon_pubkey_hex: self.signer.public_key_hex(),
+        })
+    }
+
+    pub async fn revoke_access_key(&self, key_id: &str) -> Result<bool, CatalogError> {
+        let revoked = self.catalog.lock().await.revoke_access_key(key_id)?;
+        if revoked {
+            self.revoked_key_ids
+                .write()
+                .await
+                .insert(key_id.trim().to_string());
+        }
+        Ok(revoked)
     }
 
     pub async fn refresh_cached_catalog(&self) -> Result<SignedCatalogManifest, CatalogError> {
@@ -471,5 +666,162 @@ impl AppState {
             }
             None => self.verify_api_key(presented),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::verify_signed_catalog;
+    use digitalterrakey_domain::{BasinRegistrationRequest, DTK_STREAM_TOKEN_PREFIX, WaterBodyKind};
+    use std::net::IpAddr;
+
+    #[tokio::test]
+    async fn stateless_token_verification_and_revocation_in_ram() {
+        let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+        let req = BasinRegistrationRequest {
+            basin_id: "lake:chapala-live".into(),
+            display_name: "Chapala Telemetry Lake".into(),
+            kind: WaterBodyKind::Lake,
+            expected_hz: 2.0,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.3),
+            approx_lon: Some(-103.0),
+        };
+
+        let reg = state
+            .register_basin_and_mint_token(req, "hydro-client")
+            .await
+            .expect("register basin and mint token");
+        assert!(reg.stream_token.starts_with(DTK_STREAM_TOKEN_PREFIX));
+        assert_eq!(reg.beacon_pubkey_hex, state.signer.public_key_hex());
+
+        // cached_catalog was refreshed and signed with the new basin
+        {
+            let manifest = state.cached_catalog.read().await.clone();
+            verify_signed_catalog(&manifest, &state.signer.public_key_hex()).unwrap();
+            assert!(manifest
+                .payload
+                .basins
+                .iter()
+                .any(|b| b.basin_id == "lake:chapala-live"));
+        }
+
+        // Verify with Bearer prefix and raw token
+        let now = current_unix_sec();
+        let (prefix_bearer, claims_bearer) = state
+            .verify_stateless_stream_token(
+                &format!("Bearer {}", reg.stream_token),
+                Some("mcp:push"),
+                now,
+            )
+            .await
+            .unwrap_or_else(|e| panic!("verify Bearer token failed: {} {}", e.code, e.message));
+        assert_eq!(prefix_bearer, DTK_STREAM_TOKEN_PREFIX);
+        assert_eq!(claims_bearer.key_id, reg.key_id);
+        assert_eq!(claims_bearer.basin_id.as_deref(), Some("lake:chapala-live"));
+
+        let (prefix_raw, _) = state
+            .verify_stateless_stream_token(&reg.stream_token, None, now)
+            .await
+            .unwrap_or_else(|e| panic!("verify raw token failed: {} {}", e.code, e.message));
+        assert_eq!(prefix_raw, DTK_STREAM_TOKEN_PREFIX);
+
+        // Missing scope fails with FORBIDDEN
+        let bad_scope = state
+            .verify_stateless_stream_token(&reg.stream_token, Some("admin:root"), now)
+            .await
+            .expect_err("missing scope must fail");
+        assert_eq!(bad_scope.status, StatusCode::FORBIDDEN);
+        assert_eq!(bad_scope.code, "INSUFFICIENT_SCOPE");
+
+        // Expired token fails with UNAUTHORIZED TOKEN_EXPIRED
+        let exp_claims = StatelessTokenClaims {
+            key_id: "bsn-exp-1".into(),
+            client_name: "exp-client".into(),
+            basin_id: Some("lake:chapala-live".into()),
+            scopes: vec!["*".into()],
+            issued_at_sec: now - 100,
+            expires_at_sec: Some(now - 1),
+        };
+        let exp_token = state
+            .signer
+            .mint_stateless_token(DTK_STREAM_TOKEN_PREFIX, &exp_claims)
+            .unwrap();
+        let expired_err = state
+            .verify_stateless_stream_token(&exp_token, Some("mcp:push"), now)
+            .await
+            .expect_err("expired token must fail");
+        assert_eq!(expired_err.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(expired_err.code, "TOKEN_EXPIRED");
+
+        // Wildcard scope "*" satisfies any required_scope when valid
+        let wild_claims = StatelessTokenClaims {
+            expires_at_sec: Some(now + 60),
+            key_id: "bsn-wild-1".into(),
+            ..exp_claims
+        };
+        let wild_token = state
+            .signer
+            .mint_stateless_token(DTK_STREAM_TOKEN_PREFIX, &wild_claims)
+            .unwrap();
+        assert!(state
+            .verify_stateless_stream_token(&wild_token, Some("admin:root"), now)
+            .await
+            .is_ok());
+
+        // Revoking rejects subsequent verification immediately in RAM
+        assert!(state.revoke_access_key(&reg.key_id).await.unwrap());
+        let after_revoke = state
+            .verify_stateless_stream_token(&reg.stream_token, Some("mcp:push"), now)
+            .await
+            .expect_err("revoked token must fail");
+        assert_eq!(after_revoke.status, StatusCode::UNAUTHORIZED);
+        assert_eq!(after_revoke.code, "TOKEN_REVOKED");
+    }
+
+    #[test]
+    fn app_config_parses_mmdb_trusted_proxies_and_cors_origins() {
+        let cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_MMDB_PATH" => Some(" /var/lib/dtk/GeoLite2-City.mmdb ".into()),
+            "DIGITALTERRAKEY_TRUSTED_PROXIES" => Some("10.0.0.1, 127.0.0.1 , ::1".into()),
+            "DIGITALTERRAKEY_CORS_ORIGINS" => {
+                Some("https://digitalterrakey.com, http://localhost:5173 ".into())
+            }
+            _ => None,
+        })
+        .unwrap();
+
+        assert_eq!(
+            cfg.mmdb_path.as_deref(),
+            Some("/var/lib/dtk/GeoLite2-City.mmdb")
+        );
+        assert_eq!(
+            cfg.trusted_proxies,
+            vec![
+                "10.0.0.1".parse::<IpAddr>().unwrap(),
+                "127.0.0.1".parse::<IpAddr>().unwrap(),
+                "::1".parse::<IpAddr>().unwrap(),
+            ]
+        );
+        assert_eq!(
+            cfg.cors_origins,
+            vec![
+                "https://digitalterrakey.com".to_string(),
+                "http://localhost:5173".to_string(),
+            ]
+        );
+
+        let dbg = format!("{cfg:?}");
+        assert!(!dbg.contains("10.0.0.1"));
+        assert!(!dbg.contains("127.0.0.1"));
+
+        // Invalid trusted proxy IP must fail closed
+        let bad_proxy = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_TRUSTED_PROXIES" => Some("10.0.0.1, not-an-ip".into()),
+            _ => None,
+        });
+        assert!(bad_proxy.is_err());
     }
 }

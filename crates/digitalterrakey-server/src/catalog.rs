@@ -9,6 +9,7 @@ use digitalterrakey_ingestors::{
     seed_default_buoys, seed_default_lighthouses, seed_default_ping_targets,
 };
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
+use std::collections::HashSet;
 use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -124,6 +125,7 @@ pub enum CatalogError {
         stored_pubkey_hex: String,
     },
     InvalidSignature(String),
+    InvalidInput(String),
 }
 
 impl fmt::Display for CatalogError {
@@ -156,6 +158,7 @@ impl fmt::Display for CatalogError {
                 "ERR_BEACON_KEY_MISMATCH: expected world={expected_world_id} pubkey={expected_pubkey_hex}, found world={stored_world_id} pubkey={stored_pubkey_hex}"
             ),
             Self::InvalidSignature(reason) => write!(f, "invalid catalog signature: {reason}"),
+            Self::InvalidInput(reason) => write!(f, "invalid catalog input: {reason}"),
         }
     }
 }
@@ -875,6 +878,146 @@ impl DtkCatalogStore {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
+    /// Inserts or updates a structural MCP river/lake basin in `catalog_basins`.
+    pub fn upsert_basin(&self, spec: &StreamBasinSpec) -> Result<(), CatalogError> {
+        let basin_id = spec.basin_id.trim();
+        if basin_id.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "basin_id must not be empty".to_string(),
+            ));
+        }
+        let display_name = spec.display_name.trim();
+        if display_name.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "display_name must not be empty".to_string(),
+            ));
+        }
+        if !spec.expected_hz.is_finite() || spec.expected_hz <= 0.0 {
+            return Err(CatalogError::InvalidInput(format!(
+                "expected_hz must be finite and positive, got {}",
+                spec.expected_hz
+            )));
+        }
+        if let Some(lat) = spec.approx_lat {
+            if !lat.is_finite() || !(-90.0..=90.0).contains(&lat) {
+                return Err(CatalogError::InvalidInput(format!(
+                    "invalid basin approx_lat: {lat}"
+                )));
+            }
+        }
+        if let Some(lon) = spec.approx_lon {
+            if !lon.is_finite() || !(-180.0..=180.0).contains(&lon) {
+                return Err(CatalogError::InvalidInput(format!(
+                    "invalid basin approx_lon: {lon}"
+                )));
+            }
+        }
+        let approx_country = spec
+            .approx_country
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+
+        self.conn.execute(
+            "INSERT INTO catalog_basins (
+                 basin_id, display_name, kind, expected_hz, approx_lat, approx_lon, approx_country, created_at_ms
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT(basin_id) DO UPDATE SET
+               display_name = excluded.display_name,
+               kind = excluded.kind,
+               expected_hz = excluded.expected_hz,
+               approx_lat = excluded.approx_lat,
+               approx_lon = excluded.approx_lon,
+               approx_country = excluded.approx_country",
+            params![
+                basin_id,
+                display_name,
+                water_body_kind_as_str(spec.kind),
+                spec.expected_hz,
+                spec.approx_lat,
+                spec.approx_lon,
+                approx_country,
+                now_ms()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Persists a hashed access-control token metadata row in `catalog_access_control`.
+    pub fn insert_access_control_key(
+        &self,
+        key_id: &str,
+        client_name: &str,
+        token_sha256: &str,
+        scopes: &[String],
+    ) -> Result<(), CatalogError> {
+        let key_id = key_id.trim();
+        if key_id.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "key_id must not be empty".to_string(),
+            ));
+        }
+        let client_name = client_name.trim();
+        if client_name.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "client_name must not be empty".to_string(),
+            ));
+        }
+        let token_hash = token_sha256.trim();
+        if token_hash.len() != 64 || !token_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(CatalogError::InvalidInput(
+                "token_sha256 must be a 64-character hex digest".to_string(),
+            ));
+        }
+        let scopes_json = serde_json::to_string(scopes)
+            .map_err(|e| CatalogError::InvalidInput(format!("invalid scopes JSON: {e}")))?;
+
+        self.conn.execute(
+            "INSERT INTO catalog_access_control (
+                 key_id, client_name, key_sha256, scopes_json, enabled, revoked_at_ms, created_at_ms
+             ) VALUES (?1, ?2, ?3, ?4, 1, NULL, ?5)",
+            params![
+                key_id,
+                client_name,
+                token_hash.to_ascii_lowercase(),
+                scopes_json,
+                now_ms()
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Marks an access-control `key_id` as revoked in `catalog_access_control`.
+    /// Returns `Ok(true)` if the key existed and was marked revoked, or `Ok(false)` if not found.
+    pub fn revoke_access_key(&self, key_id: &str) -> Result<bool, CatalogError> {
+        let key_id = key_id.trim();
+        if key_id.is_empty() {
+            return Err(CatalogError::InvalidInput(
+                "key_id must not be empty".to_string(),
+            ));
+        }
+        let changed = self.conn.execute(
+            "UPDATE catalog_access_control
+             SET enabled = 0,
+                 revoked_at_ms = COALESCE(revoked_at_ms, ?2)
+             WHERE key_id = ?1",
+            params![key_id, now_ms()],
+        )?;
+        Ok(changed > 0)
+    }
+
+    /// Returns the set of all disabled or revoked `key_id` values for in-RAM rejection.
+    pub fn list_revoked_key_ids(&self) -> Result<HashSet<String>, CatalogError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT key_id
+             FROM catalog_access_control
+             WHERE enabled = 0 OR revoked_at_ms IS NOT NULL
+             ORDER BY key_id ASC",
+        )?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<rusqlite::Result<HashSet<_>>>()?)
+    }
+
     /// Lists all structural sensor probes ordered deterministically by `sensor_id`.
     pub fn list_sensors(&self) -> Result<Vec<SensorCatalogEntry>, CatalogError> {
         let mut stmt = self.conn.prepare(
@@ -1313,5 +1456,105 @@ mod tests {
         let _ = std::fs::remove_file(&dir2);
         let _ = std::fs::remove_file(format!("{path2}-wal"));
         let _ = std::fs::remove_file(format!("{path2}-shm"));
+    }
+
+    #[tokio::test]
+    async fn catalog_persists_basins_and_access_control_revocations() {
+        let dir = std::env::temp_dir().join(format!("dtk-cat-basin-{}.db", uuid::Uuid::new_v4()));
+        let path = dir.to_string_lossy().to_string();
+        let signer = BeaconSigner::from_seed([88u8; 32]);
+
+        let store =
+            DtkCatalogStore::open_and_migrate(&path, "DTK-W01", 1_796_600_000, &signer).unwrap();
+
+        // Validation rejects blank basin_id, blank display_name, invalid expected_hz, or bad coords
+        assert!(store
+            .upsert_basin(&StreamBasinSpec {
+                basin_id: "   ".into(),
+                display_name: "Bad".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_lat: None,
+                approx_lon: None,
+                approx_country: None,
+            })
+            .is_err());
+        assert!(store
+            .upsert_basin(&StreamBasinSpec {
+                basin_id: "lake:bad-hz".into(),
+                display_name: "Bad Hz".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 0.0,
+                approx_lat: None,
+                approx_lon: None,
+                approx_country: None,
+            })
+            .is_err());
+        assert!(store
+            .upsert_basin(&StreamBasinSpec {
+                basin_id: "lake:bad-lat".into(),
+                display_name: "Bad Lat".into(),
+                kind: WaterBodyKind::Lake,
+                expected_hz: 1.0,
+                approx_lat: Some(95.0),
+                approx_lon: Some(0.0),
+                approx_country: None,
+            })
+            .is_err());
+
+        let chapala = StreamBasinSpec {
+            basin_id: "lake:chapala".into(),
+            display_name: "Lago de Chapala".into(),
+            kind: WaterBodyKind::Lake,
+            expected_hz: 2.5,
+            approx_lat: Some(20.3),
+            approx_lon: Some(-103.0),
+            approx_country: Some("MX".into()),
+        };
+        store.upsert_basin(&chapala).unwrap();
+        let chapala_updated = StreamBasinSpec {
+            expected_hz: 5.0,
+            ..chapala
+        };
+        store.upsert_basin(&chapala_updated).unwrap();
+
+        let basins = store.list_basins().unwrap();
+        assert_eq!(basins.len(), 2);
+        let found = basins
+            .iter()
+            .find(|b| b.basin_id == "lake:chapala")
+            .expect("upserted basin present");
+        assert!((found.expected_hz - 5.0).abs() < 1e-9);
+        assert_eq!(found.approx_country.as_deref(), Some("MX"));
+
+        let raw_token = "dtk_stream_secret_sample_value";
+        let token_sha = sha256_hex(raw_token);
+        store
+            .insert_access_control_key(
+                "key-chapala-1",
+                "HydroNode",
+                &token_sha,
+                &["mcp:push".into(), "stream:read".into()],
+            )
+            .unwrap();
+        assert!(store.list_revoked_key_ids().unwrap().is_empty());
+
+        assert!(store.revoke_access_key("key-chapala-1").unwrap());
+        assert!(!store.revoke_access_key("nonexistent-key").unwrap());
+        let revoked = store.list_revoked_key_ids().unwrap();
+        assert!(revoked.contains("key-chapala-1"));
+        drop(store);
+
+        // AppState::new loads revoked_key_ids from catalog on startup
+        let mut cfg = crate::state::AppConfig::in_memory_for_test();
+        cfg.catalog_path = path.clone();
+        cfg.beacon_seed = [88u8; 32];
+        let state = crate::state::AppState::new(cfg).unwrap();
+        assert!(state.revoked_key_ids.read().await.contains("key-chapala-1"));
+        drop(state);
+
+        let _ = std::fs::remove_file(&dir);
+        let _ = std::fs::remove_file(format!("{path}-wal"));
+        let _ = std::fs::remove_file(format!("{path}-shm"));
     }
 }

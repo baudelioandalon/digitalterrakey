@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod routes;
 pub mod state;
 pub mod storage;

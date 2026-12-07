@@ -434,6 +434,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "digitalterrakey-mcp"
+version = "1.0.0"
+dependencies = [
+ "axum",
+ "digitalterrakey-crypto",
+ "digitalterrakey-domain",
+ "futures-util",
+ "hex",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tower",
+ "tracing",
+]
+
+[[package]]
 name = "digitalterrakey-server"
 version = "1.0.0"
 dependencies = [

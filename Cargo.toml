@@ -5,6 +5,7 @@ members = [
     "crates/digitalterrakey-crypto",
     "crates/digitalterrakey-wave",
     "crates/digitalterrakey-ingestors",
+    "crates/digitalterrakey-mcp",
     "crates/digitalterrakey-server",
 ]
 

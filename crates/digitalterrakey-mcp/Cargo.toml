@@ -1,0 +1,22 @@
+[package]
+name = "digitalterrakey-mcp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+homepage.workspace = true
+repository.workspace = true
+description = "Open-source MCP (JSON-RPC 2.0 2025-03-26 + 1Hz SSE) server crate for DigitalTerraKey"
+
+[dependencies]
+digitalterrakey-domain = { path = "../digitalterrakey-domain" }
+digitalterrakey-crypto = { path = "../digitalterrakey-crypto" }
+axum.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+hex.workspace = true

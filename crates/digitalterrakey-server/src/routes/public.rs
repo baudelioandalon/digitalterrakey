@@ -100,8 +100,22 @@ fn validate_fish_id(fish_id: &str) -> Result<(), HttpError> {
     Ok(())
 }
 
+async fn ensure_relay_synced(state: &AppState) -> Result<(), HttpError> {
+    if state.config.node_mode == NodeMode::Relay && state.upstream_catalog.read().await.is_none() {
+        return Err(HttpError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "RELAY_NOT_SYNCED",
+            "relay has not yet verified upstream catalog",
+        ));
+    }
+    Ok(())
+}
+
 #[utoipa::path(get, path = "/.well-known/digitalterrakey.json", responses((status = 200, body = WellKnownResponse)))]
-pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownResponse> {
+pub async fn well_known(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<WellKnownResponse>, HttpError> {
+    ensure_relay_synced(&state).await?;
     let beacon_public_key_hex = match state.config.node_mode {
         NodeMode::Primary => state.signer.public_key_hex(),
         NodeMode::Relay => state
@@ -112,13 +126,13 @@ pub async fn well_known(State(state): State<Arc<AppState>>) -> Json<WellKnownRes
             .beacon_pubkey_hex
             .clone(),
     };
-    Json(WellKnownResponse {
+    Ok(Json(WellKnownResponse {
         architect_version: ARCHITECT_VERSION.to_string(),
         spec_sha256: architect_v1_spec_sha256_hex(),
         beacon_public_key_hex,
         stream_ws: "/v1/stream".into(),
         openapi: "/v1/openapi.json".into(),
-    })
+    }))
 }
 
 #[utoipa::path(get, path = "/v1/openapi.json", responses((status = 200, description = "OpenAPI 3.1 JSON specification", content_type = "application/json")))]
@@ -183,7 +197,10 @@ pub async fn buoys(State(state): State<Arc<AppState>>) -> Json<Vec<BuoyTickState
 }
 
 #[utoipa::path(get, path = "/v1/genesis", responses((status = 200, body = GenesisStatusResponse)))]
-pub async fn get_genesis(State(state): State<Arc<AppState>>) -> Json<GenesisStatusResponse> {
+pub async fn get_genesis(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<GenesisStatusResponse>, HttpError> {
+    ensure_relay_synced(&state).await?;
     let ring = state.ring.read().await;
     let genesis = ring.genesis().clone();
     let reference_tick = ring
@@ -191,12 +208,12 @@ pub async fn get_genesis(State(state): State<Arc<AppState>>) -> Json<GenesisStat
         .map(|p| p.tick_unix_sec)
         .unwrap_or_else(now_sec);
     let elapsed_since_genesis_sec = genesis.elapsed_since_genesis(reference_tick);
-    Json(GenesisStatusResponse {
+    Ok(Json(GenesisStatusResponse {
         genesis,
         existence_seq: ring.existence_seq(),
         elapsed_since_genesis_sec,
         retained_ring_pulses: ring.retained_pulse_count(),
-    })
+    }))
 }
 
 #[utoipa::path(get, path = "/v1/catalog/v1", responses((status = 200, body = SignedCatalogManifest)))]

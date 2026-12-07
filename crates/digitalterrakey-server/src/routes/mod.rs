@@ -7,8 +7,10 @@ pub mod public;
 pub mod stream;
 pub mod threats;
 
-use crate::state::AppState;
-use axum::http::{HeaderMap, StatusCode};
+use crate::state::{AppState, NodeMode};
+use axum::extract::State;
+use axum::http::{HeaderMap, Method, StatusCode};
+use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -226,8 +228,27 @@ pub(crate) fn reserve_ingest_permit(
 )]
 pub struct ApiDoc;
 
+async fn reject_relay_mutations(
+    State(state): State<Arc<AppState>>,
+    req: axum::extract::Request,
+    next: Next,
+) -> Response {
+    if state.config.node_mode == NodeMode::Relay
+        && !matches!(*req.method(), Method::GET | Method::HEAD)
+    {
+        return HttpError::new(
+            StatusCode::FORBIDDEN,
+            "RELAY_READ_ONLY",
+            "relay nodes are read-only verifying mirrors",
+        )
+        .into_response();
+    }
+    next.run(req).await
+}
+
 pub fn build_router(state: Arc<AppState>) -> Router {
-    Router::new()
+    let is_relay = state.config.node_mode == NodeMode::Relay;
+    let mut router = Router::new()
         .route("/.well-known/digitalterrakey.json", get(public::well_known))
         .route("/v1/architect/versions", get(public::architect_versions))
         .route("/v1/openapi.json", get(public::openapi_json))
@@ -274,7 +295,14 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route(
             "/v1/ingest/facecheck/pulse",
             post(ingest::ingest_facecheck_pulse),
-        )
+        );
+    if is_relay {
+        router = router.layer(middleware::from_fn_with_state(
+            state.clone(),
+            reject_relay_mutations,
+        ));
+    }
+    router
         .layer(CorsLayer::permissive())
         .with_state(state)
 }

@@ -343,9 +343,13 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(config: AppConfig) -> Result<Arc<Self>, CatalogError> {
+    pub fn new(mut config: AppConfig) -> Result<Arc<Self>, CatalogError> {
         let signer = BeaconSigner::from_seed(config.beacon_seed);
-        let effective_catalog_path = if config.node_mode == NodeMode::Relay {
+        let is_relay = config.node_mode == NodeMode::Relay;
+        if is_relay {
+            config.archive_pulses_to_sqlite = false;
+        }
+        let effective_catalog_path = if is_relay {
             ":memory:"
         } else {
             config.catalog_path.as_str()
@@ -360,12 +364,11 @@ impl AppState {
         let buoys = catalog.list_buoy_origins()?;
         let ring = InMemoryRingSink::new(genesis);
 
-        let effective_db_path =
-            if config.node_mode == NodeMode::Relay && !config.archive_pulses_to_sqlite {
-                ":memory:"
-            } else {
-                config.db_path.as_str()
-            };
+        let effective_db_path = if is_relay {
+            ":memory:"
+        } else {
+            config.db_path.as_str()
+        };
         let store = PublicStore::open(effective_db_path)?;
         store.upsert_architect_version(&ArchitectVersionManifest {
             version: ARCHITECT_VERSION.to_string(),

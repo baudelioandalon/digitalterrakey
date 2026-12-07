@@ -2,7 +2,7 @@ use crate::catalog::verify_signed_catalog;
 use crate::ring_stream::{InMemoryRingSink, MAX_RING_PULSES};
 use crate::routes::public::GenesisStatusResponse;
 use crate::state::AppState;
-use digitalterrakey_crypto::verify_public_pulse;
+use digitalterrakey_crypto::{verify_public_pulse, BuoyMerkleTree};
 use digitalterrakey_domain::{
     PublicPulse, SignedCatalogManifest, StreamDeltaEnvelope, StreamTickMessage, WorldGenesis,
 };
@@ -14,6 +14,8 @@ use tokio_tungstenite::connect_async;
 use tokio_tungstenite::tungstenite::Message;
 
 const MAX_RECONNECT_BACKOFF_SECS: u64 = 30;
+const WS_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const WS_READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Verifies a signed upstream [`StreamTickMessage`] with strict Ed25519 signature checks,
 /// specification compatibility, monotonic tick progression, and `prev_pulse_hash` chaining
@@ -213,6 +215,14 @@ async fn ingest_verified_frame(
     msg: StreamTickMessage,
     first_frame_after_connect: bool,
 ) -> Result<(), String> {
+    let computed_merkle_root = hex::encode(BuoyMerkleTree::from_buoy_states(&msg.buoys).root());
+    if computed_merkle_root != msg.pulse.buoys_merkle_root {
+        return Err(format!(
+            "buoys merkle root mismatch at tick {}: pulse={}, computed={}",
+            msg.pulse.tick_unix_sec, msg.pulse.buoys_merkle_root, computed_merkle_root
+        ));
+    }
+
     let gap_check = {
         let mut ring = state.ring.write().await;
         match verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring) {
@@ -232,6 +242,18 @@ async fn ingest_verified_frame(
     if let Some(prev_pulse) = gap_check {
         verify_public_pulse(&msg.pulse, &genesis.beacon_pubkey_hex)
             .map_err(|e| format!("invalid pulse signature on reconnect: {e}"))?;
+        if msg.pulse.architect_version != genesis.architect_version {
+            return Err(format!(
+                "architect_version mismatch on reconnect: expected {}, got {}",
+                genesis.architect_version, msg.pulse.architect_version
+            ));
+        }
+        if msg.pulse.spec_sha256 != genesis.spec_sha256 {
+            return Err(format!(
+                "spec_sha256 mismatch on reconnect: expected {}, got {}",
+                genesis.spec_sha256, msg.pulse.spec_sha256
+            ));
+        }
 
         let gap_secs = msg.pulse.tick_unix_sec - prev_pulse.tick_unix_sec;
         if gap_secs <= MAX_RING_PULSES as i64 {
@@ -261,9 +283,9 @@ async fn ingest_verified_frame(
                 gap_secs,
                 "relay reconnect gap exceeded 60s ring window; resetting ring to verified genesis"
             );
-            let mut ring = state.ring.write().await;
-            *ring = InMemoryRingSink::new(genesis.clone());
-            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut ring)?;
+            let mut reset_ring = InMemoryRingSink::new(genesis.clone());
+            verify_and_ingest_relay_tick(&genesis.beacon_pubkey_hex, msg.clone(), &mut reset_ring)?;
+            *state.ring.write().await = reset_ring;
         }
     }
 
@@ -282,7 +304,7 @@ async fn run_relay_session(
     let (genesis, manifest) =
         fetch_and_verify_upstream_metadata(state, client, upstream_base).await?;
 
-    *state.upstream_catalog.write().await = Some(manifest);
+    // Hydrate state.ring BEFORE exposing upstream_catalog so /v1/genesis & /.well-known never see unhydrated ring
     {
         let mut ring = state.ring.write().await;
         if ring.genesis() != &genesis {
@@ -291,9 +313,16 @@ async fn run_relay_session(
             *state.last_tick.lock().await = 0;
         }
     }
+    *state.upstream_catalog.write().await = Some(manifest);
 
-    let (mut ws_stream, _) = connect_async(ws_url)
+    let (mut ws_stream, _) = tokio::time::timeout(WS_CONNECT_TIMEOUT, connect_async(ws_url))
         .await
+        .map_err(|_| {
+            format!(
+                "WebSocket connect to {ws_url} timed out after {}s",
+                WS_CONNECT_TIMEOUT.as_secs()
+            )
+        })?
         .map_err(|e| format!("WebSocket connect to {ws_url} failed: {e}"))?;
 
     tracing::info!(
@@ -305,7 +334,18 @@ async fn run_relay_session(
     );
 
     let mut first_frame_after_connect = true;
-    while let Some(frame_res) = ws_stream.next().await {
+    loop {
+        let next_item = tokio::time::timeout(WS_READ_TIMEOUT, ws_stream.next())
+            .await
+            .map_err(|_| {
+                format!(
+                    "WebSocket read timed out after {}s without upstream frame",
+                    WS_READ_TIMEOUT.as_secs()
+                )
+            })?;
+        let Some(frame_res) = next_item else {
+            break;
+        };
         let frame = frame_res.map_err(|e| format!("WebSocket read error: {e}"))?;
         let msg = match frame {
             Message::Text(text) => match serde_json::from_str::<StreamTickMessage>(text.as_str()) {
@@ -343,7 +383,16 @@ async fn run_relay_session(
                 first_frame_after_connect = false;
             }
             Err(reason) => {
-                tracing::warn!(%reason, "rejected unverified upstream relay tick");
+                tracing::warn!(
+                    %reason,
+                    first_frame_after_connect,
+                    "rejected unverified upstream relay tick"
+                );
+                if first_frame_after_connect {
+                    return Err(format!(
+                        "initial upstream stream verification failed: {reason}"
+                    ));
+                }
             }
         }
     }
@@ -653,5 +702,295 @@ mod tests {
         assert!(env_cfg
             .apply_cli_args(["--mode".to_string(), "invalid".to_string()])
             .is_err());
+    }
+
+    #[tokio::test]
+    async fn ingest_verified_frame_rejects_altered_or_stripped_buoys_with_valid_signed_pulse() {
+        use digitalterrakey_crypto::BuoyMerkleTree;
+        use digitalterrakey_domain::{BuoySourceKind, BuoyTickState, TwoCharFragment};
+
+        let signer = BeaconSigner::from_seed([44u8; 32]);
+        let pubkey = signer.public_key_hex();
+        let genesis = WorldGenesis {
+            world_id: "DTK-W01".into(),
+            architect_version: ARCHITECT_VERSION.into(),
+            catalog_version: DTK_CATALOG_VERSION.into(),
+            spec_sha256: architect_v1_spec_sha256_hex(),
+            genesis_unix_sec: 2_000,
+            beacon_pubkey_hex: pubkey.clone(),
+        };
+        let mut cfg = AppConfig::in_memory_for_test();
+        cfg.node_mode = NodeMode::Relay;
+        let state = AppState::new(cfg).unwrap();
+        *state.ring.write().await = InMemoryRingSink::new(genesis.clone());
+
+        let buoy = BuoyTickState {
+            buoy_id: "NDBC-46026".into(),
+            name: "San Francisco Offshore".into(),
+            source_kind: BuoySourceKind::NoaaNdbc,
+            lat: 37.755,
+            lon: -122.839,
+            root_hex: "c".repeat(64),
+            current_fragment: TwoCharFragment::new('4', 'd').unwrap(),
+            last_observed_at_ms: 2_001_000,
+        };
+        let merkle = BuoyMerkleTree::from_buoy_states(std::slice::from_ref(&buoy));
+        let pulse = signer.sign_pulse(
+            2_001,
+            [0u8; 32],
+            merkle.root(),
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            0,
+            0,
+        );
+        let client = reqwest::Client::new();
+
+        // 1. Valid signed PublicPulse + stripped msg.buoys -> MUST reject before touching ring
+        let stripped_msg = StreamTickMessage {
+            pulse: pulse.clone(),
+            buoys: vec![],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+        };
+        let stripped_res = ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &genesis,
+            stripped_msg,
+            false,
+        )
+        .await;
+        assert!(stripped_res.is_err());
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 0);
+
+        // 2. Valid signed PublicPulse + altered buoy fragment -> MUST reject before touching ring
+        let mut altered_buoy = buoy.clone();
+        altered_buoy.current_fragment = TwoCharFragment::new('9', 'f').unwrap();
+        let altered_msg = StreamTickMessage {
+            pulse: pulse.clone(),
+            buoys: vec![altered_buoy],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+        };
+        let altered_res = ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &genesis,
+            altered_msg,
+            false,
+        )
+        .await;
+        assert!(altered_res.is_err());
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 0);
+
+        // 3. Valid signed PublicPulse + authentic buoys -> accepted
+        let valid_msg = StreamTickMessage {
+            pulse,
+            buoys: vec![buoy],
+            active_waves: vec![],
+            bio_events: vec![],
+            maritime_events: vec![],
+            kraken_alerts: vec![],
+        };
+        ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &genesis,
+            valid_msg,
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 1);
+    }
+
+    #[tokio::test]
+    async fn ingest_verified_frame_validates_spec_before_sixty_sec_ring_reset() {
+        use digitalterrakey_crypto::BuoyMerkleTree;
+
+        let signer = BeaconSigner::from_seed([55u8; 32]);
+        let pubkey = signer.public_key_hex();
+        let real_genesis = WorldGenesis {
+            world_id: "DTK-W01".into(),
+            architect_version: ARCHITECT_VERSION.into(),
+            catalog_version: DTK_CATALOG_VERSION.into(),
+            spec_sha256: architect_v1_spec_sha256_hex(),
+            genesis_unix_sec: 2_000,
+            beacon_pubkey_hex: pubkey.clone(),
+        };
+        let mut cfg = AppConfig::in_memory_for_test();
+        cfg.node_mode = NodeMode::Relay;
+        let state = AppState::new(cfg).unwrap();
+        *state.ring.write().await = InMemoryRingSink::new(real_genesis);
+
+        let empty_root = BuoyMerkleTree::from_buoy_states(&[]).root();
+        let p0 = signer.sign_pulse(
+            2_001,
+            [0u8; 32],
+            empty_root,
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            0,
+            0,
+        );
+        let client = reqwest::Client::new();
+        ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &WorldGenesis {
+                world_id: "DTK-W01".into(),
+                architect_version: ARCHITECT_VERSION.into(),
+                catalog_version: DTK_CATALOG_VERSION.into(),
+                spec_sha256: architect_v1_spec_sha256_hex(),
+                genesis_unix_sec: 2_000,
+                beacon_pubkey_hex: pubkey.clone(),
+            },
+            StreamTickMessage {
+                pulse: p0.clone(),
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            false,
+        )
+        .await
+        .unwrap();
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 1);
+
+        // Send frame with gap > 60s whose spec_sha256 mismatches expected genesis -> MUST NOT wipe ring
+        let mismatched_genesis = WorldGenesis {
+            world_id: "DTK-W01".into(),
+            architect_version: ARCHITECT_VERSION.into(),
+            catalog_version: DTK_CATALOG_VERSION.into(),
+            spec_sha256: "00".repeat(32),
+            genesis_unix_sec: 2_000,
+            beacon_pubkey_hex: pubkey,
+        };
+        let p_future = signer.sign_pulse(
+            2_100,
+            [0u8; 32],
+            empty_root,
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            0,
+            0,
+        );
+        let res = ingest_verified_frame(
+            &state,
+            &client,
+            "http://127.0.0.1:9",
+            &mismatched_genesis,
+            StreamTickMessage {
+                pulse: p_future,
+                buoys: vec![],
+                active_waves: vec![],
+                bio_events: vec![],
+                maritime_events: vec![],
+                kraken_alerts: vec![],
+            },
+            true,
+        )
+        .await;
+        assert!(res.is_err());
+        assert_eq!(state.ring.read().await.retained_pulse_count(), 1);
+        assert_eq!(
+            state.ring.read().await.latest_pulse().unwrap().pulse_hash,
+            p0.pulse_hash
+        );
+    }
+
+    #[tokio::test]
+    async fn run_relay_session_recycles_on_bridge_404_when_first_frame_has_gap() {
+        use crate::build_router;
+        use crate::ticker::run_single_tick;
+
+        let primary_cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_WORLD_ID" => Some("DTK-W01".into()),
+            "DIGITALTERRAKEY_GENESIS_UNIX_SEC" => Some("1796600000".into()),
+            "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("66".repeat(32)),
+            "DIGITALTERRAKEY_CATALOG_PATH" => Some(":memory:".into()),
+            "DIGITALTERRAKEY_DB_PATH" => Some(":memory:".into()),
+            "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+            _ => None,
+        });
+        let primary_state = AppState::new(primary_cfg).unwrap();
+        let primary_genesis = primary_state.ring.read().await.genesis().clone();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let base = format!("http://{addr}");
+        let srv = tokio::spawn({
+            let st = primary_state.clone();
+            async move {
+                let _ = axum::serve(listener, build_router(st)).await;
+            }
+        });
+
+        let relay_cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+            "DIGITALTERRAKEY_UPSTREAM_URL" => Some(base.clone()),
+            _ => None,
+        });
+        let relay_state = AppState::new(relay_cfg).unwrap();
+        {
+            let mut ring = relay_state.ring.write().await;
+            *ring = InMemoryRingSink::new(primary_genesis.clone());
+            // Pre-seed relay at tick 1_796_600_000; primary never had tick 1_796_600_001
+            let p0 = primary_state.signer.sign_pulse(
+                1_796_600_000,
+                [0u8; 32],
+                [1u8; 32],
+                [2u8; 32],
+                EntropyHealth::Healthy,
+                0,
+                0,
+                0,
+            );
+            ring.record_tick(p0, vec![], vec![]);
+        }
+
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let ws_url = derive_ws_stream_url(&base).unwrap();
+        let mut backoff = 1_u64;
+
+        let sess_task = tokio::spawn({
+            let st = relay_state.clone();
+            let b = base.clone();
+            async move { run_relay_session(&st, &client, &b, &ws_url, &mut backoff).await }
+        });
+
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while primary_state.stream_tx.receiver_count() < 1 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+
+        // Primary jumps straight to tick 1_796_600_002 -> /v1/beacon/1796600001 returns 404 -> session must recycle (Err)
+        let _ = run_single_tick(&primary_state, 1_796_600_002).await;
+        let res = tokio::time::timeout(Duration::from_secs(3), sess_task)
+            .await
+            .expect("session exited cleanly on unbridgeable gap instead of looping forever")
+            .unwrap();
+        assert!(res.is_err());
+
+        srv.abort();
     }
 }

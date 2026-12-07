@@ -2417,9 +2417,131 @@ async fn live_tcp_primary_to_verifying_relay_e2e_verifies_catalog_and_rejects_ta
     tokio::time::sleep(Duration::from_millis(150)).await;
     assert!(bad_pin_state.upstream_catalog.read().await.is_none());
     assert!(bad_pin_state.ring.read().await.latest_pulse().is_none());
+    let bad_pin_app = build_router(bad_pin_state.clone());
+    for path in [
+        "/v1/genesis",
+        "/.well-known/digitalterrakey.json",
+        "/v1/catalog/v1",
+    ] {
+        let resp = bad_pin_app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body_json(resp).await["error_code"], "RELAY_NOT_SYNCED");
+    }
 
     bad_pin_loop.abort();
     relay_loop.abort();
     relay_srv.abort();
     primary_srv.abort();
+}
+
+#[tokio::test]
+async fn relay_mode_enforces_503_before_sync_and_403_read_only_on_mutations() {
+    use digitalterrakey_server::state::NodeMode;
+
+    let uid = uuid::Uuid::new_v4();
+    let bogus_db = std::env::temp_dir().join(format!("dtk-relay-unused-{uid}.db"));
+    let bogus_cat = std::env::temp_dir().join(format!("dtk-relay-unused-cat-{uid}.db"));
+
+    let mut cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_NODE_MODE" => Some("relay".into()),
+        "DIGITALTERRAKEY_UPSTREAM_URL" => Some("http://127.0.0.1:9".into()),
+        "DIGITALTERRAKEY_ARCHIVE_SQLITE" => Some("true".into()),
+        "DIGITALTERRAKEY_DB_PATH" => Some(bogus_db.to_string_lossy().into_owned()),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(bogus_cat.to_string_lossy().into_owned()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        _ => None,
+    });
+    cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
+    assert_eq!(cfg.node_mode, NodeMode::Relay);
+
+    let state = AppState::new(cfg).unwrap();
+    assert!(
+        !state.config.archive_pulses_to_sqlite,
+        "relay mode must force archive_pulses_to_sqlite = false"
+    );
+    assert!(!bogus_db.exists(), "relay mode must never open disk db_path");
+    assert!(
+        !bogus_cat.exists(),
+        "relay mode must never open disk catalog_path"
+    );
+
+    let app = build_router(state);
+
+    // 1. Pre-sync relay must fail closed with 503 RELAY_NOT_SYNCED on genesis, well-known, and catalog
+    for path in [
+        "/v1/genesis",
+        "/.well-known/digitalterrakey.json",
+        "/v1/catalog/v1",
+    ] {
+        let resp = app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::SERVICE_UNAVAILABLE,
+            "expected 503 on pre-sync {path}"
+        );
+        let json = body_json(resp).await;
+        assert_eq!(json["error_code"], "RELAY_NOT_SYNCED");
+    }
+
+    // 2. Read-only GET routes remain operational (200)
+    for get_path in ["/v1/health", "/v1/buoys", "/v1/openapi.json"] {
+        let resp = app
+            .clone()
+            .oneshot(Request::get(get_path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "expected 200 on {get_path}");
+    }
+
+    // 3. All mutation, signing, key-derivation, forge, and ingest endpoints return 403 RELAY_READ_ONLY
+    for (method, path, body) in [
+        (
+            "POST",
+            "/v1/keys/derive",
+            r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"format":"raw_seed"}"#,
+        ),
+        (
+            "POST",
+            "/v1/probe/scan",
+            r#"{"lat":20.6597,"lon":-103.3496,"zoom":20.0,"radius_m":500,"discovered_places":[]}"#,
+        ),
+        ("POST", "/v1/forge/session", ""),
+        ("POST", "/v1/forge/00000000-0000-0000-0000-000000000000/pick", "{}"),
+        (
+            "POST",
+            "/v1/forge/00000000-0000-0000-0000-000000000000/finalize",
+            "{}",
+        ),
+        ("POST", "/v1/ingest/facecheck/pulse", "{}"),
+        ("POST", "/v1/accounts/events", "{}"),
+        ("POST", "/v1/lighthouses/LH-MXZLO/dock", "{}"),
+        ("POST", "/v1/threat/honeypot", "{}"),
+        ("POST", "/v1/threat/kraken/simulate", "{}"),
+        ("POST", "/v1/data/api-keys", "{}"),
+    ] {
+        let req = Request::builder()
+            .method(method)
+            .uri(path)
+            .header("content-type", "application/json")
+            .header("x-api-key", "test-api-key")
+            .body(Body::from(body))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(
+            resp.status(),
+            StatusCode::FORBIDDEN,
+            "expected 403 RELAY_READ_ONLY on {method} {path}"
+        );
+        let json = body_json(resp).await;
+        assert_eq!(json["error_code"], "RELAY_READ_ONLY");
+        assert_eq!(json["message"], "relay nodes are read-only verifying mirrors");
+    }
 }

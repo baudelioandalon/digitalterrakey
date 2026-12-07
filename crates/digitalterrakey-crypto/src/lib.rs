@@ -22,6 +22,8 @@ pub enum CryptoError {
     InvalidSignature,
     #[error("canonical pulse hash mismatch")]
     PulseHashMismatch,
+    #[error("catalog hash mismatch")]
+    CatalogHashMismatch,
     #[error("invalid HD derivation path: {0}")]
     InvalidDerivationPath(String),
     #[error("kdf failure: {0}")]
@@ -219,6 +221,60 @@ mod part1_tests {
                 expected: 32,
                 actual: 2
             }
+        ));
+    }
+
+    #[test]
+    fn catalog_bytes_signing_and_verification_roundtrip_and_tamper_rejection() {
+        let signer = BeaconSigner::from_seed([19u8; 32]);
+        let other = BeaconSigner::from_seed([23u8; 32]);
+        let payload = br#"{"catalog_version":"DTK_CATALOG:v1.0.0","world_id":"DTK-W01"}"#;
+
+        let (cid_hex, sig_hex) = signer.sign_catalog_bytes(payload);
+        assert_eq!(cid_hex.len(), 64);
+        assert_eq!(sig_hex.len(), 128);
+
+        let mut expected_hasher = blake3::Hasher::new();
+        expected_hasher.update(b"DIGITALTERRAKEY:ARCH:v1:CATALOG_MANIFEST");
+        expected_hasher.update(payload);
+        assert_eq!(cid_hex, hex::encode(expected_hasher.finalize().as_bytes()));
+
+        verify_catalog_bytes(payload, &cid_hex, &sig_hex, &signer.public_key_hex()).unwrap();
+
+        // Tampered payload fails
+        assert!(verify_catalog_bytes(
+            br#"{"catalog_version":"DTK_CATALOG:v1.0.0","world_id":"DTK-W99"}"#,
+            &cid_hex,
+            &sig_hex,
+            &signer.public_key_hex()
+        )
+        .is_err());
+
+        // Tampered CID fails
+        let mut bad_cid = cid_hex.clone();
+        bad_cid.replace_range(0..1, if bad_cid.starts_with('0') { "1" } else { "0" });
+        assert!(verify_catalog_bytes(payload, &bad_cid, &sig_hex, &signer.public_key_hex()).is_err());
+
+        // Tampered signature fails
+        let mut bad_sig = sig_hex.clone();
+        bad_sig.replace_range(0..1, if bad_sig.starts_with('0') { "1" } else { "0" });
+        assert!(verify_catalog_bytes(payload, &cid_hex, &bad_sig, &signer.public_key_hex()).is_err());
+
+        // Wrong public key fails
+        assert!(verify_catalog_bytes(payload, &cid_hex, &sig_hex, &other.public_key_hex()).is_err());
+
+        // Non-canonical uppercase CID and malformed hex/lengths fail closed
+        assert!(matches!(
+            verify_catalog_bytes(payload, &cid_hex.to_uppercase(), &sig_hex, &signer.public_key_hex()),
+            Err(CryptoError::CatalogHashMismatch)
+        ));
+        assert!(matches!(
+            verify_catalog_bytes(payload, "abcd", &sig_hex, &signer.public_key_hex()),
+            Err(CryptoError::CatalogHashMismatch)
+        ));
+        assert!(matches!(
+            verify_catalog_bytes(payload, "zzzz", &sig_hex, &signer.public_key_hex()),
+            Err(CryptoError::InvalidHex(_))
         ));
     }
 }

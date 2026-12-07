@@ -4,6 +4,7 @@ use digitalterrakey_domain::{
 };
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use sha3::{Digest, Sha3_256};
+use subtle::ConstantTimeEq;
 
 pub fn canonical_pulse_bytes(
     architect_version: &str,
@@ -118,6 +119,49 @@ impl BeaconSigner {
         let sig: Signature = self.signing_key.sign(&digest);
         (digest, frag, hex::encode(sig.to_bytes()))
     }
+
+    /// Hashes `payload_bytes` with domain-separated BLAKE3 and signs the digest with Ed25519.
+    /// Returns `(cid_blake3_hex, signature_hex)`.
+    pub fn sign_catalog_bytes(&self, payload_bytes: &[u8]) -> (String, String) {
+        let cid = hash_catalog_bytes(payload_bytes);
+        let sig: Signature = self.signing_key.sign(&cid);
+        (hex::encode(cid), hex::encode(sig.to_bytes()))
+    }
+}
+
+/// Computes the domain-separated BLAKE3 CID (`DIGITALTERRAKEY:ARCH:v1:CATALOG_MANIFEST`)
+/// for canonical catalog payload bytes.
+pub fn hash_catalog_bytes(payload_bytes: &[u8]) -> [u8; 32] {
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(format!("{ARCHITECT_DOMAIN_PREFIX}:CATALOG_MANIFEST").as_bytes());
+    hasher.update(payload_bytes);
+    *hasher.finalize().as_bytes()
+}
+
+/// Verifies a catalog payload's domain-separated BLAKE3 CID and strict Ed25519 signature.
+pub fn verify_catalog_bytes(
+    payload_bytes: &[u8],
+    expected_cid_hex: &str,
+    signature_hex: &str,
+    public_key_hex: &str,
+) -> Result<(), CryptoError> {
+    let verifying_key = decode_verifying_key(public_key_hex)?;
+    let expected_cid: [u8; 32] = hex::decode(expected_cid_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::CatalogHashMismatch)?;
+    let actual_cid = hash_catalog_bytes(payload_bytes);
+    if !bool::from(actual_cid.ct_eq(&expected_cid)) || hex::encode(actual_cid) != expected_cid_hex {
+        return Err(CryptoError::CatalogHashMismatch);
+    }
+    let sig_bytes: [u8; 64] = hex::decode(signature_hex)
+        .map_err(|e| CryptoError::InvalidHex(e.to_string()))?
+        .try_into()
+        .map_err(|_| CryptoError::InvalidSignature)?;
+    let sig = Signature::from_bytes(&sig_bytes);
+    verifying_key
+        .verify_strict(&actual_cid, &sig)
+        .map_err(|_| CryptoError::InvalidSignature)
 }
 
 fn decode_verifying_key(public_key_hex: &str) -> Result<VerifyingKey, CryptoError> {

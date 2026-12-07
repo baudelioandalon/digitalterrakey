@@ -1,0 +1,230 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "episode": "EP. 02/04 · LA MAREA VIVA Y LOS SIMBIONTES",
+  "voice": "es-MX-DaliaNeural",
+  "targetDurationSec": 540.0,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "ep2_act1",
+      "layerTag": "ACTO 1 · CAPA 2 · LA MAREA DIGITAL",
+      "title": "Flujo Vivo del Internet Planetario",
+      "accent": "#00E5FF",
+      "depth": 0.35,
+      "transitionOut": "twochar-funnel",
+      "beats": [
+        {
+          "id": "ep2_s1_recap",
+          "text": "En el episodio anterior anclamos las raíces físicas en boyas reales, faros portuarios y pulsos humanos sin datos personales. Ahora damos el salto a la Capa Dos: la Marea Digital Viva. Cada segundo, millones de noticias, ediciones y señales públicas cruzan el planeta convirtiendo la actividad humana abierta en un océano criptográfico imposible de simular.",
+          "footerLabel": "TRANSICIÓN CAPA 1 → CAPA 2 · MAREA VIVA",
+          "footerValue": "Raíces Físicas (Boyas/Faros/Peces) + Actividad Pública Global a 1.0 Hz",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep2_s1_gdelt",
+          "text": "La primera corriente llega desde el proyecto GDELT, que observa en vivo noticias, eventos y registros visuales georreferenciados en más de cien idiomas. Nuestro conector ingiere el flujo público, extrae exclusivamente señales matemáticas y jamás retiene textos completos ni perfiles individuales, transformando el pulso informativo mundial en movimientos de marea impredecibles.",
+          "footerLabel": "CORRIENTE ABIERTA · PROYECTO GDELT",
+          "footerValue": "TideSourceKind::Gdelt · Eventos globales geolocalizados en tiempo real",
+          "sfx": "data_stream"
+        },
+        {
+          "id": "ep2_s1_wikimedia",
+          "text": "En paralelo, escuchamos Wikimedia EventStreams mediante eventos SSE continuos: cada corrección, traducción o artículo editado por seres humanos en cualquier rincón de la Tierra dispara un pulso instantáneo en el canal. Nadie puede predecir quién corregirá una página el próximo segundo, aportando un caos humano auténtico, auditado y completamente abierto.",
+          "footerLabel": "CORRIENTE EN VIVO · WIKIMEDIA EVENTSTREAMS",
+          "footerValue": "TideSourceKind::WikimediaSse · Streaming SSE por segundo sin PII",
+          "sfx": "ping_ripple"
+        },
+        {
+          "id": "ep2_s1_rss_geo",
+          "text": "Sumamos feeds RSS y Atom distribuidos junto con cuentas geográficas registradas vía HTTP POST. Al autenticarse con su llave privada por cabecera, cada cuenta anclada a una coordenada aporta fotos, alertas o crónicas locales; el servidor calcula su resumen digestivo al instante y descarta el archivo original sin guardarlo.",
+          "footerLabel": "RSS DISTRIBUIDOS Y CUENTAS GEOGRÁFICAS",
+          "footerValue": "POST /v1/accounts/events + header x-account-key → Hash efímero sin payload",
+          "sfx": "api_connect"
+        },
+        {
+          "id": "ep2_s1_twochar_intro",
+          "text": "Pero ingerir internet sin control abriría riesgos legales, sesgos estadísticos y saturación de memoria. Por eso DigitalTerraKey no almacena el contenido de medios ni mensajes: hace pasar cada evento por un embudo criptográfico estricto que extrae un fragmento mínimo de dos caracteres, destilando pura entropía limpia hacia el motor central.",
+          "footerLabel": "DESTILACIÓN SIN RETENCIÓN DE CONTENIDO",
+          "footerValue": "Cero almacenamiento de noticias o medios · Solo fragmentos aleatorios uniformes",
+          "sfx": "ocean_ping"
+        }
+      ]
+    },
+    {
+      "id": "ep2_act2",
+      "layerTag": "ACTO 2 · WEBHOOKS Y MARCAS REGISTRADAS",
+      "title": "Auto-Enlaces Verificados y Arrecifes de Marca",
+      "accent": "#FFB800",
+      "depth": 0.5,
+      "transitionOut": "lighthouse-sweep",
+      "beats": [
+        {
+          "id": "ep2_s2_webhooks_get_post",
+          "text": "Aquí ocurre un cambio profundo en cómo conversa el software: las aplicaciones, páginas web y bases de datos no esperan integración manual, sino que se comunican mediante webhooks y peticiones GET y POST verificadas internamente entre sí, validando firmas HMAC y llaves SHA-256 con permisos por alcance en cada intercambio.",
+          "footerLabel": "WEBHOOKS Y GET / POST VERIFICADOS",
+          "footerValue": "HMAC + Scoped API Keys (SHA-256) · Autenticación mutua entre servicios",
+          "sfx": "api_connect"
+        },
+        {
+          "id": "ep2_s2_self_links",
+          "text": "Cada vez que una tienda confirma inventario vía POST o una base de datos responde un GET verificado por webhook, ambas entidades generan sus propios enlaces topológicos en el mapa marino. Así los sitios no viven aislados: tejen rutas verificadas automáticamente según su flujo real de peticiones y dependencias mutuas.",
+          "footerLabel": "GENERACIÓN AUTÓNOMA DE ENLACES",
+          "footerValue": "Cada verificación GET/POST/Webhook traza un nuevo puente navegable en vivo",
+          "sfx": "bloom_cards"
+        },
+        {
+          "id": "ep2_s2_brands_api",
+          "text": "Sobre esta malla nace nuestra API oficial para marcas registradas como DiDi, Uber, Coca-Cola o comercios regionales. Al registrar sus nodos y transmitir pulsos operativos, cada marca convierte parte de su logística o promociones geolocalizadas en señales vivas verificables, protegiendo siempre la privacidad absoluta de sus compradores.",
+          "footerLabel": "API OFICIAL PARA MARCAS REGISTRADAS",
+          "footerValue": "DiDi · Uber · Coca-Cola → Streams comerciales verificados sin PII",
+          "sfx": "market_chime"
+        },
+        {
+          "id": "ep2_s2_multi_reefs",
+          "text": "Además, una misma entidad de una misma especie puede habitar múltiples arrecifes a la vez. Una marca como DiDi o Coca-Cola tiene presencia simultánea en arrecifes abiertos de agua salada, redes curadas de agua dulce y estuarios de APIs, haciendo visible y autocontenido todo el mapa vivo del internet comercial.",
+          "footerLabel": "MISMA ESPECIE EN MÚLTIPLES ARRECIFES",
+          "footerValue": "DiDi & Coca-Cola replicados entre Agua Salada, Agua Dulce y Estuarios",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "ep2_s2_stream_value",
+          "text": "Cada enlace auto-verificado y cada stream de marca conectado genera valor económico tangible dentro de la red: los comercios obtienen visibilidad geolocalizada en tiempo real y los consumidores o socios de datos liquidan sus servicios directamente con nuestra moneda nativa DTK sobre cada segundo certificado.",
+          "footerLabel": "ECONOMÍA DE CONECTIVIDAD EN $DTK",
+          "footerValue": "Streams B2B + Enlaces verificados + Visibilidad geolocalizada → Liquidado en $DTK",
+          "sfx": "economy_flow"
+        }
+      ]
+    },
+    {
+      "id": "ep2_act3",
+      "layerTag": "ACTO 3 · BIOLOGÍA DIGITAL · SIMBIONTES",
+      "title": "Especies Complementarias y Ecosistema Vivo",
+      "accent": "#2DD4BF",
+      "depth": 0.65,
+      "transitionOut": "submarine-dive",
+      "beats": [
+        {
+          "id": "ep2_s3_taxonomy_types",
+          "text": "Para representar esa riqueza real, nuestro dominio en Rust clasifica el océano digital en tres tipos de agua y cinco ecosistemas: agua salada para el internet abierto, agua dulce para redes académicas o privadas y estuarios para los puentes API; organizados en arrecifes de coral, atolones, fosas abisales, cardúmenes y nubes pelágicas.",
+          "footerLabel": "TAXONOMÍA MARINA · DIGITALTERRAKEY-DOMAIN",
+          "footerValue": "Saltwater · Freshwater · Estuary × CoralReef · Atoll · AbyssalTrench · Shoal",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep2_s3_uber_pair",
+          "text": "Como en la biología marina real, existen especies digitales que se complementan para sobrevivir y crecer juntas. Un caso claro son Uber y Uber Eats: movilidad urbana y entrega de alimentos forman un dúo interdependiente cuyos webhooks y rutas de reparto se retroalimentan minuto a minuto sobre las mismas colonias.",
+          "footerLabel": "ESPECIES COMPLEMENTARIAS EN ARRECIFE",
+          "footerValue": "Uber (Movilidad) ↔ Uber Eats (Reparto) · Cooperación vía webhooks",
+          "sfx": "symbiont_harmony"
+        },
+        {
+          "id": "ep2_s3_didi_mirror",
+          "text": "Frente a ellos navega otro cardumen marítimo complementario: DiDi y DiDi Comida. Ambas familias compiten por usuarios reales en la superficie terrestre, pero en las profundidades comparten aguas, miden tiempos de respuesta, trazan corrientes vecinas y permiten comparar la densidad económica de cada corredor urbano sin espiar a nadie.",
+          "footerLabel": "GRUPOS MARÍTIMOS COMPITIENDO EN EL ESTUARIO",
+          "footerValue": "[Uber + Uber Eats] ⇄ [DiDi + DiDi Comida] · Equilibrio vivo en la marea",
+          "sfx": "symbiont_harmony"
+        },
+        {
+          "id": "ep2_s3_symbiotic_chain",
+          "text": "Alrededor de esos grandes grupos orbitan verdaderos simbiontes digitales: pasarelas de pago, mapas en tiempo real, validación de identidad FaceCheck sin PII, inventarios de fonditas y motores de cobro en DTK. Cada pez menor limpia, verifica o abastece al mayor, creando cadenas simbióticas completas imposibles de sostener en silencio.",
+          "footerLabel": "SIMBIONTES DEL ECOSISTEMA DIGITAL",
+          "footerValue": "Pagos · Mapas · KYC FaceCheck (0 PII) · Inventarios · Liquidación $DTK",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep2_s3_living_internet",
+          "text": "Así, paso a paso, el internet deja de ser una lista fría de enlaces rotos o servidores opacos: se vuelve visible como una estructura vital autocontenida, donde aplicaciones, marcas, usuarios y comercios respiran en simbiosis verificable cada segundo bajo las leyes de un océano vivo.",
+          "footerLabel": "INTERNET VISIBLE Y AUTOCONTENIDO",
+          "footerValue": "Topología viva auto-enlazada · Cooperación simbiótica verificable a 1.0 Hz",
+          "sfx": "heartbeat_bloom"
+        }
+      ]
+    },
+    {
+      "id": "ep2_act4",
+      "layerTag": "ACTO 4 · REGLA DE LOS 2 CARACTERES",
+      "title": "Irreversibilidad Matemática y Cero Sesgo",
+      "accent": "#00FF9D",
+      "depth": 0.78,
+      "transitionOut": "orbital-drop",
+      "beats": [
+        {
+          "id": "ep2_s4_sha3_pipeline",
+          "text": "¿Cómo extraemos azar puro de noticias, webhooks y simbiontes sin exponer un solo dato? Todo evento que entra a la Marea Digital atraviesa SHA3-256 bajo el prefijo de dominio TIDE_EVENT junto con su identificador, bytes crudos e instante en nanosegundos, generando un resumen hexadecimal estándar de sesenta y cuatro caracteres.",
+          "footerLabel": "SHA3-256 CON SEPARACIÓN DE DOMINIO",
+          "footerValue": "SHA3-256(\"DTK:ARCH:v1:TIDE_EVENT\" || source_id || bytes || fetched_at_ns)",
+          "sfx": "core_ignite"
+        },
+        {
+          "id": "ep2_s4_twochar_cut",
+          "text": "Sobre esos sesenta y cuatro caracteres aplicamos la regla determinista de extracción: recorremos la cadena de izquierda a derecha buscando únicamente el primer dígito decimal del cero al nueve y la primera letra hexadecimal de la a a la f, con respaldo matemático fijo si faltaran. El resultado es un par mínimo, como siete efe.",
+          "footerLabel": "EXTRACCIÓN DETERMINISTA TWOCHARFRAGMENT",
+          "footerValue": "1er dígito ['0'..'9'] + 1ra letra ['a'..'f'] → 60 estados (~5.907 bits/evento)",
+          "sfx": "laser_cut"
+        },
+        {
+          "id": "ep2_s4_irreversible",
+          "text": "Este corte drástico descarta más del noventa y seis punto ocho por ciento del hash original: de doscientos cincuenta y seis bits sobreviven apenas cinco punto nueve bits por evento. Es matemáticamente imposible reconstruir a la inversa qué noticia de GDELT, qué pedido o qué webhook produjo ese par.",
+          "footerLabel": "> 96.8% DE INFORMACIÓN DESCARTADA AL INSTANTE",
+          "footerValue": "256 bits → ~5.907 bits · Reconstrucción inversa matemáticamente imposible",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "ep2_s4_unbiasing",
+          "text": "Además, un par de sesenta estados jamás tiene distribución uniforme directa en potencia de dos. Por eso los fragmentos de dos caracteres nunca tocan una llave en crudo: se acumulan en el lote de cada segundo junto con latidos y aduanas para pasar por el extractor criptográfico BLAKE3 y HKDF-SHA3, eliminando todo sesgo.",
+          "footerLabel": "EXTRACTOR SIN SESGO · BLAKE3 + HKDF-SHA3",
+          "footerValue": "Lote TIDE_BATCH (60 estados/evento) → Concentración uniforme sin sesgo modular",
+          "sfx": "audit_checks"
+        }
+      ]
+    },
+    {
+      "id": "ep2_act5",
+      "layerTag": "ACTO 5 · SONDAS PING, KRAKENS Y PUENTE EP. 3",
+      "title": "Latencia como Marea, Defensa y Avance",
+      "accent": "#FF3B5C",
+      "depth": 0.9,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "ep2_s5_ping_currents",
+          "text": "En paralelo, sondas HTTP y TCP de baja frecuencia miden cada treinta a sesenta segundos la disponibilidad y latencia real en milisegundos hacia infraestructuras gigantes como Microsoft, Disney, Cloudflare o Wikimedia. Cuando sube el tiempo de respuesta, sube la altura de la marea digital y aceleran las corrientes marinas en nudos.",
+          "footerLabel": "SONDAS PING · LATENCIA COMO CORRIENTE MARINA",
+          "footerValue": "PingCurrent (rtt_ms 24→192 ms) ⇒ Mayor altura de marea y current_knots",
+          "sfx": "ping_ripple"
+        },
+        {
+          "id": "ep2_s5_honeypots",
+          "text": "Pero el océano también enfrenta depredadores reales. Desplegamos honeypots defensivos ofrecidos junto con FaceCheck que reciben ataques automatizados y escaneos maliciosos vía endpoint autenticado sin exponer datos de víctimas. Cada trampa activada convierte la agresión hostil en alerta temprana y entropía adicional contra los propios atacantes.",
+          "footerLabel": "HONEYPOTS DEFENSIVOS · POST /V1/THREAT/HONEYPOT",
+          "footerValue": "HoneypotTrip (sensor_id + vector + ASN opcional) → Defensa activa + Entropía",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "ep2_s5_krakens",
+          "text": "Cuando surge una caída masiva de internet, un pico DDoS o un señuelo activado, nace una Alerta Kraken transmitida en vivo por WebSocket con su radio en kilómetros, severidad y un indicador estricto que distingue siempre simulacros controlados de incidentes reales para proteger la continuidad del ecosistema.",
+          "footerLabel": "ALERTAS KRAKEN EN WS /V1/STREAM",
+          "footerValue": "KrakenAlert · internet_outage | ddos_spike | honeypot_trip | is_simulation",
+          "sfx": "kraken_hit"
+        },
+        {
+          "id": "ep2_s5_layer2_dtk",
+          "text": "Con GDELT, Wikimedia, webhooks auto-enlazados, simbiontes por arrecife, corte de dos caracteres, corrientes Ping y alertas Kraken operando al unísono, queda terminada la Capa Dos: telemetría comercial limpia, defensa ciberfísica y flujo económico real listo para operar en moneda DTK.",
+          "footerLabel": "CAPA 2 COMPLETA · MOTOR ECONÓMICO Y DEFENSIVO",
+          "footerValue": "Marea + Webhooks + Simbiontes + TwoChar + Ping + Krakens → Valor en $DTK",
+          "sfx": "economy_flow"
+        },
+        {
+          "id": "ep2_s5_ep3_bridge",
+          "text": "En el próximo capítulo, Episodio Tres: El Arquitecto, entraremos al código fuente en Rust y WebAssembly. Veremos cómo ondas expansivas a mil quinientos kilómetros por segundo, la escalera Quadkey hasta milímetros y el Modo Sigilo con borrado en memoria forjan verdad matemática en el navegador.",
+          "footerLabel": "AVANCE EPISODIO 3 · EL ARQUITECTO (RUST + WASM)",
+          "footerValue": "Próximamente: Onda Haversine 1,500 km/s · Quadkey z=30 · ZeroizeOnDrop · Merkle",
+          "sfx": "finale_chord"
+        }
+      ]
+    }
+  ]
+}

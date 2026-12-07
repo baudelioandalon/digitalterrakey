@@ -1,0 +1,230 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "episode": "EP. 03/04 · EL ARQUITECTO (RUST + WASM)",
+  "voice": "es-MX-DaliaNeural",
+  "targetDurationSec": 540.0,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "ep3_act1",
+      "layerTag": "ACTO 1 · ARQUITECTURA RUST Y WEBASSEMBLY",
+      "title": "Cinco Crates Seguros en Memoria y Spec Inmutable",
+      "accent": "#00FF9D",
+      "depth": 0.45,
+      "transitionOut": "orbital-drop",
+      "beats": [
+        {
+          "id": "ep3_s1_intro",
+          "text": "Bienvenidos al Episodio Tres: El Arquitecto. Después de conectar la física real de la Tierra y la marea viva de internet con sus simbiontes, descendemos ahora al núcleo matemático de la Capa Tres. Todo este puente ciberfísico está escrito en Rust para garantizar seguridad estricta de memoria sin colector de basura.",
+          "footerLabel": "CAPA 3 · EL ARQUITECTO EN RUST Y WASM",
+          "footerValue": "Cero colector de basura · Seguridad de memoria en compilación · Alta concurrencia",
+          "sfx": "core_ignite"
+        },
+        {
+          "id": "ep3_s1_five_crates",
+          "text": "El proyecto se divide exactamente en cinco crates con responsabilidades aisladas: domain define contratos inmutables; crypto concentra hash, extracción de dos caracteres y derivación; wave ejecuta la onda geodésica a un hercio; ingestors conecta las fuentes reales mediante cortacircuitos; y server orquesta la API REST, OpenAPI y WebSocket.",
+          "footerLabel": "WORKSPACE MODULAR · 5 CRATES EN RUST",
+          "footerValue": "domain · crypto · wave · ingestors · server (Axum + OpenAPI 3.1 + SQLite WAL)",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep3_s1_wasm_boundary",
+          "text": "Este aislamiento de fronteras cumple una regla vital: los crates domain, crypto y wave poseen cero llamadas de red y cero acceso a disco. Eso les permite compilar sin cambios hacia WebAssembly para ejecutarse exactamente igual tanto en el servidor central como directamente dentro de la memoria de tu navegador.",
+          "footerLabel": "MISMO CÓDIGO EN SERVIDOR Y NAVEGADOR",
+          "footerValue": "Cero I/O en domain/crypto/wave ⇒ Compilación nativa + wasm32-unknown-unknown",
+          "sfx": "api_connect"
+        },
+        {
+          "id": "ep3_s1_architect_versions",
+          "text": "Cada regla binaria del protocolo queda sellada dentro de ArchitectVersionManifest bajo la etiqueta ARCHITECT punto v uno punto cero punto cero. Su manifiesto completo produce una huella inmutable SHA-256 llamada spec_sha256 y se publica abierta en el endpoint well-known para que cualquier auditor valide exactamente qué matemática corrió.",
+          "footerLabel": "CONTRATO INMUTABLE · ARCHITECT:V1.0.0",
+          "footerValue": "/.well-known/digitalterrakey.json → spec_sha256 + beacon_public_key_hex",
+          "sfx": "audit_checks"
+        },
+        {
+          "id": "ep3_s1_version_evolution",
+          "text": "Sobre esa base conviven ordenadamente cuatro generaciones versionadas: v uno del núcleo criptográfico, v dos de La Superficie, v tres de Las Profundidades Matrix y v cuatro de la criptomoneda DTK. Así el sistema evoluciona durante décadas sin romper jamás la verificación histórica de pulsos y llaves anteriores.",
+          "footerLabel": "EVOLUCIÓN COMPATIBLE ENTRE VERSIONES",
+          "footerValue": "v1.0.0 Core → v2.0.0 Superficie → v3.0.0 Profundidades → v4.0.0 Moneda $DTK",
+          "sfx": "data_stream"
+        }
+      ]
+    },
+    {
+      "id": "ep3_act2",
+      "layerTag": "ACTO 2 · MOTOR DE ONDA EXPANSIVA A 1.0 Hz",
+      "title": "Propagación Haversine a 1,500 km/s",
+      "accent": "#00E5FF",
+      "depth": 0.6,
+      "transitionOut": "lighthouse-sweep",
+      "beats": [
+        {
+          "id": "ep3_s2_utc_heartbeat",
+          "text": "Dentro del crate wave, el reloj lógico late exactamente cada segundo UTC alineado al pulso de la Tierra. Cuando llega el instante tick_unix_sec, WaveEngine recopila los fragmentos de la marea digital, latidos FaceCheck y despachos portuarios acumulados durante el segundo previo y dispara la actualización planetaria del estado del mar.",
+          "footerLabel": "TICK MAESTRO A 1.0 Hz · WAVEENGINE",
+          "footerValue": "tick_unix_sec UTC → Marea + Peces + Faros + Boyas convergen cada segundo",
+          "sfx": "heartbeat_bloom"
+        },
+        {
+          "id": "ep3_s2_epicenters",
+          "text": "¿Dónde nacen las ondas cada segundo? El motor selecciona dinámicamente las boyas epicentro combinando el hash del pulso anterior con picos de actividad regional, y además detona frentes inmediatos desde cualquier Faro portuario que acabe de recibir un atraque AIS o despacho aduanal sin datos personales.",
+          "footerLabel": "SELECCIÓN DE EPICENTROS EN BOYAS Y FAROS",
+          "footerValue": "prev_pulse_hash + Picos de marea + Atraques UN/LOCODE → Nuevos WaveFront",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep3_s2_haversine_wave",
+          "text": "Cada frente de onda WaveFront viaja sobre la curvatura real de la Tierra usando distancia geodésica Haversine con radio medio de seis mil trescientos setenta y un kilómetros. Se expande a mil quinientos kilómetros por segundo con una banda activa de novecientos kilómetros durante un ciclo de vida exacto de doce segundos.",
+          "footerLabel": "FÍSICA GEODÉSICA DEL FRENTE DE ONDA",
+          "footerValue": "Haversine (R=6,371.0088 km) · Velocidad 1,500 km/s · Banda 900 km · Vida 12 s",
+          "sfx": "wave_1hz"
+        },
+        {
+          "id": "ep3_s2_interference",
+          "text": "Conforme un frente circular cruza la coordenada de otra boya distante, ocurre una interferencia constructiva: la boya receptora mezcla su propio BuoyRoot con la energía de la onda entrante y los fragmentos regionales de internet, recalculando su estado vivo y su par hexadecimal de dos caracteres visible en el mapa mundial.",
+          "footerLabel": "INTERFERENCIA Y REACOMODO DE BOYAS",
+          "footerValue": "BuoyRoot_j ⊕ WaveFront ⊕ Marea Regional ⇒ Nuevo TwoCharFragment vivo",
+          "sfx": "ping_ripple"
+        },
+        {
+          "id": "ep3_s2_sample_field",
+          "text": "Cuando cualquier usuario o contrato invoca sample_field en una latitud, longitud, zoom y segundo específico, el motor localiza las boyas vecinas, las ondas cuyo anillo atraviesa ese punto y los latidos recientes según el alcance del zoom, destilando un vector determinista llamado WaveFieldVector de sesenta y cuatro bytes mediante BLAKE3 XOF.",
+          "footerLabel": "MUESTREO ESPACIAL · SAMPLE_FIELD",
+          "footerValue": "sample_field(lat, lon, zoom, tick) → WaveFieldVector (64 bytes vía BLAKE3_XOF)",
+          "sfx": "core_ignite"
+        }
+      ]
+    },
+    {
+      "id": "ep3_act3",
+      "layerTag": "ACTO 3 · QUADKEY U64 Y TIERS T1–T4",
+      "title": "De Órbita Planetaria a Precisión Milimétrica",
+      "accent": "#FFB800",
+      "depth": 0.72,
+      "transitionOut": "submarine-dive",
+      "beats": [
+        {
+          "id": "ep3_s3_quadkey_u64",
+          "text": "En DigitalTerraKey el mapa no es un adorno: hacer zoom redefine literalmente tu espacio de direcciones. La función encode_quadkey transforma cualquier coordenada hasta nivel treinta intercalando latitud y longitud en código Morton de sesenta bits, cabiendo completo dentro de un entero u sesenta y cuatro sin errores de punto flotante.",
+          "footerLabel": "CODIFICACIÓN MORTON QUADKEY EN U64",
+          "footerValue": "encode_quadkey(lat, lon, zoom 0..30) → 60 bits exactos sin pérdida flotante",
+          "sfx": "zoom_step"
+        },
+        {
+          "id": "ep3_s3_t1_t2",
+          "text": "El nivel de zoom determina automáticamente tanto el área geográfica como la magnitud criptográfica en SecurityTier. En T uno Órbita, entre cero y siete, obtienes ciento veintiocho bits con BLAKE3 y HKDF-SHA3 para tokens efímeros; en T dos Costero, hasta catorce, subes a doscientos cincuenta y seis bits para llaves AES y Ed25519.",
+          "footerLabel": "TIERS T1_ORBIT (128 BITS) Y T2_COASTAL (256 BITS)",
+          "footerValue": "T1 (z<7): BLAKE3-128 + HKDF | T2 (z<14): + SHA3-256 · Estándar 256 bits",
+          "sfx": "zoom_step"
+        },
+        {
+          "id": "ep3_s3_t3_reef",
+          "text": "Al acercarte a barrios, calles y comercios locales entre zoom catorce y veinte entras al tier T tres Arrecife. La salida escala a trescientos ochenta y cuatro bits combinando SHA3-384, BLAKE3 XOF extendido y endurecimiento con Argon2id usando dieciséis mebibytes de memoria contra ataques masivos por fuerza bruta.",
+          "footerLabel": "TIER T3_REEF · ENDURECIMIENTO ARGON2ID",
+          "footerValue": "z 14..19.999 → 384 bits (48 B) · SHA3-384 + BLAKE3 XOF + Argon2id (16 MiB)",
+          "sfx": "zoom_step"
+        },
+        {
+          "id": "ep3_s3_t4_face_to_face",
+          "text": "Finalmente, entre zoom veinte y treinta llegas a T cuatro Cara a Cara: en zoom veintiocho cada píxel equivale aproximadamente a medio milímetro real sobre el planeta. Aquí nacen quinientos doce bits con SHA3-512, BLAKE3 XOF y Argon2id de sesenta y cuatro mebibytes, brindando margen simétrico frente a cómputo post-cuántico.",
+          "footerLabel": "TIER T4_FACE_TO_FACE · 512 BITS POST-CUÁNTICOS",
+          "footerValue": "z 20..30 (~0.58 mm/px en z=28) → 512 bits (64 B) + Argon2id (64 MiB, t=3)",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "ep3_s3_master_mix",
+          "text": "Ninguna semilla nace de un solo factor vulnerable. MASTER_MIX entrelaza cuatro defensas independientes: el campo planetario WaveFieldVector del segundo actual, capturas interactivas opcionales a un dígito por segundo, la micro-entropía local del cliente y bytes frescos del CSPRNG del sistema operativo, impidiendo reproducir llaves aunque alguien grabara el pasado público.",
+          "footerLabel": "CUATRO INSUMOS EN MASTER_MIX (BLAKE3_XOF)",
+          "footerValue": "WaveFieldVector + Interactive Picks + ClientEntropy + Kernel OsRng",
+          "sfx": "dual_split"
+        }
+      ]
+    },
+    {
+      "id": "ep3_act4",
+      "layerTag": "ACTO 4 · MODO SIGILO WASM Y ZERO-RETENTION",
+      "title": "Privacidad Absoluta en Memoria y Fail-Closed 503",
+      "accent": "#FF3B5C",
+      "depth": 0.85,
+      "transitionOut": "twochar-funnel",
+      "beats": [
+        {
+          "id": "ep3_s4_stealth_wasm",
+          "text": "Con el Modo Sigilo WASM, tu privacidad es física e inviolable. Tu navegador solo escucha pulsos públicos vía WebSocket; mientras mueves el ratón y haces zoom, WebAssembly mezcla trayectoria sub-píxel, bits flotantes mínimos, performance punto now y treinta y dos bytes de WebCrypto localmente, sin enviar tu coordenada ni tu llave jamás.",
+          "footerLabel": "MODO SIGILO WASM · PRIVACIDAD LOCAL",
+          "footerValue": "0 bytes de posición o llave enviados · Todo corre en tu navegador WASM",
+          "sfx": "vault_lock"
+        },
+        {
+          "id": "ep3_s4_api_blind",
+          "text": "¿Necesitas derivar desde sistemas backend vía API? En modo programático el cliente puede enviar únicamente un compromiso ciego hexadecimal de sesenta y cuatro caracteres antes de mezclar con la entropía del servidor, manteniendo tus coordenadas reales y trazos locales ocultos incluso para el propio operador de infraestructura.",
+          "footerLabel": "MODO API CON COMPROMISO CIEGO",
+          "footerValue": "client_commitment_hex (32 bytes ciegos) · TLS efímero · Cero historial de cursor",
+          "sfx": "api_connect"
+        },
+        {
+          "id": "ep3_s4_zeroize",
+          "text": "En la memoria RAM de servidor y cliente, cada buffer secreto implementa Zeroize y ZeroizeOnDrop: apenas termina de generarse una llave o un escalar de curva elíptica, la memoria física se sobrescribe con ceros bit a bit. Además, SQLite WAL almacena exclusivamente datos públicos; ninguna semilla ni credencial toca el disco jamás.",
+          "footerLabel": "LIMPIEZA CERO EN RAM Y DISCO",
+          "footerValue": "ZeroizeOnDrop en SecretBytes & escalares · SQLite WAL sin secretos privados",
+          "sfx": "shield_chime"
+        },
+        {
+          "id": "ep3_s4_fail_closed",
+          "text": "Y si alguna catástrofe física desconectara simultáneamente boyas y fuentes vivas por encima del límite de silencio, o si fallara el generador del kernel, la máquina de estado marca salud Halted y bloquea toda derivación devolviendo código quinientos tres ENTROPY_HALTED: preferimos detenernos en seco antes que emitir seguridad degradada.",
+          "footerLabel": "DISCIPLINA FAIL-CLOSED ANTE FALLA DE ENTROPÍA",
+          "footerValue": "Healthy / Degraded / Halted ⇒ HTTP 503 ENTROPY_HALTED si falta vida real",
+          "sfx": "kraken_hit"
+        }
+      ]
+    },
+    {
+      "id": "ep3_act5",
+      "layerTag": "ACTO 5 · DOBLE SALIDA Y VERIFICACIÓN",
+      "title": "Faro Público Merkle, Wallets y Auditoría Total",
+      "accent": "#A855F7",
+      "depth": 0.92,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "ep3_s5_canonical_pulse",
+          "text": "Cada segundo nace una doble salida criptográfica. La primera es el Faro Público verificable: el servidor serializa en formato binario canónico versión de protocolo, spec_sha256, tick, hash previo, raíz Merkle de boyas y hash del lote de marea, firmando todo con Ed25519 para auditoría pública inmediata y verificación futura on-chain.",
+          "footerLabel": "SALIDA A · FARO PÚBLICO FIRMADO ED25519",
+          "footerValue": "canonical_pulse_bytes → SHA3-256 + Ed25519::sign + enlace prev_pulse_hash",
+          "sfx": "chain_lock"
+        },
+        {
+          "id": "ep3_s5_merkle_proof",
+          "text": "Ese mismo pulso construye BuoyMerkleTree con BLAKE3 ordenando alfabéticamente todas las boyas participantes por identificador. Cualquier científico, nodo o contrato inteligente puede consultar GET beacon proof pasando un segundo y una boya específica para comprobar matemáticamente paso a paso que la telemetría real formó parte del pulso firmado.",
+          "footerLabel": "PRUEBAS DE INCLUSIÓN MERKLE BLAKE3",
+          "footerValue": "GET /v1/beacon/{tick}/proof/{buoy_id} → Verificación ligera paso a paso",
+          "sfx": "audit_checks"
+        },
+        {
+          "id": "ep3_s5_wallets_out",
+          "text": "La segunda salida entrega semillas y wallets aisladas mediante etiquetas HKDF distintas: semilla cruda, frases mnemónicas BIP-39 de doce o veinticuatro palabras, llaves Ed25519 con derivación jerárquica SLIP-0010, curvas secp256k1 vía BIP-32 para cuentas EVM o Bitcoin, X25519 para cifrado y claves simétricas AES-256-GCM listas para DTK.",
+          "footerLabel": "SALIDA B · 6 FORMATOS CRIPTOGRÁFICOS AISLADOS",
+          "footerValue": "raw_seed · BIP-39 · Ed25519 (SLIP-0010) · secp256k1 (BIP-32) · X25519 · AEAD",
+          "sfx": "dual_split"
+        },
+        {
+          "id": "ep3_s5_zero_retention_tests",
+          "text": "Todo el motor está blindado por tres líneas automáticas de defensa en nuestro repositorio: pruebas estadísticas de entropía y uniformidad, pruebas completas de integración sobre endpoints REST y WebSocket, y una auditoría automatizada de retención cero que inspecciona la base de datos asegurando que ningún secreto haya quedado escrito.",
+          "footerLabel": "PRUEBAS ESTADÍSTICAS Y AUDITORÍA ZERO-RETENTION",
+          "footerValue": "statistical.rs · api_integration.rs · zero_retention_audit.rs en CI",
+          "sfx": "audit_checks"
+        },
+        {
+          "id": "ep3_s5_ep4_bridge",
+          "text": "Con los cinco crates en Rust y WebAssembly completos, llegamos al capítulo culminante: Episodio Cuatro, Los Mundos Vivos y DTK. Subiremos a La Superficie y bajaremos a Las Profundidades Matrix 3D en primera persona como ave, humano y pez, con mercaditos reales, encuestas estadísticas y nuestra moneda nativa.",
+          "footerLabel": "AVANCE EPISODIO 4 · LOS MUNDOS VIVOS Y $DTK",
+          "footerValue": "Próximamente: Matrix 3D · Pez/Humano/Ave · Mercaditos · 6 Encuestas · $DTK",
+          "sfx": "finale_chord"
+        }
+      ]
+    }
+  ]
+}

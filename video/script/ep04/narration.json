@@ -1,0 +1,230 @@
+{
+  "brand": "DigitalTerraKey",
+  "ticker": "$DTK",
+  "domain": "digitalterrakey.com",
+  "architectVersion": "ARCHITECT:v1.0.0",
+  "episode": "EP. 04/04 · LOS MUNDOS VIVOS Y $DTK",
+  "voice": "es-MX-DaliaNeural",
+  "targetDurationSec": 540.0,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "ep4_act1",
+      "layerTag": "ACTO 1 · SUPERFICIE Y PROFUNDIDADES 3D MATRIX",
+      "title": "Fusión del Mapa Planetario e Internet Vivo",
+      "accent": "#00E5FF",
+      "depth": 0.55,
+      "transitionOut": "submarine-dive",
+      "beats": [
+        {
+          "id": "ep4_s1_finale_open",
+          "text": "Llegamos al Episodio Cuatro, el capítulo final de nuestra miniserie. Ya conocimos las raíces físicas del planeta, la marea viva de simbiontes y el núcleo en Rust y WebAssembly. Ahora entramos a la Capa Cuatro: los productos visuales, la exploración en primera persona y la economía real circulando en moneda DTK.",
+          "footerLabel": "EPISODIO FINAL · CAPA 4: MUNDOS Y ECONOMÍA $DTK",
+          "footerValue": "La Superficie (v2.0.0) + Profundidades Matrix (v3.0.0) + Criptomoneda $DTK",
+          "sfx": "finale_chord"
+        },
+        {
+          "id": "ep4_s1_surface_forge",
+          "text": "Todo comienza en La Superficie, ARCHITECT v dos punto cero: un observatorio geoespacial vivo a un hercio donde contemplas en tiempo real boyas oceánicas, faros portuarios, cardúmenes FaceCheck y alertas Kraken. Ahí mismo puedes iniciar una sesión de Forja Interactiva capturando un fragmento aleatorio por cada segundo pulsado en el mar.",
+          "footerLabel": "LA SUPERFICIE · OBSERVATORIO Y FORJA A 1 Hz",
+          "footerValue": "ARCHITECT:v2.0.0 · POST /v1/forge/session + captura 1 dígito/segundo",
+          "sfx": "forge_tick"
+        },
+        {
+          "id": "ep4_s1_cables_galaxies",
+          "text": "Al sumergirte por debajo del nivel del mar accedes a Las Profundidades, ARCHITECT v tres punto cero: una fusión visual inédita entre la infraestructura física terrestre —cables submarinos, calles costeras, muelles e IXPs como en mapas urbanos abiertos— y galaxias tridimensionales de internet trazadas según tráfico real y enlaces verificados.",
+          "footerLabel": "INFRAESTRUCTURA REAL × GALAXIAS WEB (MATRIX 3D)",
+          "footerValue": "Mapas urbanos físicos + Cables submarinos + Mapa espacial vivo de internet",
+          "sfx": "sonar_deep"
+        },
+        {
+          "id": "ep4_s1_water_ecosystems",
+          "text": "Este espacio en visión Matrix tres D organiza las aguas digitales según su naturaleza: arrecifes de agua salada para el internet público abierto, lagunas de agua dulce para fuentes científicas curadas, estuarios donde operan webhooks de empresas y fosas abisales donde descansan grandes bases de datos y archivos profundos.",
+          "footerLabel": "ECOSISTEMAS SUBMARINOS EN MATRIX 3D",
+          "footerValue": "Agua Salada · Agua Dulce · Estuarios API · Atolones · Fosas Abisales",
+          "sfx": "bloom_cards"
+        },
+        {
+          "id": "ep4_s1_doom_raycaster",
+          "text": "Y no es una simple maqueta estática: nuestro visor incorpora un motor raycaster en primera persona directo en HTML5 Canvas dentro del navegador web. Sin instalar software externo, te mueves entre trincheras NOAA, faros y corales Matrix usando teclado o ratón, apuntas el escáner submarino y capturas fragmentos vivos en cada inmersión.",
+          "footerLabel": "MOTOR RAYCASTER EN NAVEGADOR · DOOM-ENGINE.JS",
+          "footerValue": "60 FPS Canvas DDA en web/doom-engine.js · W A S D + Escáner + Forja WASM",
+          "sfx": "laser_cut"
+        }
+      ]
+    },
+    {
+      "id": "ep4_act2",
+      "layerTag": "ACTO 2 · PRIMERA PERSONA Y UBICACIÓN VIRTUAL",
+      "title": "Pez en Internet, Humano en Tierra, Ave en Aire",
+      "accent": "#00FF9D",
+      "depth": 0.72,
+      "transitionOut": "twochar-funnel",
+      "beats": [
+        {
+          "id": "ep4_s2_triple_avatar",
+          "text": "DigitalTerraKey se vive literalmente en primera persona transformando tu avatar biológico según el dominio que exploras: eres un pez cuando navegas dentro de internet y sus sitios web; eres un humano cuando caminas por calles en tierra firme; y eres un ave cuando recorres aspectos aéreos, rutas de vuelo o vista orbital.",
+          "footerLabel": "TRIPLE AVATAR EN PRIMERA PERSONA",
+          "footerValue": "🐟 Pez (Internet) · 🚶 Humano (Tierra) · 🦅 Ave (Aire) · Transición continua",
+          "sfx": "bloom_cards"
+        },
+        {
+          "id": "ep4_s2_fish_internet",
+          "text": "Como pez sumergido en la marea viva, no tecleas listas aburridas: nadas en primera persona entre URLs, reels, videos, fotografías y catálogos impulsado por corrientes de latencia real y enlaces autogenerados entre aplicaciones, descubriendo contenido, marcas y simbiontes que nunca habría mostrado un algoritmo centralizado opaco.",
+          "footerLabel": "NAVEGAR COMO PEZ EN LA MAREA VIVA",
+          "footerValue": "Corrientes por Ping + Webhooks auto-enlazados → Descubrimiento orgánico POV",
+          "sfx": "ocean_ping"
+        },
+        {
+          "id": "ep4_s2_human_bird_mirror",
+          "text": "Al salir a la costa como humano, recorres manzanas físicas sondeando locales, mercados y servicios a tu alrededor con tu insignia Ed25519; al elevarte como ave contemplas el equilibrio completo entre puertos, corredores de entrega y flujos aéreos, manteniendo reflejado el mundo real con precisión en el espejo digital.",
+          "footerLabel": "ESPEJO FÍSICO ↔ DIGITAL SIN FRICCIÓN",
+          "footerValue": "Humano sondea calles → Pez bucea redes → Ave integra horizonte global",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep4_s2_share_location",
+          "text": "Mientras navegas, el sistema te genera una ubicación virtual de latitud y longitud compartible. Si se la envías a un amigo o socio comercial, esa persona aparece exactamente en tu mismo punto y contempla los mismos anuncios, comercios y ofertas digitales del momento, equivalente a prestarle tu teléfono sin soltar tu dispositivo.",
+          "footerLabel": "UBICACIÓN VIRTUAL COMPARTIBLE (LAT, LON)",
+          "footerValue": "Comparte (lat, lon) ⇒ Mismo arrecife, mismos anuncios · Sin pasar tu celular",
+          "sfx": "share_ping"
+        },
+        {
+          "id": "ep4_s2_zero_tracking",
+          "text": "Esta presencia compartida funciona con una garantía inviolable de privacidad: el punto virtual opera como coordenada de sesión efímera dentro del mapa vivo; el servidor jamás graba rutas GPS personales, historiales de desplazamiento ni vincula tus visitas con identidad biométrica privada.",
+          "footerLabel": "ENCUENTRO VIRTUAL CON CERO RASTREO",
+          "footerValue": "Sesión espacial efímera · 0 historial GPS guardado · Soberanía del usuario",
+          "sfx": "shield_chime"
+        }
+      ]
+    },
+    {
+      "id": "ep4_act3",
+      "layerTag": "ACTO 3 · MERCADITOS Y 6 ENCUESTAS SIN PII",
+      "title": "Comercio Local Vivo y Analítica Probabilística Real",
+      "accent": "#FFB800",
+      "depth": 0.68,
+      "transitionOut": "lighthouse-sweep",
+      "beats": [
+        {
+          "id": "ep4_s3_mercaditos_live",
+          "text": "Este entorno libera al comercio local de depender de publicaciones pasajeras. Hoy miles de emprendedores suben productos a estados de WhatsApp que desaparecen en veinticuatro horas frente a pocos contactos. Aquí publican sus mercaditos digitales georreferenciados en tiempo real para que cualquiera entre nadando o caminando y compre al instante.",
+          "footerLabel": "MERCADITOS DIGITALES EN TIEMPO REAL",
+          "footerValue": "Adiós estados efímeros de WhatsApp → Mercados vivos visibles en tu colonia",
+          "sfx": "market_chime"
+        },
+        {
+          "id": "ep4_s3_dtk_checkout",
+          "text": "Todas las transacciones dentro de los mercaditos, anuncios geolocalizados y servicios entre vecinos circulan y se liquidan en nuestra moneda nativa DTK. Un café en doce punto cinco DTK, calzado en cincuenta y ocho o herramientas en ciento ochenta y cinco pasan directo del comprador al productor sobre pruebas criptográficas verificables.",
+          "footerLabel": "COMPRAS Y VENTAS REALES LIQUIDADAS EN $DTK",
+          "footerValue": "Café 12.5 $DTK · Calzado 58 $DTK · Kits 185 $DTK · Pagos directos al comercio",
+          "sfx": "economy_flow"
+        },
+        {
+          "id": "ep4_s3_surveys_bridge",
+          "text": "Y con los flujos reales agregados sin datos personales —visitas a arrecifes, sondeos en calles y uso de mercaditos— podemos generar distintas encuestas vivas e inteligencia estadística automática inspirada en teoría clásica de probabilidad, ayudando a negocios, científicos y urbanistas a tomar decisiones con datos reales y cero vigilancia.",
+          "footerLabel": "ENCUESTAS VIVAS CON INFORMACIÓN REAL (0 PII)",
+          "footerValue": "Muestreo en vivo sin rastrear personas · 6 modelos probabilísticos nativos",
+          "sfx": "data_stream"
+        },
+        {
+          "id": "ep4_s3_six_distributions_1",
+          "text": "Tres distribuciones discretas modelan los eventos contables de cada encuesta: Bernoulli mide en un segundo la probabilidad de que un visitante compre o vote sí; Binomial proyecta cuántos éxitos habrá en lotes de diez clientes en una colonia; y Poisson modela la tasa exacta de llegadas por hora a un puesto o muelle.",
+          "footerLabel": "ENCUESTAS DISCRETAS · BERNOULLI · BINOMIAL · POISSON",
+          "footerValue": "Bernoulli(p): conversión | Binomial(n=10): lote | Poisson(λ): llegadas/hora",
+          "sfx": "stats_chart"
+        },
+        {
+          "id": "ep4_s3_six_distributions_2",
+          "text": "Las otras tres distribuciones miden el tiempo y garantizan limpieza muestral: Exponencial estima tiempos de espera entre pedidos consecutivos; Normal evalúa la duración promedio y dispersión del servicio en caja o aduana; y Uniforme continua usa los pulsos Ed25519 para elegir muestras de encuesta y sorteos comercialmente auditable por cualquiera.",
+          "footerLabel": "ENCUESTAS CONTINUAS · EXPONENCIAL · NORMAL · UNIFORME",
+          "footerValue": "Exponencial(esperas) · Normal(μ,σ servicio) · Uniforme Ed25519 (sorteos limpios)",
+          "sfx": "stats_chart"
+        }
+      ]
+    },
+    {
+      "id": "ep4_act4",
+      "layerTag": "ACTO 4 · RADAR B2B, DAAS Y MONEDA $DTK",
+      "title": "Economía Circular y Continuidad del Pulso Digital",
+      "accent": "#A855F7",
+      "depth": 0.48,
+      "transitionOut": "orbital-drop",
+      "beats": [
+        {
+          "id": "ep4_s4_radar_niches",
+          "text": "Al cruzar el mapa físico sondeado contra la marea digital viva nace el Radar de Nichos. Cuando un jugador certificado ubica un comercio real abierto en calle pero ausente de sitios web o apps, el sistema lo etiqueta physical_only y emite una señal de oportunidad verificada para ofrecerle digitalización en DTK.",
+          "footerLabel": "RADAR DE NICHOS · PRESENCESTATE::PHYSICAL_ONLY",
+          "footerValue": "OpportunitySignal(\"missing_website\") → Oportunidad B2B real con origen físico",
+          "sfx": "radar_stamp"
+        },
+        {
+          "id": "ep4_s4_daas_endpoints",
+          "text": "Sobre esta inteligencia pública agregada operan los servicios Data-as-a-Service. Empresas y analistas adquieren API Keys por alcance almacenadas solo como hash SHA-256 para consultar mapas de calor por Quadkey, rankings Top cinco de plazas más activas por zona, corrientes Ping globales y streams sectoriales de marcas registradas.",
+          "footerLabel": "DATA-AS-A-SERVICE CON SCOPES SHA-256",
+          "footerValue": "GET /v1/insights/heatmap + /top-places (Top 5) + /v1/ping/currents",
+          "sfx": "daas_sweep"
+        },
+        {
+          "id": "ep4_s4_dtk_consensus",
+          "text": "En la cúspide ARCHITECT v cuatro punto cero nace la criptomoneda DigitalTerraKey: consenso y liquidación sobre bloques encadenados a pulsos firmados Ed25519, respaldados por pruebas Merkle BLAKE3 de las boyas y protegidos contra ataques Sybil por la insignia kyc_id_verified de FaceCheck sin jamás exponer datos biométricos.",
+          "footerLabel": "CRIPTOMONEDA $DTK · ARCHITECT:V4.0.0",
+          "footerValue": "Ed25519 PublicPulse + Merkle BLAKE3 + Defensa Anti-Sybil (kyc_id_verified 0 PII)",
+          "sfx": "chain_lock"
+        },
+        {
+          "id": "ep4_s4_circular_economy",
+          "text": "Así se cierra el flujo circular donde la economía real se incrusta por completo en el protocolo: sondeadores ganan DTK validando lugares, vecinos compran en mercaditos, anunciantes pujan coordenadas virtuales, marcas operan sus streams y corporativos compran consultas DaaS liquidando el valor directamente sobre nuestra moneda nativa.",
+          "footerLabel": "ECONOMÍA CIRCULAR REAL EN MONEDA $DTK",
+          "footerValue": "Sondeo (+2.5) ↔ Mercaditos (12.5) ↔ Anuncios (4.0) ↔ DaaS (95) ↔ Marcas (250 $DTK)",
+          "sfx": "economy_flow"
+        },
+        {
+          "id": "ep4_s4_pulse_inheritance",
+          "text": "Y el círculo humano vuelve al DigitalPulseStream. Cuando el pulso digital de una persona se atenúa tras fallecer y emite su señal plana verificable sin invadir privacidad, esa prueba criptográfica puede notificar el cierre ordenado de cuentas y liberar fondos en wallets DTK hacia herederos y testamentos inteligentes previamente firmados.",
+          "footerLabel": "DIGITALPULSESTREAM · CONTINUIDAD Y HERENCIA $DTK",
+          "footerValue": "PULSE ENDED (0 PII) → Cierre digital de cuentas + liberación segura de herencia $DTK",
+          "sfx": "heart_fade"
+        }
+      ]
+    },
+    {
+      "id": "ep4_act5",
+      "layerTag": "ACTO 5 · APACHE-2.0 Y GRAN CIERRE",
+      "title": "Código Abierto, Soberanía y Corazón Vivo",
+      "accent": "#00E5FF",
+      "depth": 0.15,
+      "transitionOut": "none",
+      "beats": [
+        {
+          "id": "ep4_s5_opensource",
+          "text": "DigitalTerraKey abre su código fuente en GitHub bajo licencia Apache dos punto cero, estándar industrial en Rust con concesión explícita de patentes y protección de marca. La rama principal mantiene pruebas automáticas en cada pull request y aprobación exclusiva de CODEOWNERS, garantizando auditoría pública sin comprometer el control del creador.",
+          "footerLabel": "OPEN SOURCE EN GITHUB · LICENCIA APACHE-2.0",
+          "footerValue": "CI (cargo test + clippy + wasm32) · CODEOWNERS · Protección estricta en main",
+          "sfx": "audit_checks"
+        },
+        {
+          "id": "ep4_s5_four_layers_stack",
+          "text": "Contemplemos las cuatro capas acopladas por fin a un hercio exacto: abajo las Boyas reales, Faros portuarios y Peces humanos privados; en medio la Marea Digital, webhooks verificados, simbiontes y Krakens; arriba Rust, WebAssembly, ondas geodésicas y Quadkey; y en la superficie mundos vivos en primera persona e ingresos reales en DTK.",
+          "footerLabel": "CUATRO CAPAS SÍNCRONAS DE DIGITALTERRAKEY",
+          "footerValue": "Física/Biología → Marea/Simbiontes → Núcleo Rust/WASM → Mundos Vivos y $DTK",
+          "sfx": "layer_chime"
+        },
+        {
+          "id": "ep4_s5_call_to_explore",
+          "text": "La arquitectura, los cinco crates auditables, las especificaciones y las APIs abiertas están listas para científicos, criptógrafos, inversionistas y comerciantes. Ya sea instalando un nodo, conectando webhooks de tu marca, abriendo tu mercadito digital o explorando el arrecife en primera persona, toda la documentación vive en digitalterrakey punto com.",
+          "footerLabel": "ECOSISTEMA ABIERTO · DIGITALTERRAKEY.COM",
+          "footerValue": "Nodos · APIs OpenAPI 3.1 · Raycaster Web · Mercaditos · Moneda nativa $DTK",
+          "sfx": "bloom_cards"
+        },
+        {
+          "id": "ep4_s5_grand_finale",
+          "text": "Cuando la fuerza indomable del océano, el latido irrepetible de la vida humana, los simbiontes del internet abierto y la economía real de nuestras calles laten al unísono cada segundo para forjar verdad matemática y valor compartido en el mundo… ese es el corazón vivo de la Tierra. Eso es DigitalTerraKey.",
+          "footerLabel": "EARTH ↔ HEART · 1.0 Hz · DIGITALTERRAKEY.COM",
+          "footerValue": "DigitalTerraKey ($DTK) · ARCHITECT:v1.0.0–v4.0.0 · Miniserie Completa (36:00)",
+          "sfx": "finale_chord"
+        }
+      ]
+    }
+  ]
+}

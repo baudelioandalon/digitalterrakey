@@ -63,8 +63,61 @@ const ep01Targets = [
   ['15_ep2_bridge', 'ep1_s5_ep2_bridge', 0.78],
 ];
 
-const targets = episode === 'ep01' ? ep01Targets : legacyTargets;
-const compId = episode === 'ep01' ? 'DigitalTerraKeyEp01' : 'DigitalTerraKeyExplainer';
+const ep02Targets = [
+  ['01_recap', 'ep2_s1_recap', 0.72],
+  ['02_gdelt', 'ep2_s1_gdelt', 0.70],
+  ['03_webhooks', 'ep2_s2_webhooks_get_post', 0.72],
+  ['04_self_links', 'ep2_s2_self_links', 0.78],
+  ['05_multi_reefs', 'ep2_s2_multi_reefs', 0.72],
+  ['06_uber_pair', 'ep2_s3_uber_pair', 0.70],
+  ['07_didi_mirror', 'ep2_s3_didi_mirror', 0.72],
+  ['08_twochar_cut', 'ep2_s4_twochar_cut', 0.72],
+  ['09_irreversible', 'ep2_s4_irreversible', 0.72],
+  ['10_ping_currents', 'ep2_s5_ping_currents', 0.75],
+  ['11_krakens', 'ep2_s5_krakens', 0.72],
+  ['12_ep3_bridge', 'ep2_s5_ep3_bridge', 0.78],
+];
+
+const ep03Targets = [
+  ['01_five_crates', 'ep3_s1_five_crates', 0.72],
+  ['02_wasm_boundary', 'ep3_s1_wasm_boundary', 0.72],
+  ['03_utc_heartbeat', 'ep3_s2_utc_heartbeat', 0.72],
+  ['04_haversine_wave', 'ep3_s2_haversine_wave', 0.72],
+  ['05_quadkey_u64', 'ep3_s3_quadkey_u64', 0.72],
+  ['06_t4_face_to_face', 'ep3_s3_t4_face_to_face', 0.72],
+  ['07_master_mix', 'ep3_s3_master_mix', 0.72],
+  ['08_stealth_wasm', 'ep3_s4_stealth_wasm', 0.72],
+  ['09_fail_closed', 'ep3_s4_fail_closed', 0.72],
+  ['10_merkle_proof', 'ep3_s5_merkle_proof', 0.72],
+  ['11_wallets_out', 'ep3_s5_wallets_out', 0.72],
+  ['12_ep4_bridge', 'ep3_s5_ep4_bridge', 0.78],
+];
+
+const ep04Targets = [
+  ['01_surface_forge', 'ep4_s1_surface_forge', 0.72],
+  ['02_cables_galaxies', 'ep4_s1_cables_galaxies', 0.72],
+  ['03_doom_raycaster', 'ep4_s1_doom_raycaster', 0.72],
+  ['04_triple_avatar', 'ep4_s2_triple_avatar', 0.72],
+  ['05_share_location', 'ep4_s2_share_location', 0.72],
+  ['06_mercaditos_live', 'ep4_s3_mercaditos_live', 0.72],
+  ['07_dtk_checkout', 'ep4_s3_dtk_checkout', 0.72],
+  ['08_distributions_1', 'ep4_s3_six_distributions_1', 0.72],
+  ['09_distributions_2', 'ep4_s3_six_distributions_2', 0.72],
+  ['10_radar_niches', 'ep4_s4_radar_niches', 0.72],
+  ['11_circular_economy', 'ep4_s4_circular_economy', 0.72],
+  ['12_grand_finale', 'ep4_s5_grand_finale', 0.78],
+];
+
+const targetMap = {
+  ep01: { targets: ep01Targets, compId: 'DigitalTerraKeyEp01' },
+  ep02: { targets: ep02Targets, compId: 'DigitalTerraKeyEp02' },
+  ep03: { targets: ep03Targets, compId: 'DigitalTerraKeyEp03' },
+  ep04: { targets: ep04Targets, compId: 'DigitalTerraKeyEp04' },
+};
+
+const { targets, compId } = episode && targetMap[episode]
+  ? targetMap[episode]
+  : { targets: legacyTargets, compId: 'DigitalTerraKeyExplainer' };
 
 console.log(`[STILL] Bundling Remotion project for ${compId}...`);
 const serveUrl = await bundle({

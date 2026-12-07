@@ -3,6 +3,12 @@ import { Composition } from 'remotion';
 import { DigitalTerraKeyVideo } from './DigitalTerraKeyVideo';
 import { Episode01Video } from './series/ep01/Episode01Video';
 import { TIMELINE as EP01_TIMELINE } from './series/ep01/timeline.generated';
+import { Episode02Video } from './series/ep02/Episode02Video';
+import { TIMELINE as EP02_TIMELINE } from './series/ep02/timeline.generated';
+import { Episode03Video } from './series/ep03/Episode03Video';
+import { TIMELINE as EP03_TIMELINE } from './series/ep03/timeline.generated';
+import { Episode04Video } from './series/ep04/Episode04Video';
+import { TIMELINE as EP04_TIMELINE } from './series/ep04/timeline.generated';
 import { WIDE_FPS, WIDE_HEIGHT, WIDE_WIDTH } from './series/shared/Tokens16x9';
 import { TIMELINE } from './timeline.generated';
 import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from './tokens';
@@ -22,6 +28,30 @@ export const RemotionRoot: React.FC = () => {
         id="DigitalTerraKeyEp01"
         component={Episode01Video}
         durationInFrames={EP01_TIMELINE.totalFrames}
+        fps={WIDE_FPS}
+        width={WIDE_WIDTH}
+        height={WIDE_HEIGHT}
+      />
+      <Composition
+        id="DigitalTerraKeyEp02"
+        component={Episode02Video}
+        durationInFrames={EP02_TIMELINE.totalFrames}
+        fps={WIDE_FPS}
+        width={WIDE_WIDTH}
+        height={WIDE_HEIGHT}
+      />
+      <Composition
+        id="DigitalTerraKeyEp03"
+        component={Episode03Video}
+        durationInFrames={EP03_TIMELINE.totalFrames}
+        fps={WIDE_FPS}
+        width={WIDE_WIDTH}
+        height={WIDE_HEIGHT}
+      />
+      <Composition
+        id="DigitalTerraKeyEp04"
+        component={Episode04Video}
+        durationInFrames={EP04_TIMELINE.totalFrames}
         fps={WIDE_FPS}
         width={WIDE_WIDTH}
         height={WIDE_HEIGHT}

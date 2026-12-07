@@ -18,6 +18,7 @@ use digitalterrakey_domain::{
 #[derive(Debug, Clone)]
 pub enum IngestMessage {
     Buoy(BuoyTelemetry),
+    BuoyOriginAndTelemetry(BuoyOrigin, BuoyTelemetry),
     Tide(TideEvent),
     Bio(BioPulseTickEvent),
     Maritime(LighthouseDropEvent),
@@ -281,5 +282,162 @@ mod part2_tests {
         assert!((0.1..=10.0).contains(&down.tide_height_index));
         assert!((0.5..=40.0).contains(&down.current_knots));
         assert_eq!(down.fragment.as_str().len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod part3_tests {
+    use super::*;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    #[test]
+    fn bulk_ndbc_coops_and_usgs_parsers_extract_origins_and_telemetry() {
+        let ndbc_bulk = "#STN LAT LON YYYY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES PTDY ATMP WTMP DEWP VIS TIDE\n\
+                         #text deg deg yr mo day hr mn degT m/s m/s m sec sec degT hPa hPa degC degC degC nmi ft\n\
+                         14049 -12.000 65.000 2026 12 07 01 00 MM MM MM MM MM MM MM MM MM MM 29.2 MM MM MM\n\
+                         46059 38.050 -129.970 2026 12 07 01 00 310 7.5 9.1 2.2 11.0 7.4 295 1015.4 MM 14.0 15.1 MM MM MM\n";
+        let ndbc = parse_ndbc_latest_obs_bulk(ndbc_bulk, 1_796_600_000_000, 100);
+        assert_eq!(ndbc.len(), 2);
+        assert_eq!(ndbc[0].0.buoy_id, "NDBC-14049");
+        assert_eq!(ndbc[0].0.lat, -12.0);
+        assert_eq!(ndbc[1].1.wave_height_m, Some(2.2));
+        assert_eq!(ndbc[1].1.pressure_hpa, Some(1015.4));
+
+        let coops_json: serde_json::Value = serde_json::json!({
+            "stations": [
+                {"id": "1612340", "name": "Honolulu", "lat": 21.3033, "lng": -157.8645}
+            ]
+        });
+        let coops = parse_coops_stations_bulk(&coops_json, 1_796_600_000_000, 100);
+        assert_eq!(coops.len(), 1);
+        assert_eq!(coops[0].0.buoy_id, "COOPS-1612340");
+        assert_eq!(coops[0].0.source_kind, BuoySourceKind::NoaaCoOps);
+
+        let usgs_json: serde_json::Value = serde_json::json!({
+            "features": [{
+                "id": "ci41586576",
+                "properties": {"place": "4 km WSW of Anza, CA", "mag": 2.4, "time": 1_796_600_000_000_i64},
+                "geometry": {"coordinates": [-116.706, 33.536, 12.1]}
+            }]
+        });
+        let usgs = parse_usgs_all_hour_bulk(&usgs_json, 1_796_600_000_000, 50);
+        assert_eq!(usgs.len(), 1);
+        assert_eq!(usgs[0].0.buoy_id, "USGS-ci41586576");
+        assert!((usgs[0].0.lat - 33.536).abs() < 1e-6);
+    }
+
+    #[test]
+    fn bulk_parsers_enforce_bounds_sentinels_and_max_items() {
+        let ndbc_bulk = "#STN LAT LON YYYY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES PTDY ATMP WTMP DEWP VIS TIDE\n\
+                         BADLAT 91.0 10.0 2026 12 07 01 00 310 7.5 9.1 2.2 11.0 7.4 295 1015.4 MM 14.0 15.1 MM MM MM\n\
+                         BADLON 10.0 -181.0 2026 12 07 01 00 310 7.5 9.1 2.2 11.0 7.4 295 1015.4 MM 14.0 15.1 MM MM MM\n\
+                         NANVAL NaN 10.0 2026 12 07 01 00 310 7.5 9.1 2.2 11.0 7.4 295 1015.4 MM 14.0 15.1 MM MM MM\n\
+                         46001 56.300 -148.020 2026 12 07 01 00 280 MM 8.1 99.00 11.0 7.2 290 999 MM 15.2 MM MM MM MM\n\
+                         46002 42.614 -130.506 2026 12 07 01 00 280 5.0 6.0 1.5 10.0 7.0 290 1012.0 MM 13.0 14.0 MM MM MM\n";
+        let ndbc = parse_ndbc_latest_obs_bulk(ndbc_bulk, 1_796_600_000_000, 1);
+        assert_eq!(ndbc.len(), 1);
+        assert_eq!(ndbc[0].0.buoy_id, "NDBC-46001");
+        assert_eq!(ndbc[0].1.wind_speed_mps, None);
+        assert_eq!(ndbc[0].1.wave_height_m, None);
+        assert_eq!(ndbc[0].1.pressure_hpa, None);
+        assert_eq!(ndbc[0].1.dominant_period_s, Some(11.0));
+
+        let coops_json = serde_json::json!({
+            "stations": [
+                {"id": "", "name": "Empty", "lat": 10.0, "lng": 20.0},
+                {"id": "BAD", "name": "BadLat", "lat": -95.0, "lng": 20.0},
+                {"id": "GOOD1", "name": "Good1", "lat": 21.3, "lng": -157.8},
+                {"id": "GOOD2", "name": "Good2", "lat": 25.0, "lng": -80.0}
+            ]
+        });
+        let coops = parse_coops_stations_bulk(&coops_json, 1_796_600_000_000, 1);
+        assert_eq!(coops.len(), 1);
+        assert_eq!(coops[0].0.buoy_id, "COOPS-GOOD1");
+
+        let usgs_json = serde_json::json!({
+            "features": [
+                {"id": "", "properties": {"place": "Empty"}, "geometry": {"coordinates": [0.0, 0.0, 1.0]}},
+                {"id": "badlon", "properties": {"place": "Bad"}, "geometry": {"coordinates": [190.0, 10.0, 1.0]}},
+                {"id": "ok1", "properties": {"place": "Ok 1", "time": 1_796_600_000_123_i64}, "geometry": {"coordinates": [-120.0, 35.0, 5.0]}},
+                {"id": "ok2", "properties": {"place": "Ok 2", "time": 1_796_600_000_456_i64}, "geometry": {"coordinates": [-121.0, 36.0, 5.0]}}
+            ]
+        });
+        let usgs = parse_usgs_all_hour_bulk(&usgs_json, 1_796_600_000_000, 1);
+        assert_eq!(usgs.len(), 1);
+        assert_eq!(usgs[0].0.buoy_id, "USGS-ok1");
+        assert_eq!(usgs[0].1.observed_at_ms, 1_796_600_000_123_i64);
+    }
+
+    #[tokio::test]
+    async fn bulk_async_fetchers_parse_mocked_responses_and_propagate_errors() {
+        let server = MockServer::start().await;
+
+        let ndbc_bulk = "#STN LAT LON YYYY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES PTDY ATMP WTMP DEWP VIS TIDE\n\
+                         46026 37.755 -122.839 2026 12 07 01 00 280 6.2 8.1 1.8 11.0 7.2 290 1016.4 MM 15.2 14.1 MM MM MM\n";
+        Mock::given(method("GET"))
+            .and(path("/ndbc_bulk"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(ndbc_bulk))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/coops_bulk"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(
+                r#"{"stations":[{"id":"9414290","name":"San Francisco","lat":37.806,"lng":-122.465}]}"#,
+            ))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/usgs_bulk"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(
+                r#"{"features":[{"id":"nc7500","properties":{"place":"Offshore CA","mag":3.1,"time":1796600000000},"geometry":{"coordinates":[-124.5,40.3,10.0]}}]}"#,
+            ))
+            .mount(&server)
+            .await;
+
+        Mock::given(method("GET"))
+            .and(path("/err"))
+            .respond_with(ResponseTemplate::new(503))
+            .mount(&server)
+            .await;
+
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .unwrap();
+
+        let ndbc = fetch_ndbc_latest_obs_bulk(&client, &format!("{}/ndbc_bulk", server.uri()), 50)
+            .await
+            .unwrap();
+        assert_eq!(ndbc.len(), 1);
+        assert_eq!(ndbc[0].0.buoy_id, "NDBC-46026");
+        assert_eq!(ndbc[0].1.wave_height_m, Some(1.8));
+        assert!(ndbc[0].1.observed_at_ms > 0);
+
+        let coops = fetch_coops_stations_bulk(&client, &format!("{}/coops_bulk", server.uri()), 50)
+            .await
+            .unwrap();
+        assert_eq!(coops.len(), 1);
+        assert_eq!(coops[0].0.buoy_id, "COOPS-9414290");
+        assert!(coops[0].1.observed_at_ms > 0);
+
+        let usgs = fetch_usgs_all_hour_bulk(&client, &format!("{}/usgs_bulk", server.uri()), 50)
+            .await
+            .unwrap();
+        assert_eq!(usgs.len(), 1);
+        assert_eq!(usgs[0].0.buoy_id, "USGS-nc7500");
+        assert_eq!(usgs[0].1.observed_at_ms, 1_796_600_000_000);
+
+        assert!(fetch_ndbc_latest_obs_bulk(&client, &format!("{}/err", server.uri()), 50)
+            .await
+            .is_err());
+        assert!(fetch_coops_stations_bulk(&client, &format!("{}/err", server.uri()), 50)
+            .await
+            .is_err());
+        assert!(fetch_usgs_all_hour_bulk(&client, &format!("{}/err", server.uri()), 50)
+            .await
+            .is_err());
     }
 }

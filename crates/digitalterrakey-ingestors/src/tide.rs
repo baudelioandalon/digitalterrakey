@@ -1,10 +1,58 @@
-use crate::{fetch_coops_tide, fetch_ndbc_buoy, fetch_open_meteo, fetch_usgs_seismic, CircuitBreaker, IngestMessage};
+use crate::{
+    fetch_coops_stations_bulk, fetch_coops_tide, fetch_ndbc_buoy, fetch_ndbc_latest_obs_bulk,
+    fetch_open_meteo, fetch_usgs_all_hour_bulk, fetch_usgs_seismic, CircuitBreaker, IngestMessage,
+};
 use digitalterrakey_crypto::compute_tide_event_fragment;
 use digitalterrakey_domain::{TideEvent, TideSourceKind};
 use serde_json::Value;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc::Sender;
 use tokio::task::JoinHandle;
+
+#[derive(Clone, Copy)]
+enum BulkFeedKind {
+    Ndbc,
+    Coops,
+    Usgs,
+}
+
+fn spawn_bulk_buoy_poller(
+    client: reqwest::Client,
+    tx: Sender<IngestMessage>,
+    kind: BulkFeedKind,
+    url: &'static str,
+    interval_secs: u64,
+    max_items: usize,
+) -> JoinHandle<()> {
+    tokio::spawn(async move {
+        let mut cb = CircuitBreaker::new(5, 60);
+        loop {
+            if cb.allow_request(now_sec()) {
+                let res = match kind {
+                    BulkFeedKind::Ndbc => {
+                        fetch_ndbc_latest_obs_bulk(&client, url, max_items).await
+                    }
+                    BulkFeedKind::Coops => {
+                        fetch_coops_stations_bulk(&client, url, max_items).await
+                    }
+                    BulkFeedKind::Usgs => {
+                        fetch_usgs_all_hour_bulk(&client, url, max_items).await
+                    }
+                };
+                match res {
+                    Ok(items) if !items.is_empty() => {
+                        cb.record_success();
+                        for (origin, tel) in items {
+                            let _ = tx.try_send(IngestMessage::BuoyOriginAndTelemetry(origin, tel));
+                        }
+                    }
+                    _ => cb.record_failure(now_sec()),
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(cb.backoff_secs().max(interval_secs))).await;
+        }
+    })
+}
 
 fn now_ns() -> u64 {
     SystemTime::now()
@@ -193,8 +241,8 @@ pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
     }));
 
     // Polite HTTP ping/current monitor for major internet ecosystems (every 45s)
-    let c4 = client;
-    let tx4 = tx;
+    let c4 = client.clone();
+    let tx4 = tx.clone();
     handles.push(tokio::spawn(async move {
         loop {
             for (id, org, url, lat, lon) in crate::seed_default_ping_targets() {
@@ -204,6 +252,36 @@ pub fn spawn_live_ingestors(tx: Sender<IngestMessage>) -> Vec<JoinHandle<()>> {
             tokio::time::sleep(Duration::from_secs(45)).await;
         }
     }));
+
+    // Bulk NOAA NDBC latest observations poller (every 5 minutes)
+    handles.push(spawn_bulk_buoy_poller(
+        client.clone(),
+        tx.clone(),
+        BulkFeedKind::Ndbc,
+        "https://www.ndbc.noaa.gov/data/latest_obs/latest_obs.txt",
+        300,
+        800,
+    ));
+
+    // Bulk NOAA CO-OPS water-level stations poller (every 6 minutes)
+    handles.push(spawn_bulk_buoy_poller(
+        client.clone(),
+        tx.clone(),
+        BulkFeedKind::Coops,
+        "https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels",
+        360,
+        500,
+    ));
+
+    // Bulk USGS hourly earthquake feed poller (every 60s)
+    handles.push(spawn_bulk_buoy_poller(
+        client,
+        tx,
+        BulkFeedKind::Usgs,
+        "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson",
+        60,
+        256,
+    ));
 
     handles
 }

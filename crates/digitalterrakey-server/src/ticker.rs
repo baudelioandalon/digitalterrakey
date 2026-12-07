@@ -124,6 +124,9 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
                             });
                         }
                         IngestMessage::Buoy(t) => state.wave.lock().await.upsert_buoy_telemetry(t),
+                        IngestMessage::BuoyOriginAndTelemetry(o, t) => {
+                            state.wave.lock().await.register_or_update_buoy(o, t);
+                        }
                         IngestMessage::Tide(e) => state.wave.lock().await.push_tide_event(e),
                         IngestMessage::Bio(b) => state.wave.lock().await.push_bio_event(b),
                         IngestMessage::Maritime(m) => state.wave.lock().await.push_maritime_event(m),

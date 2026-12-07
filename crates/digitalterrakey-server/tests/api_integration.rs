@@ -220,6 +220,9 @@ async fn end_to_end_beacon_proof_forge_derive_facecheck_and_fail_closed() {
             let mut w = state.wave.lock().await;
             match msg {
                 digitalterrakey_ingestors::IngestMessage::Buoy(t) => w.upsert_buoy_telemetry(t),
+                digitalterrakey_ingestors::IngestMessage::BuoyOriginAndTelemetry(o, t) => {
+                    w.register_or_update_buoy(o, t);
+                }
                 digitalterrakey_ingestors::IngestMessage::Tide(e) => w.push_tide_event(e),
                 digitalterrakey_ingestors::IngestMessage::Bio(b) => w.push_bio_event(b),
                 digitalterrakey_ingestors::IngestMessage::Maritime(m) => w.push_maritime_event(m),

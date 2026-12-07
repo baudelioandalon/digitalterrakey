@@ -3721,3 +3721,28 @@ async fn live_tcp_mcp_sse_emits_catalog_sync_and_1hz_tick_delta_and_anti_bias() 
     tick_loop.abort();
     primary_srv.abort();
 }
+
+#[tokio::test]
+async fn server_exposes_official_brand_svg_routes() {
+    let state = AppState::new(AppConfig::in_memory_for_test()).unwrap();
+    let app = build_router(state);
+    for path in ["/favicon.svg", "/logo.svg"] {
+        let resp = app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "expected 200 for {path}");
+        let ct = resp
+            .headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        assert!(ct.contains("image/svg+xml"), "unexpected content-type for {path}: {ct}");
+        let body = axum::body::to_bytes(resp.into_body(), 1024 * 1024)
+            .await
+            .unwrap();
+        let txt = std::str::from_utf8(&body).unwrap();
+        assert!(txt.contains("<svg"), "expected SVG markup for {path}");
+    }
+}

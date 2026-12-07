@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#020810" />
-  <rect x="3" y="3" width="26" height="26" rx="5" stroke="#00e5ff" stroke-width="2" />
-  <circle cx="16" cy="16" r="6" stroke="#00ff9d" stroke-width="2" />
-  <line x1="16" y1="3" x2="16" y2="10" stroke="#00e5ff" stroke-width="2" />
-  <line x1="16" y1="22" x2="16" y2="29" stroke="#00e5ff" stroke-width="2" />
+  <rect width="32" height="32" rx="7" fill="#030710"/>
+  <g transform="translate(16, 16) scale(0.042) translate(-501, -512)">
+    <path d="M 794.00 568.00 C 806.00 478.00, 734.00 374.00, 588.00 338.00 L 558.00 282.00 L 514.00 334.00 C 344.00 342.00, 212.00 446.00, 208.00 598.00 C 206.00 676.00, 262.00 738.00, 354.00 742.00 C 314.00 702.00, 296.00 652.00, 314.00 596.00 C 348.00 492.00, 486.00 468.00, 596.00 526.00 C 676.00 568.00, 744.00 618.00, 794.00 568.00 Z" fill="#F8FAFC"/>
+    <path d="M 378.00 714.00 C 346.00 634.00, 374.00 546.00, 466.00 518.00 C 418.00 572.00, 416.00 644.00, 458.00 702.00 C 430.00 718.00, 402.00 722.00, 378.00 714.00 Z" fill="#F8FAFC"/>
+    <g transform="translate(698.00, 502.00) rotate(14.00)">
+      <path d="M -28.11 0.00 L 0.00 -17.37 L 28.11 0.00 L 0.00 17.37 Z" fill="#00FF9D"/>
+    </g>
+    <g transform="translate(616.00, 418.00) rotate(6.00)">
+      <path d="M 0.00 0.00 L -24.00 38.83" stroke="#030710" stroke-width="15.0" stroke-linecap="butt"/>
+      <path d="M -31.68 0.00 L -55.68 38.83" stroke="#030710" stroke-width="9.2" stroke-linecap="butt"/>
+    </g>
+  </g>
 </svg>

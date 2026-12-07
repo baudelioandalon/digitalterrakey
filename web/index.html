@@ -15,7 +15,22 @@
     />
     <meta property="og:url" content="https://digitalterrakey.com" />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://digitalterrakey.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DigitalTerraKey | Entropía ciberfísica abierta y mapa vivo del internet" />
+    <meta
+      name="twitter:description"
+      content="Sistema web ciberfísico de código abierto: faro Ed25519 a 1 Hz, pruebas Merkle BLAKE3, llaves sin custodia hasta 512 bits y exploración submarina en primera persona."
+    />
+    <meta name="twitter:image" content="https://digitalterrakey.com/og-image.png" />
+    <meta name="theme-color" content="#030710" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,13 +45,8 @@
     <header class="site-header">
       <div class="container nav-bar">
         <a class="brand-mark" href="#inicio" aria-label="DigitalTerraKey inicio">
-          <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-            <rect x="2" y="2" width="22" height="22" rx="5" stroke="#00e5ff" stroke-width="1.8" />
-            <circle cx="13" cy="13" r="5" stroke="#00ff9d" stroke-width="1.8" />
-            <line x1="13" y1="2" x2="13" y2="8" stroke="#00e5ff" stroke-width="1.6" />
-            <line x1="13" y1="18" x2="13" y2="24" stroke="#00e5ff" stroke-width="1.6" />
-          </svg>
-          <span>DigitalTerraKey</span>
+          <img class="brand-emblem-icon" src="logo.svg" width="34" height="34" alt="" aria-hidden="true" />
+          <span>Digital<span class="brand-terra">Terra</span>Key</span>
         </a>
 
         <nav aria-label="Navegación principal">
@@ -66,6 +76,15 @@
       <section id="inicio" class="hero-section">
         <div class="container hero-grid">
           <div class="hero-copy">
+            <div class="hero-brand-strip">
+              <div class="hero-emblem-seal" aria-hidden="true">
+                <img src="logo.svg" width="54" height="54" alt="" />
+              </div>
+              <div class="hero-brand-meta">
+                <span class="hero-brand-kicker">IDENTIDAD OFICIAL · 1.0 HZ</span>
+                <span class="hero-brand-sub">Digital<span class="brand-terra">Terra</span>Key · ARCHITECT:v1.0.0</span>
+              </div>
+            </div>
             <h1 class="hero-headline">Entropía ciberfísica y mapa vivo del internet</h1>
             <p class="hero-lede">
               Faro criptográfico abierto en Rust y WebAssembly impulsado por océanos, puertos y red global sin custodiar secretos.
@@ -102,10 +121,14 @@
 
           <div class="beacon-stage" aria-label="Monitor de ondas ciberfísicas en tiempo real">
             <div class="stage-header">
-              <span class="stage-title">Pulso global ARCHITECT:v1.0.0</span>
+              <div class="stage-title-wrap">
+                <img src="logo.svg" width="22" height="22" alt="" aria-hidden="true" />
+                <span class="stage-title">Pulso global ARCHITECT:v1.0.0</span>
+              </div>
               <span class="live-status" role="status">1 Hz UTC activo</span>
             </div>
             <div class="pulse-canvas-wrap">
+              <img class="pulse-brand-watermark" src="logo.svg" width="220" height="220" alt="" aria-hidden="true" />
               <canvas
                 id="heroWaveCanvas"
                 width="640"
@@ -507,11 +530,17 @@ cargo run -p digitalterrakey-server</code></pre>
 
     <footer class="site-footer">
       <div class="container footer-mast">
-        <div class="footer-title">DigitalTerraKey</div>
+        <div class="footer-brand-row">
+          <img class="footer-emblem-icon" src="logo.svg" width="42" height="42" alt="Emblema oficial de DigitalTerraKey" />
+          <div class="footer-title">Digital<span class="brand-terra">Terra</span>Key</div>
+        </div>
         <div class="footer-links-row">
           <ul class="footer-nav">
             <li>
               <a href="https://digitalterrakey.com">digitalterrakey.com</a>
+            </li>
+            <li>
+              <a href="logo.svg" target="_blank" rel="noopener noreferrer">Identidad SVG</a>
             </li>
             <li>
               <a

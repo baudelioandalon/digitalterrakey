@@ -324,6 +324,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .layer(DefaultBodyLimit::max(MCP_MAX_BODY_BYTES));
 
     let mut router = Router::new()
+        .route("/favicon.svg", get(public::favicon_svg))
+        .route("/logo.svg", get(public::logo_svg))
         .route("/.well-known/digitalterrakey.json", get(public::well_known))
         .route("/v1/architect/versions", get(public::architect_versions))
         .route("/v1/openapi.json", get(public::openapi_json))

@@ -184,10 +184,81 @@ a:hover {
   align-items: center;
   gap: var(--space-3);
   font-family: var(--font-display);
-  font-size: 1.12rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--ink-primary);
   text-decoration: none;
+}
+
+.brand-terra {
+  color: var(--layer-matrix);
+}
+
+.brand-emblem-icon {
+  display: block;
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 9px;
+  background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.16), #030710 72%);
+  border: 1px solid var(--surface-border);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.brand-mark:hover .brand-emblem-icon {
+  transform: scale(1.06);
+  border-color: var(--layer-matrix);
+  box-shadow: 0 0 18px rgba(0, 255, 157, 0.22);
+}
+
+.hero-brand-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  align-self: flex-start;
+  padding: 8px 16px 8px 10px;
+  border-radius: 14px;
+  background-color: var(--bg-deep);
+  border: 1px solid var(--surface-border);
+}
+
+.hero-emblem-seal {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 40% 40%, rgba(0, 229, 255, 0.18), #030710 75%);
+  border: 1px solid rgba(0, 255, 157, 0.28);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.12);
+}
+
+.hero-emblem-seal img {
+  display: block;
+  width: 50px;
+  height: 50px;
+}
+
+.hero-brand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-brand-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--layer-physical);
+}
+
+.hero-brand-sub {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .brand-mark:hover {
@@ -398,7 +469,20 @@ a:hover {
   padding: var(--space-1) var(--space-3);
 }
 
+.stage-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stage-title-wrap img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
 .pulse-canvas-wrap {
+  position: relative;
   background-color: var(--bg-abyss);
   border: 1px solid var(--grid-line);
   border-radius: var(--radius-md);
@@ -406,7 +490,23 @@ a:hover {
   aspect-ratio: 16 / 9;
 }
 
+.pulse-brand-watermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44%;
+  max-width: 240px;
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: 2;
+  mix-blend-mode: screen;
+}
+
 #heroWaveCanvas {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
 }
@@ -1048,6 +1148,22 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.footer-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.footer-emblem-icon {
+  display: block;
+  width: 42px;
+  height: 42px;
+  padding: 5px;
+  border-radius: 11px;
+  background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.14), #030710 75%);
+  border: 1px solid var(--surface-border);
 }
 
 .footer-title {

@@ -129,6 +129,19 @@ async fn ensure_relay_synced(state: &AppState) -> Result<(), HttpError> {
     Ok(())
 }
 
+const FAVICON_SVG: &str = include_str!("../../../../web/favicon.svg");
+const LOGO_SVG: &str = include_str!("../../../../web/logo.svg");
+
+/// Serves the official DigitalTerraKey favicon SVG for service instances.
+pub async fn favicon_svg() -> ([(axum::http::header::HeaderName, &'static str); 1], &'static str) {
+    ([(axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")], FAVICON_SVG)
+}
+
+/// Serves the official DigitalTerraKey transparent emblem SVG.
+pub async fn logo_svg() -> ([(axum::http::header::HeaderName, &'static str); 1], &'static str) {
+    ([(axum::http::header::CONTENT_TYPE, "image/svg+xml; charset=utf-8")], LOGO_SVG)
+}
+
 #[utoipa::path(get, path = "/.well-known/digitalterrakey.json", responses((status = 200, body = WellKnownResponse)))]
 pub async fn well_known(
     State(state): State<Arc<AppState>>,

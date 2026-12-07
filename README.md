@@ -1,3 +1,13 @@
+<p align="center">
+  <a href="https://digitalterrakey.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="web/logo.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="web/logo-mono-dark.svg" />
+      <img src="web/logo.svg" alt="DigitalTerraKey Official Emblem" width="128" height="128" />
+    </picture>
+  </a>
+</p>
+
 # DigitalTerraKey Core (`ARCHITECT:v1.0.0`)
 
 **Website:** [https://digitalterrakey.com](https://digitalterrakey.com) · **Repository:** [https://github.com/baudelioandalon/digitalterrakey](https://github.com/baudelioandalon/digitalterrakey) · **License:** [Apache-2.0](LICENSE)

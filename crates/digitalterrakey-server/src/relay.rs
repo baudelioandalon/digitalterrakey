@@ -2,7 +2,7 @@ use crate::catalog::verify_signed_catalog;
 use crate::ring_stream::{InMemoryRingSink, MAX_RING_PULSES};
 use crate::routes::public::GenesisStatusResponse;
 use crate::state::AppState;
-use digitalterrakey_crypto::{verify_public_pulse, BuoyMerkleTree};
+use digitalterrakey_crypto::{verify_public_pulse, BasinMerkleTree, BuoyMerkleTree};
 use digitalterrakey_domain::{
     PublicPulse, SignedCatalogManifest, StreamDeltaEnvelope, StreamTickMessage, WorldGenesis,
 };
@@ -58,7 +58,14 @@ pub fn verify_and_ingest_relay_tick(
         }
     }
 
-    Ok(ring.record_tick(msg.pulse, msg.buoys, msg.bio_events))
+    let empty_basins_merkle_hex = hex::encode(BasinMerkleTree::from_basin_states(&[]).root());
+    Ok(ring.record_tick_with_basins(
+        msg.pulse,
+        msg.buoys,
+        msg.bio_events,
+        Vec::new(),
+        empty_basins_merkle_hex,
+    ))
 }
 
 /// Converts an upstream HTTP(S) base URL into its `ws(s)://.../v1/stream` WebSocket endpoint.

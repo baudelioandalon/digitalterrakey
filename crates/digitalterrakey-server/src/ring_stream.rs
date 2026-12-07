@@ -1,7 +1,8 @@
+use digitalterrakey_crypto::BasinMerkleTree;
 use digitalterrakey_domain::{
-    resolve_fish_winner, ActiveFishDelta, BioPulseTickEvent, BuoyTickState, CoarseRegion,
-    FaceCheckEventKind, FishPulseState, IdentityTier, PublicPulse, StreamDeltaEnvelope,
-    StreamDeltaPayload, TravelingFragmentDelta, TwoCharFragment, WorldGenesis,
+    resolve_fish_winner, ActiveFishDelta, BasinTickState, BioPulseTickEvent, BuoyTickState,
+    CoarseRegion, FaceCheckEventKind, FishPulseState, IdentityTier, PublicPulse,
+    StreamDeltaEnvelope, StreamDeltaPayload, TravelingFragmentDelta, TwoCharFragment, WorldGenesis,
     DTK_STREAM_SCHEMA_VERSION,
 };
 use digitalterrakey_wave::haversine_km;
@@ -14,6 +15,7 @@ pub const FISH_FADING_AFTER_SECS: i64 = 100;
 pub const FISH_FLATLINE_AFTER_SECS: i64 = 300;
 const MAX_TRAVELING_FRAGMENTS_PER_TICK: usize = 64;
 const MAX_BIO_FRAGMENTS_PER_TICK: usize = 32;
+const MAX_BASIN_FRAGMENTS_PER_TICK: usize = 16;
 const MAX_ACTIVE_SCHOOL_DELTA: usize = 256;
 
 const DEFAULT_SCHOOLS: &[(&str, f64, f64)] = &[
@@ -38,6 +40,8 @@ struct ActiveFishEntry {
     last_fragment: TwoCharFragment,
     born_at_ms: i64,
     last_heartbeat_sec: i64,
+    birth_existence_seq: u64,
+    flatlined_explicitly: bool,
 }
 
 fn short_fish_id(fish_id: &str) -> String {
@@ -164,6 +168,7 @@ impl InMemoryRingSink {
         &mut self,
         bio: &BioPulseTickEvent,
         occurred_sec: i64,
+        seq: u64,
     ) -> (String, f64, f64) {
         self.evict_stalest_fish_if_full(&bio.fish_id);
         let occurred_ms = if bio.occurred_at_ms > 0 {
@@ -171,6 +176,7 @@ impl InMemoryRingSink {
         } else {
             occurred_sec.saturating_mul(1000)
         };
+        let is_pulse_end = bio.event_kind == FaceCheckEventKind::PulseEnd;
 
         if let Some(existing) = self.fish_map.get_mut(&bio.fish_id) {
             existing.is_master |= bio.is_master;
@@ -179,6 +185,12 @@ impl InMemoryRingSink {
             existing.born_at_ms = existing.born_at_ms.min(occurred_ms);
             existing.last_heartbeat_sec = existing.last_heartbeat_sec.max(occurred_sec);
             existing.last_fragment = bio.fragment.clone();
+            if is_pulse_end {
+                existing.flatlined_explicitly = true;
+                existing.pulse_state = FishPulseState::Flatline;
+            } else {
+                existing.flatlined_explicitly = false;
+            }
             if let Some(region) = bio.coarse_region {
                 let (school_id, lat, lon) = resolve_fish_location(&bio.fish_id, Some(region));
                 existing.school_id = school_id;
@@ -196,18 +208,29 @@ impl InMemoryRingSink {
             school_id,
             is_master: bio.is_master,
             identity_tier: bio.identity_tier,
-            pulse_state: FishPulseState::Active,
+            pulse_state: if is_pulse_end {
+                FishPulseState::Flatline
+            } else {
+                FishPulseState::Active
+            },
             lat,
             lon,
             last_fragment: bio.fragment.clone(),
             born_at_ms: occurred_ms,
             last_heartbeat_sec: occurred_sec,
+            birth_existence_seq: seq,
+            flatlined_explicitly: is_pulse_end,
         };
         self.fish_map.insert(bio.fish_id.clone(), entry);
         (fish_id_short, lat, lon)
     }
 
-    fn apply_bio_event(&mut self, bio: &BioPulseTickEvent, tick_sec: i64) -> (String, f64, f64) {
+    fn apply_bio_event(
+        &mut self,
+        bio: &BioPulseTickEvent,
+        tick_sec: i64,
+        seq: u64,
+    ) -> (String, f64, f64) {
         let occurred_sec = if bio.occurred_at_ms > 0 {
             bio.occurred_at_ms / 1000
         } else {
@@ -270,6 +293,7 @@ impl InMemoryRingSink {
                         winner_entry.last_heartbeat_sec =
                             winner_entry.last_heartbeat_sec.max(occurred_sec);
                         winner_entry.last_fragment = bio.fragment.clone();
+                        winner_entry.flatlined_explicitly = false;
                         return (
                             winner_entry.fish_id_short.clone(),
                             winner_entry.lat,
@@ -298,6 +322,8 @@ impl InMemoryRingSink {
                         last_fragment: bio.fragment.clone(),
                         born_at_ms: winner_born_at_ms,
                         last_heartbeat_sec: occurred_sec,
+                        birth_existence_seq: seq,
+                        flatlined_explicitly: false,
                     };
                     self.fish_map.insert(winner_owned, entry);
                     return (fish_id_short, lat, lon);
@@ -305,7 +331,7 @@ impl InMemoryRingSink {
             }
         }
 
-        self.upsert_fish_from_bio(bio, occurred_sec)
+        self.upsert_fish_from_bio(bio, occurred_sec, seq)
     }
 
     pub fn record_tick(
@@ -314,6 +340,25 @@ impl InMemoryRingSink {
         buoys: Vec<BuoyTickState>,
         bio_events: Vec<BioPulseTickEvent>,
     ) -> StreamDeltaEnvelope {
+        let empty_basins_merkle_hex =
+            hex::encode(BasinMerkleTree::from_basin_states(&[]).root());
+        self.record_tick_with_basins(
+            pulse,
+            buoys,
+            bio_events,
+            Vec::new(),
+            empty_basins_merkle_hex,
+        )
+    }
+
+    pub fn record_tick_with_basins(
+        &mut self,
+        pulse: PublicPulse,
+        buoys: Vec<BuoyTickState>,
+        bio_events: Vec<BioPulseTickEvent>,
+        basins: Vec<BasinTickState>,
+        basins_merkle_root: String,
+    ) -> StreamDeltaEnvelope {
         let tick_sec = pulse.tick_unix_sec;
         let seq = self.next_seq;
         self.next_seq = self.next_seq.saturating_add(1);
@@ -321,7 +366,7 @@ impl InMemoryRingSink {
 
         let mut traveling_fragments = Vec::new();
         for bio in &bio_events {
-            let (short_id, lat, lon) = self.apply_bio_event(bio, tick_sec);
+            let (short_id, lat, lon) = self.apply_bio_event(bio, tick_sec, seq);
             if traveling_fragments.len() < MAX_BIO_FRAGMENTS_PER_TICK {
                 traveling_fragments.push(TravelingFragmentDelta {
                     source_kind: "bio_pulse".to_string(),
@@ -335,12 +380,16 @@ impl InMemoryRingSink {
         }
 
         for entry in self.fish_map.values_mut() {
-            let idle_secs = tick_sec.saturating_sub(entry.last_heartbeat_sec).max(0);
-            entry.pulse_state = FishPulseState::from_idle_secs(
-                idle_secs,
-                FISH_FADING_AFTER_SECS,
-                FISH_FLATLINE_AFTER_SECS,
-            );
+            if entry.flatlined_explicitly {
+                entry.pulse_state = FishPulseState::Flatline;
+            } else {
+                let idle_secs = tick_sec.saturating_sub(entry.last_heartbeat_sec).max(0);
+                entry.pulse_state = FishPulseState::from_idle_secs(
+                    idle_secs,
+                    FISH_FADING_AFTER_SECS,
+                    FISH_FLATLINE_AFTER_SECS,
+                );
+            }
         }
 
         let active_fish_count = self
@@ -352,19 +401,32 @@ impl InMemoryRingSink {
         let mut active_school_delta: Vec<ActiveFishDelta> = self
             .fish_map
             .values()
-            .map(|f| ActiveFishDelta {
-                fish_id_short: f.fish_id_short.clone(),
-                species_id: f.species_id.to_string(),
-                school_id: f.school_id.to_string(),
-                is_master: f.is_master,
-                kyc_id_verified: f.identity_tier == IdentityTier::KycIdVerified,
-                pulse_state: f.pulse_state,
-                lat: f.lat,
-                lon: f.lon,
-                last_fragment: f.last_fragment.clone(),
-                last_heartbeat_sec: f.last_heartbeat_sec,
-                birth_existence_seq: 0,
-                ecg_amplitude: 1.0,
+            .map(|f| {
+                let ecg_amplitude = match f.pulse_state {
+                    FishPulseState::Active => 1.0,
+                    FishPulseState::Flatline => 0.0,
+                    FishPulseState::Fading => {
+                        let idle_secs = tick_sec.saturating_sub(f.last_heartbeat_sec).max(0);
+                        let span =
+                            (FISH_FLATLINE_AFTER_SECS - FISH_FADING_AFTER_SECS).max(1) as f64;
+                        let remaining = (FISH_FLATLINE_AFTER_SECS - idle_secs).max(0) as f64;
+                        (remaining / span).clamp(0.05, 0.95)
+                    }
+                };
+                ActiveFishDelta {
+                    fish_id_short: f.fish_id_short.clone(),
+                    species_id: f.species_id.to_string(),
+                    school_id: f.school_id.to_string(),
+                    is_master: f.is_master,
+                    kyc_id_verified: f.identity_tier == IdentityTier::KycIdVerified,
+                    pulse_state: f.pulse_state,
+                    lat: f.lat,
+                    lon: f.lon,
+                    last_fragment: f.last_fragment.clone(),
+                    last_heartbeat_sec: f.last_heartbeat_sec,
+                    birth_existence_seq: f.birth_existence_seq,
+                    ecg_amplitude,
+                }
             })
             .collect();
         active_school_delta.sort_by(|a, b| {
@@ -373,6 +435,27 @@ impl InMemoryRingSink {
                 .then_with(|| a.fish_id_short.cmp(&b.fish_id_short))
         });
         active_school_delta.truncate(MAX_ACTIVE_SCHOOL_DELTA);
+
+        if !basins.is_empty() && traveling_fragments.len() < MAX_TRAVELING_FRAGMENTS_PER_TICK {
+            let mut basin_refs: Vec<&BasinTickState> = basins.iter().collect();
+            basin_refs.sort_by(|a, b| {
+                Reverse(a.last_event_at_ms)
+                    .cmp(&Reverse(b.last_event_at_ms))
+                    .then_with(|| a.basin_id.cmp(&b.basin_id))
+            });
+            let basin_slots = MAX_BASIN_FRAGMENTS_PER_TICK
+                .min(MAX_TRAVELING_FRAGMENTS_PER_TICK.saturating_sub(traveling_fragments.len()));
+            for b in basin_refs.into_iter().take(basin_slots) {
+                traveling_fragments.push(TravelingFragmentDelta {
+                    source_kind: "basin".to_string(),
+                    source_id: b.basin_id.clone(),
+                    lat: b.approx_lat.unwrap_or(0.0),
+                    lon: b.approx_lon.unwrap_or(0.0),
+                    fragment: b.current_fragment.clone(),
+                    observed_hz: Some(b.observed_hz),
+                });
+            }
+        }
 
         let remaining_frag_slots =
             MAX_TRAVELING_FRAGMENTS_PER_TICK.saturating_sub(traveling_fragments.len());
@@ -404,6 +487,7 @@ impl InMemoryRingSink {
         }
 
         let active_buoys_count = buoys.len();
+        let active_basins_count = basins.len();
         if self.pulses.len() >= MAX_RING_PULSES {
             self.pulses.pop_front();
         }
@@ -419,12 +503,12 @@ impl InMemoryRingSink {
             pulse,
             delta: StreamDeltaPayload {
                 active_buoys_count,
-                active_basins_count: 1,
+                active_basins_count,
                 active_fish_count,
                 traveling_fragments,
                 active_school_delta,
-                basins_merkle_root: String::new(),
-                active_basins: Vec::new(),
+                basins_merkle_root,
+                active_basins: basins,
             },
         };
         self.latest_envelope = Some(envelope.clone());
@@ -916,5 +1000,131 @@ mod tests {
             full_ring.fish_map.contains_key(&stalest_third),
             "unrelated stalest fish must not be evicted when bio.fish_id is absorbed"
         );
+    }
+
+    #[test]
+    fn pulse_end_immediately_transitions_fish_to_flatline_and_tracks_birth_seq_and_basins() {
+        use digitalterrakey_crypto::{compute_basin_leaf_digest, BasinMerkleTree};
+        use digitalterrakey_domain::{BasinTickState, WaterBodyKind};
+
+        let mut ring = InMemoryRingSink::new(test_genesis(1_000));
+        let signer = BeaconSigner::from_seed([17u8; 32]);
+        let fish_id = "c".repeat(64);
+
+        // Tick 0 (seq=0): irrelevant tick so birth seq is non-zero (seq=1)
+        let p0 = signer.sign_pulse(
+            1_000,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            0,
+            0,
+        );
+        let _ = ring.record_tick(p0, vec![], vec![]);
+
+        // Tick 1 (seq=1): Birth + active basin
+        let basin = BasinTickState {
+            basin_id: "river:public-global".into(),
+            display_name: "Global Public River".into(),
+            kind: WaterBodyKind::River,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.7),
+            approx_lon: Some(-103.3),
+            observed_hz: 12.0,
+            expected_hz: 1.0,
+            current_fragment: TwoCharFragment::new('6', 'c').unwrap(),
+            leaf_hash_hex: hex::encode(compute_basin_leaf_digest(
+                "river:public-global",
+                b"evt-1",
+                1_001_000,
+            )),
+            last_event_at_ms: 1_001_000,
+        };
+        let basins_root_hex = hex::encode(BasinMerkleTree::from_basin_states(std::slice::from_ref(&basin)).root());
+
+        let p1 = signer.sign_pulse(
+            1_001,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            1,
+            1,
+            0,
+        );
+        let birth = BioPulseTickEvent {
+            fish_id: fish_id.clone(),
+            event_kind: FaceCheckEventKind::Birth,
+            identity_tier: IdentityTier::KycIdVerified,
+            is_master: false,
+            consumed_fish_id: None,
+            peer_is_master: None,
+            peer_born_at_ms: None,
+            fragment: TwoCharFragment::new('4', 'd').unwrap(),
+            coarse_region: None,
+            occurred_at_ms: 1_001_000,
+        };
+        let env1 = ring.record_tick_with_basins(
+            p1,
+            vec![],
+            vec![birth],
+            vec![basin.clone()],
+            basins_root_hex.clone(),
+        );
+        assert_eq!(env1.existence_seq, 1);
+        assert_eq!(env1.delta.active_basins_count, 1);
+        assert_eq!(env1.delta.active_basins, vec![basin]);
+        assert_eq!(env1.delta.basins_merkle_root, basins_root_hex);
+        assert!(env1
+            .delta
+            .traveling_fragments
+            .iter()
+            .any(|f| f.source_kind == "basin"
+                && f.source_id == "river:public-global"
+                && f.observed_hz == Some(12.0)));
+        assert_eq!(env1.delta.active_school_delta.len(), 1);
+        assert_eq!(env1.delta.active_school_delta[0].birth_existence_seq, 1);
+        assert_eq!(env1.delta.active_school_delta[0].ecg_amplitude, 1.0);
+        assert_eq!(
+            env1.delta.active_school_delta[0].pulse_state,
+            FishPulseState::Active
+        );
+
+        // Tick 2 (seq=2): PulseEnd immediately transitions fish to Flatline with ecg_amplitude = 0.0
+        let p2 = signer.sign_pulse(
+            1_002,
+            [0u8; 32],
+            [1u8; 32],
+            [2u8; 32],
+            EntropyHealth::Healthy,
+            0,
+            1,
+            0,
+        );
+        let pulse_end = BioPulseTickEvent {
+            fish_id,
+            event_kind: FaceCheckEventKind::PulseEnd,
+            identity_tier: IdentityTier::KycIdVerified,
+            is_master: false,
+            consumed_fish_id: None,
+            peer_is_master: None,
+            peer_born_at_ms: None,
+            fragment: TwoCharFragment::new('9', 'f').unwrap(),
+            coarse_region: None,
+            occurred_at_ms: 1_002_000,
+        };
+        let empty_root_hex = hex::encode(BasinMerkleTree::from_basin_states(&[]).root());
+        let env2 = ring.record_tick_with_basins(p2, vec![], vec![pulse_end], vec![], empty_root_hex);
+        assert_eq!(env2.delta.active_fish_count, 0);
+        assert_eq!(env2.delta.active_school_delta.len(), 1);
+        assert_eq!(env2.delta.active_school_delta[0].birth_existence_seq, 1);
+        assert_eq!(
+            env2.delta.active_school_delta[0].pulse_state,
+            FishPulseState::Flatline
+        );
+        assert_eq!(env2.delta.active_school_delta[0].ecg_amplitude, 0.0);
     }
 }

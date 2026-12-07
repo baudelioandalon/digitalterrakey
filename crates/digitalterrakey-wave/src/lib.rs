@@ -604,4 +604,54 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn basin_runtime_collapses_burst_to_single_leaf_per_tick_and_computes_observed_hz() {
+        assert_eq!(MAX_ACTIVE_BASINS, 512);
+
+        let make_pulse = |i: i64| BasinPulseInput {
+            basin_id: "river:public-global".into(),
+            display_name: "Global Public River".into(),
+            kind: WaterBodyKind::River,
+            expected_hz: 1.0,
+            approx_city: Some("Guadalajara".into()),
+            approx_country: Some("MX".into()),
+            approx_lat: Some(20.7),
+            approx_lon: Some(-103.3),
+            leaf_digest: [u8::try_from(i % 250).unwrap_or(0); 32],
+            fragment: TwoCharFragment::new(
+                char::from(b'0' + ((i % 10) as u8)),
+                char::from(b'a' + (((i / 10) % 6) as u8)),
+            )
+            .unwrap(),
+            occurred_at_ms: 1_700_000_000_000 + i,
+        };
+
+        let mut engine_a = WaveEngine::new(sample_buoys());
+        let mut engine_b = WaveEngine::new(sample_buoys());
+        for i in 0..50_i64 {
+            engine_a.push_basin_pulse(make_pulse(i));
+            engine_b.push_basin_pulse(make_pulse(i));
+        }
+
+        assert_eq!(engine_a.active_basins_len(), 1);
+        let tick_a = engine_a.advance_tick(1_700_000_001, [7u8; 32]);
+        let tick_b = engine_b.advance_tick(1_700_000_001, [7u8; 32]);
+
+        assert_eq!(
+            tick_a.basins.len(),
+            1,
+            "50 burst pulses into one basin within one tick must collapse to 1 BasinTickState leaf"
+        );
+        let basin_a = &tick_a.basins[0];
+        let basin_b = &tick_b.basins[0];
+        assert_eq!(basin_a.basin_id, "river:public-global");
+        assert!(
+            basin_a.observed_hz >= 1.0,
+            "observed_hz must be >= 1.0 for 50 pulses in 1 tick, got {}",
+            basin_a.observed_hz
+        );
+        assert_eq!(basin_a.current_fragment, basin_b.current_fragment);
+        assert_eq!(basin_a.leaf_hash_hex, basin_b.leaf_hash_hex);
+    }
 }

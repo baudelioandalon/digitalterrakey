@@ -3,9 +3,9 @@ use digitalterrakey_crypto::{
     compute_buoy_root, compute_tide_batch_hash, extract_two_char_from_digest,
 };
 use digitalterrakey_domain::{
-    BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry, BuoyTickState, EntropyHealth,
-    KrakenAlert, LighthouseDropEvent, SpatialPointZoom, TideEvent, TwoCharFragment, WaveFront,
-    ARCHITECT_DOMAIN_PREFIX,
+    BasinPulseInput, BasinTickState, BioPulseTickEvent, BuoyOrigin, BuoySourceKind, BuoyTelemetry,
+    BuoyTickState, EntropyHealth, KrakenAlert, LighthouseDropEvent, SpatialPointZoom, TideEvent,
+    TwoCharFragment, WaterBodyKind, WaveFront, ARCHITECT_DOMAIN_PREFIX,
 };
 use sha3::{Digest, Sha3_256};
 use std::collections::{BTreeMap, HashSet, VecDeque};
@@ -18,6 +18,10 @@ const RING_MAX_ITEMS: usize = 4096;
 const BUOY_FRESH_MS: i64 = 30 * 60 * 1000;
 const HALT_TIMEOUT_SEC: i64 = 120;
 pub const MAX_DYNAMIC_BUOYS: usize = 2048;
+pub const MAX_ACTIVE_BASINS: usize = 512;
+const BASIN_IDLE_RETENTION_MS: i64 = 300_000;
+const BASIN_RATE_WINDOW_MS: i64 = 60_000;
+const BASIN_TIMESTAMPS_MAX: usize = 4096;
 
 fn initial_buoy_state(origin: BuoyOrigin) -> BuoyTickState {
     let init_root = compute_buoy_root(&origin.buoy_id, 0, origin.name.as_bytes());
@@ -41,9 +45,29 @@ struct TimedFragment {
 }
 
 #[derive(Debug, Clone)]
+struct ActiveBasinRuntime {
+    basin_id: String,
+    display_name: String,
+    kind: WaterBodyKind,
+    expected_hz: f64,
+    approx_city: Option<String>,
+    approx_country: Option<String>,
+    approx_lat: Option<f64>,
+    approx_lon: Option<f64>,
+    event_timestamps_ms: VecDeque<i64>,
+    last_event_at_ms: i64,
+    pending_count: usize,
+    pending_chain_hash: [u8; 32],
+    last_tick_leaf_hash_hex: String,
+    current_fragment: TwoCharFragment,
+    observed_hz: f64,
+}
+
+#[derive(Debug, Clone)]
 pub struct TickOutput {
     pub tick_unix_sec: i64,
     pub buoys: Vec<BuoyTickState>,
+    pub basins: Vec<BasinTickState>,
     pub active_waves: Vec<WaveFront>,
     pub bio_events: Vec<BioPulseTickEvent>,
     pub maritime_events: Vec<LighthouseDropEvent>,
@@ -58,6 +82,7 @@ pub struct TickOutput {
 pub struct WaveEngine {
     buoys: BTreeMap<String, BuoyTickState>,
     seeded_buoy_ids: HashSet<String>,
+    basins: BTreeMap<String, ActiveBasinRuntime>,
     pending_tide: Vec<TideEvent>,
     pending_bio: Vec<BioPulseTickEvent>,
     pending_maritime: Vec<LighthouseDropEvent>,
@@ -83,6 +108,7 @@ impl WaveEngine {
         Self {
             buoys,
             seeded_buoy_ids,
+            basins: BTreeMap::new(),
             pending_tide: Vec::new(),
             pending_bio: Vec::new(),
             pending_maritime: Vec::new(),
@@ -237,6 +263,123 @@ impl WaveEngine {
         self.pending_kraken.push(alert);
     }
 
+    fn prune_expired_basins(&mut self, reference_ms: i64) {
+        self.basins.retain(|_, b| {
+            b.pending_count > 0
+                || reference_ms.saturating_sub(b.last_event_at_ms) <= BASIN_IDLE_RETENTION_MS
+        });
+    }
+
+    /// Records a pulse for a `River` or `Lake` basin in RAM.
+    ///
+    /// Multiple pulses for the same `basin_id` within one tick fold deterministically into a
+    /// single aggregated hash chain so each basin emits at most 1 leaf per tick.
+    pub fn push_basin_pulse(&mut self, input: BasinPulseInput) {
+        let basin_id = input.basin_id.trim();
+        if basin_id.is_empty() {
+            return;
+        }
+        let now_ms = input.occurred_at_ms;
+        if !self.basins.contains_key(basin_id) {
+            let reference_ms = now_ms.max(self.last_tick.saturating_mul(1000));
+            self.prune_expired_basins(reference_ms);
+            if self.basins.len() >= MAX_ACTIVE_BASINS {
+                if let Some(evict_id) = self
+                    .basins
+                    .iter()
+                    .min_by(|(id_a, a), (id_b, b)| {
+                        a.last_event_at_ms
+                            .cmp(&b.last_event_at_ms)
+                            .then_with(|| id_a.cmp(id_b))
+                    })
+                    .map(|(id, _)| id.clone())
+                {
+                    self.basins.remove(&evict_id);
+                }
+            }
+            let safe_expected_hz = if input.expected_hz.is_finite() && input.expected_hz > 0.0 {
+                input.expected_hz
+            } else {
+                1.0
+            };
+            let safe_lat = input
+                .approx_lat
+                .filter(|v| v.is_finite() && (-90.0..=90.0).contains(v));
+            let safe_lon = input
+                .approx_lon
+                .filter(|v| v.is_finite() && (-180.0..=180.0).contains(v));
+            self.basins.insert(
+                basin_id.to_string(),
+                ActiveBasinRuntime {
+                    basin_id: basin_id.to_string(),
+                    display_name: input.display_name.clone(),
+                    kind: input.kind,
+                    expected_hz: safe_expected_hz,
+                    approx_city: input.approx_city.clone(),
+                    approx_country: input.approx_country.clone(),
+                    approx_lat: safe_lat,
+                    approx_lon: safe_lon,
+                    event_timestamps_ms: VecDeque::with_capacity(64),
+                    last_event_at_ms: now_ms,
+                    pending_count: 0,
+                    pending_chain_hash: [0u8; 32],
+                    last_tick_leaf_hash_hex: hex::encode(input.leaf_digest),
+                    current_fragment: input.fragment.clone(),
+                    observed_hz: 0.0,
+                },
+            );
+        }
+
+        let basin = self
+            .basins
+            .get_mut(basin_id)
+            .expect("basin inserted above");
+        basin.display_name = input.display_name;
+        basin.kind = input.kind;
+        if input.expected_hz.is_finite() && input.expected_hz > 0.0 {
+            basin.expected_hz = input.expected_hz;
+        }
+        if input.approx_city.is_some() {
+            basin.approx_city = input.approx_city;
+        }
+        if input.approx_country.is_some() {
+            basin.approx_country = input.approx_country;
+        }
+        if let Some(lat) = input
+            .approx_lat
+            .filter(|v| v.is_finite() && (-90.0..=90.0).contains(v))
+        {
+            basin.approx_lat = Some(lat);
+        }
+        if let Some(lon) = input
+            .approx_lon
+            .filter(|v| v.is_finite() && (-180.0..=180.0).contains(v))
+        {
+            basin.approx_lon = Some(lon);
+        }
+
+        basin.last_event_at_ms = basin.last_event_at_ms.max(now_ms);
+        if basin.event_timestamps_ms.len() >= BASIN_TIMESTAMPS_MAX {
+            basin.event_timestamps_ms.pop_front();
+        }
+        basin.event_timestamps_ms.push_back(now_ms);
+
+        let mut h = blake3::Hasher::new();
+        h.update(format!("{ARCHITECT_DOMAIN_PREFIX}:BASIN_TICK_AGG").as_bytes());
+        h.update(&(basin.basin_id.len() as u32).to_be_bytes());
+        h.update(basin.basin_id.as_bytes());
+        h.update(&basin.pending_chain_hash);
+        h.update(&input.leaf_digest);
+        h.update(input.fragment.as_str().as_bytes());
+        h.update(&now_ms.to_be_bytes());
+        basin.pending_chain_hash = *h.finalize().as_bytes();
+        basin.pending_count = basin.pending_count.saturating_add(1);
+    }
+
+    pub fn active_basins_len(&self) -> usize {
+        self.basins.len()
+    }
+
     pub fn advance_tick(&mut self, tick_unix_sec: i64, prev_pulse_hash: [u8; 32]) -> TickOutput {
         if self.started_tick.is_none() {
             self.started_tick = Some(tick_unix_sec);
@@ -249,10 +392,52 @@ impl WaveEngine {
         let tick_maritime: Vec<LighthouseDropEvent> = std::mem::take(&mut self.pending_maritime);
         let tick_kraken: Vec<KrakenAlert> = std::mem::take(&mut self.pending_kraken);
 
+        let tick_now_ms = tick_unix_sec.saturating_mul(1000);
+        self.prune_expired_basins(tick_now_ms);
+
+        let window_start_ms = tick_now_ms.saturating_sub(BASIN_RATE_WINDOW_MS);
+        let mut collapsed_basin_frags: Vec<TwoCharFragment> = Vec::new();
+        for basin in self.basins.values_mut() {
+            basin
+                .event_timestamps_ms
+                .retain(|&ts| ts >= window_start_ms);
+            basin.observed_hz = if basin.event_timestamps_ms.is_empty() {
+                0.0
+            } else {
+                let min_ts = basin
+                    .event_timestamps_ms
+                    .iter()
+                    .copied()
+                    .min()
+                    .unwrap_or(tick_now_ms);
+                let active_window_secs =
+                    ((tick_now_ms.saturating_sub(min_ts).max(0)) as f64 / 1000.0).clamp(1.0, 60.0);
+                basin.event_timestamps_ms.len() as f64 / active_window_secs
+            };
+
+            if basin.pending_count > 0 {
+                let mut h = blake3::Hasher::new();
+                h.update(format!("{ARCHITECT_DOMAIN_PREFIX}:BASIN_TICK_LEAF").as_bytes());
+                h.update(&(basin.basin_id.len() as u32).to_be_bytes());
+                h.update(basin.basin_id.as_bytes());
+                h.update(&tick_unix_sec.to_be_bytes());
+                h.update(&prev_pulse_hash);
+                h.update(&basin.pending_chain_hash);
+                h.update(&(basin.pending_count as u64).to_be_bytes());
+                let leaf: [u8; 32] = *h.finalize().as_bytes();
+                basin.last_tick_leaf_hash_hex = hex::encode(leaf);
+                basin.current_fragment = extract_two_char_from_digest(&leaf);
+                basin.pending_count = 0;
+                basin.pending_chain_hash = [0u8; 32];
+                collapsed_basin_frags.push(basin.current_fragment.clone());
+            }
+        }
+
         if !tick_tide.is_empty()
             || !tick_bio.is_empty()
             || !tick_maritime.is_empty()
             || !tick_kraken.is_empty()
+            || !collapsed_basin_frags.is_empty()
         {
             self.last_any_input_tick = Some(
                 self.last_any_input_tick
@@ -262,6 +447,9 @@ impl WaveEngine {
 
         for ev in &tick_tide {
             self.push_tide_ring(tick_unix_sec, ev.fragment.clone());
+        }
+        for frag in collapsed_basin_frags {
+            self.push_tide_ring(tick_unix_sec, frag);
         }
         for ev in &tick_bio {
             if self.recent_bio.len() >= 512 {
@@ -399,9 +587,29 @@ impl WaveEngine {
         };
         self.last_health = health;
 
+        let basin_states: Vec<BasinTickState> = self
+            .basins
+            .values()
+            .map(|b| BasinTickState {
+                basin_id: b.basin_id.clone(),
+                display_name: b.display_name.clone(),
+                kind: b.kind,
+                approx_city: b.approx_city.clone(),
+                approx_country: b.approx_country.clone(),
+                approx_lat: b.approx_lat,
+                approx_lon: b.approx_lon,
+                observed_hz: b.observed_hz,
+                expected_hz: b.expected_hz,
+                current_fragment: b.current_fragment.clone(),
+                leaf_hash_hex: b.last_tick_leaf_hash_hex.clone(),
+                last_event_at_ms: b.last_event_at_ms,
+            })
+            .collect();
+
         TickOutput {
             tick_unix_sec,
             buoys: self.buoys.values().cloned().collect(),
+            basins: basin_states,
             active_waves: self.active_waves.clone(),
             bio_events: tick_bio,
             maritime_events: tick_maritime,
@@ -465,6 +673,10 @@ impl WaveEngine {
         for (_, bio) in &self.recent_bio {
             hasher.update(bio.fish_id.as_bytes());
             hasher.update(bio.fragment.as_str().as_bytes());
+        }
+        for basin in self.basins.values() {
+            hasher.update(basin.basin_id.as_bytes());
+            hasher.update(basin.current_fragment.as_str().as_bytes());
         }
 
         let mut out = [0u8; 64];

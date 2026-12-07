@@ -2,7 +2,7 @@ use digitalterrakey_ingestors::spawn_live_ingestors;
 use digitalterrakey_server::build_router;
 use digitalterrakey_server::relay::{derive_ws_stream_url, spawn_relay_loop};
 use digitalterrakey_server::state::{AppConfig, AppState, NodeMode};
-use digitalterrakey_server::ticker::spawn_tick_loop;
+use digitalterrakey_server::ticker::spawn_priority_tick_loop;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
@@ -26,8 +26,26 @@ async fn main() {
 
     let _background_handle = match node_mode {
         NodeMode::Primary => {
-            let rx = state.ingest_rx.lock().await.take().expect("ingest receiver");
-            let tick_handle = spawn_tick_loop(state.clone(), rx);
+            let physical_rx = state
+                .ingest_rx
+                .lock()
+                .await
+                .take()
+                .expect("physical ingest receiver");
+            let verified_rx = state
+                .verified_rx
+                .lock()
+                .await
+                .take()
+                .expect("verified ingest receiver");
+            let public_mcp_rx = state
+                .public_mcp_rx
+                .lock()
+                .await
+                .take()
+                .expect("public mcp ingest receiver");
+            let tick_handle =
+                spawn_priority_tick_loop(state.clone(), physical_rx, verified_rx, public_mcp_rx);
             if enable_live {
                 let _ingestors = spawn_live_ingestors(state.ingest_tx.clone());
             }

@@ -1,5 +1,6 @@
 pub mod architect;
 pub mod beacon;
+pub mod catalog;
 pub mod entropy;
 pub mod error;
 pub mod maritime;
@@ -10,6 +11,7 @@ pub mod tide;
 
 pub use architect::*;
 pub use beacon::*;
+pub use catalog::*;
 pub use entropy::*;
 pub use error::*;
 pub use maritime::*;

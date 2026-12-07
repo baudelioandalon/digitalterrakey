@@ -120,20 +120,29 @@ impl WaveEngine {
     }
 
     pub fn register_or_update_buoy(&mut self, origin: BuoyOrigin, telemetry: BuoyTelemetry) -> bool {
-        if !self.buoys.contains_key(&origin.buoy_id) {
+        if origin.buoy_id.is_empty() || origin.buoy_id != telemetry.buoy_id {
+            return false;
+        }
+        if !origin.lat.is_finite()
+            || !(-90.0..=90.0).contains(&origin.lat)
+            || !origin.lon.is_finite()
+            || !(-180.0..=180.0).contains(&origin.lon)
+        {
+            return false;
+        }
+        if telemetry.observed_at_ms <= 0 {
+            return false;
+        }
+        if let Some(existing) = self.buoys.get(&origin.buoy_id) {
+            if telemetry.observed_at_ms <= existing.last_observed_at_ms {
+                return false;
+            }
+        } else {
             if self.buoys.len() >= MAX_DYNAMIC_BUOYS {
                 return false;
             }
             self.buoys
                 .insert(origin.buoy_id.clone(), initial_buoy_state(origin));
-        }
-        let prev_obs = self
-            .buoys
-            .get(&telemetry.buoy_id)
-            .map(|b| b.last_observed_at_ms)
-            .unwrap_or(0);
-        if telemetry.observed_at_ms < prev_obs {
-            return false;
         }
         self.upsert_buoy_telemetry(telemetry);
         true

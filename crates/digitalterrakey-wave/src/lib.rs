@@ -387,4 +387,84 @@ mod tests {
             .unwrap();
         assert_eq!(updated.last_observed_at_ms, 25_000);
     }
+
+    #[test]
+    fn dynamic_buoy_registration_rejects_invalid_ids_coords_and_non_increasing_timestamps() {
+        let mut engine = WaveEngine::new(vec![]);
+
+        let make_origin = |id: &str, lat: f64, lon: f64| BuoyOrigin {
+            buoy_id: id.into(),
+            name: format!("Name-{id}"),
+            source_kind: BuoySourceKind::NoaaNdbc,
+            lat,
+            lon,
+        };
+        let make_telemetry = |id: &str, observed_at_ms: i64, payload: &[u8]| BuoyTelemetry {
+            buoy_id: id.into(),
+            observed_at_ms,
+            wave_height_m: Some(1.2),
+            dominant_period_s: Some(7.0),
+            tide_level_m: None,
+            pressure_hpa: Some(1013.0),
+            wind_speed_mps: Some(4.0),
+            temperature_c: Some(19.0),
+            raw_payload_bytes: payload.to_vec(),
+        };
+
+        // Empty buoy_id must be rejected without inserting
+        assert!(!engine.register_or_update_buoy(
+            make_origin("", 20.0, -100.0),
+            make_telemetry("", 10_000, b"empty")
+        ));
+        assert_eq!(engine.buoy_states().len(), 0);
+
+        // Mismatched origin.buoy_id != telemetry.buoy_id must be rejected without inserting
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-A", 20.0, -100.0),
+            make_telemetry("BUOY-B", 10_000, b"mismatch")
+        ));
+        assert_eq!(engine.buoy_states().len(), 0);
+
+        // Zero and negative observed_at_ms must be rejected without leaking a slot
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-ZERO", 20.0, -100.0),
+            make_telemetry("BUOY-ZERO", 0, b"zero")
+        ));
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-NEG", 20.0, -100.0),
+            make_telemetry("BUOY-NEG", -500, b"neg")
+        ));
+        assert_eq!(engine.buoy_states().len(), 0);
+
+        // Invalid lat/lon (NaN, out-of-range lat 95.0, out-of-range lon -185.0) must be rejected without inserting
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-NAN", f64::NAN, -100.0),
+            make_telemetry("BUOY-NAN", 10_000, b"nan-lat")
+        ));
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-LAT", 95.0, -100.0),
+            make_telemetry("BUOY-LAT", 10_000, b"bad-lat")
+        ));
+        assert!(!engine.register_or_update_buoy(
+            make_origin("BUOY-LON", 20.0, -185.0),
+            make_telemetry("BUOY-LON", 10_000, b"bad-lon")
+        ));
+        assert_eq!(engine.buoy_states().len(), 0);
+
+        // Valid registration followed by duplicate equal observed_at_ms must return false and preserve root_hex
+        let origin = make_origin("BUOY-VALID", 20.0, -100.0);
+        assert!(engine.register_or_update_buoy(
+            origin.clone(),
+            make_telemetry("BUOY-VALID", 10_000, b"initial")
+        ));
+        assert_eq!(engine.buoy_states().len(), 1);
+        let initial_root = engine.buoy_states()[0].root_hex.clone();
+
+        assert!(!engine.register_or_update_buoy(
+            origin,
+            make_telemetry("BUOY-VALID", 10_000, b"duplicate-timestamp")
+        ));
+        assert_eq!(engine.buoy_states()[0].root_hex, initial_root);
+        assert_eq!(engine.buoy_states()[0].last_observed_at_ms, 10_000);
+    }
 }

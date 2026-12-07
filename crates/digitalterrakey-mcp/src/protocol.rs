@@ -259,8 +259,6 @@ pub fn tool_definitions() -> Vec<McpToolDefinition> {
                     "coarse_region": {
                         "type": ["object", "null"],
                         "properties": {
-                            "city": { "type": ["string", "null"] },
-                            "country": { "type": ["string", "null"] },
                             "lat": { "type": "number" },
                             "lon": { "type": "number" },
                             "precision_km": { "type": "number" }

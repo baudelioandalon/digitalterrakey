@@ -44,7 +44,7 @@ pub struct McpCoarseGeo {
     pub precision_km: f64,
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq)]
 pub struct McpCallerContext {
     pub ip_window_hash: String,
     pub coarse_geo: Option<McpCoarseGeo>,
@@ -147,7 +147,7 @@ fn default_public_basin_id() -> String {
     "river:public-global".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct McpPushPulseInput {
     #[serde(default = "default_public_basin_id")]
@@ -160,6 +160,18 @@ pub struct McpPushPulseInput {
     pub occurred_at_ms: Option<i64>,
     #[serde(default)]
     pub stream_token: Option<String>,
+}
+
+impl fmt::Debug for McpPushPulseInput {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("McpPushPulseInput")
+            .field("basin_id", &self.basin_id)
+            .field("payload_digest_hex", &self.payload_digest_hex)
+            .field("has_payload", &self.payload.is_some())
+            .field("occurred_at_ms", &self.occurred_at_ms)
+            .field("has_stream_token", &self.stream_token.is_some())
+            .finish()
+    }
 }
 
 impl McpPushPulseInput {
@@ -1056,5 +1068,61 @@ mod tests {
         assert!(!dbg.contains("dtk_stream_secret_xyz"));
         assert!(!dbg.contains("api-secret-key"));
         assert!(!dbg.contains("sig-secret"));
+    }
+
+    #[test]
+    fn facecheck_coarse_region_schema_matches_domain_struct() {
+        let defs = tool_definitions();
+        let fc_tool = defs
+            .iter()
+            .find(|t| t.name == TOOL_PUSH_FACECHECK_PULSE)
+            .expect("facecheck tool defined");
+        let region_schema = &fc_tool.input_schema["properties"]["coarse_region"];
+        let mut prop_keys: Vec<&str> = region_schema["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        prop_keys.sort_unstable();
+        assert_eq!(prop_keys, vec!["lat", "lon", "precision_km"]);
+        assert_eq!(region_schema["additionalProperties"], false);
+
+        let valid_pulse = json!({
+            "fish_id": "a".repeat(64),
+            "event_kind": "birth",
+            "event_hash": "evt-1",
+            "coarse_region": { "lat": 20.7, "lon": -103.3, "precision_km": 11.1 },
+            "occurred_at_ms": 1_796_600_042_000_i64
+        });
+        assert!(serde_json::from_value::<digitalterrakey_domain::FaceCheckPulse>(valid_pulse).is_ok());
+
+        let rejected_city_pulse = json!({
+            "fish_id": "a".repeat(64),
+            "event_kind": "birth",
+            "event_hash": "evt-2",
+            "coarse_region": { "city": "Guadalajara", "lat": 20.7, "lon": -103.3, "precision_km": 11.1 },
+            "occurred_at_ms": 1_796_600_042_000_i64
+        });
+        assert!(
+            serde_json::from_value::<digitalterrakey_domain::FaceCheckPulse>(rejected_city_pulse)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn push_pulse_input_redacts_payload_and_stream_token_in_debug() {
+        let input = McpPushPulseInput {
+            basin_id: "lake:chapala".into(),
+            payload_digest_hex: Some("ab".repeat(32)),
+            payload: Some("sensitive-raw-payload-secret".into()),
+            occurred_at_ms: Some(1_796_600_042_000),
+            stream_token: Some("dtk_stream_super_secret_token".into()),
+        };
+        let dbg = format!("{input:?}");
+        assert!(!dbg.contains("sensitive-raw-payload-secret"));
+        assert!(!dbg.contains("dtk_stream_super_secret_token"));
+        assert!(dbg.contains("has_payload: true"));
+        assert!(dbg.contains("has_stream_token: true"));
     }
 }

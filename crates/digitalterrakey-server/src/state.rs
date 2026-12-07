@@ -1,23 +1,31 @@
+use crate::catalog::{CatalogError, DtkCatalogStore};
+use crate::ring_stream::InMemoryRingSink;
 use crate::storage::PublicStore;
 use digitalterrakey_crypto::{architect_v1_spec_sha256_hex, BeaconSigner};
 use digitalterrakey_domain::{
     ArchitectVersionManifest, SecurityTier, SpatialPointZoom, StreamTickMessage, TwoCharFragment,
-    ARCHITECT_VERSION,
+    ARCHITECT_VERSION, DEFAULT_WORLD_ID,
 };
-use digitalterrakey_ingestors::{
-    seed_default_buoys, seed_default_lighthouses, FaceCheckVerifier, IngestMessage,
-};
+use digitalterrakey_ingestors::{seed_default_lighthouses, FaceCheckVerifier, IngestMessage};
 use digitalterrakey_wave::WaveEngine;
 use rand_core::{OsRng, RngCore};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
 use subtle::ConstantTimeEq;
-use tokio::sync::{broadcast, mpsc, Mutex};
+use tokio::sync::{broadcast, mpsc, Mutex, RwLock};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 pub type ForgePick = TwoCharFragment;
+
+fn current_unix_sec() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
 
 fn normalize_key_sha256(raw: &str) -> String {
     if raw.len() == 64 && raw.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -31,6 +39,10 @@ fn normalize_key_sha256(raw: &str) -> String {
 pub struct AppConfig {
     pub bind_addr: String,
     pub db_path: String,
+    pub catalog_path: String,
+    pub world_id: String,
+    pub genesis_unix_sec: i64,
+    pub archive_pulses_to_sqlite: bool,
     pub beacon_seed: [u8; 32],
     pub api_key_sha256_hashes: HashSet<String>,
     pub admin_key_sha256: Option<String>,
@@ -44,6 +56,10 @@ impl fmt::Debug for AppConfig {
         f.debug_struct("AppConfig")
             .field("bind_addr", &self.bind_addr)
             .field("db_path", &self.db_path)
+            .field("catalog_path", &self.catalog_path)
+            .field("world_id", &self.world_id)
+            .field("genesis_unix_sec", &self.genesis_unix_sec)
+            .field("archive_pulses_to_sqlite", &self.archive_pulses_to_sqlite)
             .field("beacon_seed", &"[REDACTED]")
             .field("api_key_sha256_hashes", &"[REDACTED]")
             .field("admin_key_sha256", &"[REDACTED]")
@@ -73,6 +89,10 @@ impl AppConfig {
         Self {
             bind_addr: "127.0.0.1:0".into(),
             db_path: ":memory:".into(),
+            catalog_path: ":memory:".into(),
+            world_id: DEFAULT_WORLD_ID.into(),
+            genesis_unix_sec: 1_796_600_000,
+            archive_pulses_to_sqlite: true,
             beacon_seed: [77u8; 32],
             api_key_sha256_hashes: keys,
             admin_key_sha256: None,
@@ -93,6 +113,23 @@ impl AppConfig {
         let bind_addr = lookup("DIGITALTERRAKEY_BIND").unwrap_or_else(|| "0.0.0.0:8080".into());
         let db_path =
             lookup("DIGITALTERRAKEY_DB_PATH").unwrap_or_else(|| "digitalterrakey_public.db".into());
+        let catalog_path = lookup("DIGITALTERRAKEY_CATALOG_PATH")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "digitalterrakey_catalog.db".into());
+        let world_id = lookup("DIGITALTERRAKEY_WORLD_ID")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| DEFAULT_WORLD_ID.into());
+        let genesis_unix_sec = lookup("DIGITALTERRAKEY_GENESIS_UNIX_SEC")
+            .and_then(|v| v.trim().parse::<i64>().ok())
+            .unwrap_or_else(current_unix_sec);
+        let archive_pulses_to_sqlite = lookup("DIGITALTERRAKEY_ARCHIVE_SQLITE")
+            .map(|v| {
+                let t = v.trim();
+                t.eq_ignore_ascii_case("true") || t == "1"
+            })
+            .unwrap_or(false);
         let mut beacon_seed = [0u8; 32];
         if let Some(hex_seed) = lookup("DIGITALTERRAKEY_BEACON_SEED_HEX") {
             if let Ok(bytes) = hex::decode(hex_seed) {
@@ -132,6 +169,10 @@ impl AppConfig {
         Self {
             bind_addr,
             db_path,
+            catalog_path,
+            world_id,
+            genesis_unix_sec,
+            archive_pulses_to_sqlite,
             beacon_seed,
             api_key_sha256_hashes,
             admin_key_sha256,
@@ -186,6 +227,8 @@ impl ZeroizeOnDrop for ForgeSession {}
 
 pub struct AppState {
     pub config: AppConfig,
+    pub catalog: Mutex<DtkCatalogStore>,
+    pub ring: RwLock<InMemoryRingSink>,
     pub store: Mutex<PublicStore>,
     pub wave: Mutex<WaveEngine>,
     pub signer: BeaconSigner,
@@ -199,7 +242,18 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(config: AppConfig) -> rusqlite::Result<Arc<Self>> {
+    pub fn new(config: AppConfig) -> Result<Arc<Self>, CatalogError> {
+        let signer = BeaconSigner::from_seed(config.beacon_seed);
+        let catalog = DtkCatalogStore::open_and_migrate(
+            &config.catalog_path,
+            &config.world_id,
+            config.genesis_unix_sec,
+            &signer,
+        )?;
+        let genesis = catalog.genesis()?;
+        let buoys = catalog.list_buoy_origins()?;
+        let ring = InMemoryRingSink::new(genesis);
+
         let store = PublicStore::open(&config.db_path)?;
         store.upsert_architect_version(&ArchitectVersionManifest {
             version: ARCHITECT_VERSION.to_string(),
@@ -208,7 +262,6 @@ impl AppState {
             notes: "Initial DigitalTerraKey Core Architect release: buoys, 1Hz digital tide wave, FaceCheck bio-heartbeats, zoom security tiers.".into(),
         })?;
 
-        let buoys = seed_default_buoys();
         let wave = WaveEngine::new(buoys);
         for b in wave.buoy_states() {
             store.upsert_buoy(&b)?;
@@ -219,22 +272,25 @@ impl AppState {
 
         let mut initial_hash = [0u8; 32];
         let mut initial_tick = 0_i64;
-        if let Some(latest) = store.get_latest_pulse()? {
-            if let Ok(bytes) = hex::decode(&latest.pulse_hash) {
-                if bytes.len() == 32 {
-                    initial_hash.copy_from_slice(&bytes);
-                    initial_tick = latest.tick_unix_sec;
+        if config.archive_pulses_to_sqlite {
+            if let Some(latest) = store.get_latest_pulse()? {
+                if let Ok(bytes) = hex::decode(&latest.pulse_hash) {
+                    if bytes.len() == 32 {
+                        initial_hash.copy_from_slice(&bytes);
+                        initial_tick = latest.tick_unix_sec;
+                    }
                 }
             }
         }
 
         let (ingest_tx, ingest_rx) = mpsc::channel(4096);
         let (stream_tx, _) = broadcast::channel(64);
-        let signer = BeaconSigner::from_seed(config.beacon_seed);
         let facecheck = FaceCheckVerifier::new(config.facecheck_secrets.clone());
 
         Ok(Arc::new(Self {
             config,
+            catalog: Mutex::new(catalog),
+            ring: RwLock::new(ring),
             store: Mutex::new(store),
             wave: Mutex::new(wave),
             signer,

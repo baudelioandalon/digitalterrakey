@@ -498,6 +498,9 @@ async fn openapi_spec_exposes_all_documented_paths() {
         ("/v1/openapi.json", "get"),
         ("/v1/health", "get"),
         ("/v1/buoys", "get"),
+        ("/v1/genesis", "get"),
+        ("/v1/catalog/v1", "get"),
+        ("/v1/stream/snapshot", "get"),
         ("/v1/beacon/latest", "get"),
         ("/v1/beacon/{tick}", "get"),
         ("/v1/beacon/{tick}/proof/{buoy_id}", "get"),
@@ -1895,4 +1898,256 @@ async fn forge_session_pick_and_probe_scan_enforce_dos_bounds() {
         }
         other => panic!("expected TideEvent, got {other:?}"),
     }
+}
+
+#[tokio::test]
+async fn zero_db_streaming_mode_serves_genesis_catalog_snapshot_and_beacons_with_zero_public_pulses_rows() {
+    use digitalterrakey_server::catalog::verify_signed_catalog;
+    use digitalterrakey_server::routes::public::GenesisStatusResponse;
+
+    // 1. Default AppConfig::from_lookup enforces zero-DB streaming (archive_pulses_to_sqlite = false)
+    let default_cfg = AppConfig::from_lookup(|_| None);
+    assert_eq!(default_cfg.world_id, "DTK-W01");
+    assert_eq!(default_cfg.catalog_path, "digitalterrakey_catalog.db");
+    assert!(!default_cfg.archive_pulses_to_sqlite);
+
+    // 2. Configure temp disk SQLite files with archive_pulses_to_sqlite = false
+    let uid = uuid::Uuid::new_v4();
+    let db_path = std::env::temp_dir().join(format!("dtk-zero-db-pulses-{uid}.db"));
+    let cat_path = std::env::temp_dir().join(format!("dtk-zero-db-catalog-{uid}.db"));
+    let mut cfg = AppConfig::from_lookup(|k| match k {
+        "DIGITALTERRAKEY_WORLD_ID" => Some("DTK-W01".into()),
+        "DIGITALTERRAKEY_GENESIS_UNIX_SEC" => Some("1796600000".into()),
+        "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("4d".repeat(32)),
+        "DIGITALTERRAKEY_DB_PATH" => Some(db_path.to_string_lossy().into_owned()),
+        "DIGITALTERRAKEY_CATALOG_PATH" => Some(cat_path.to_string_lossy().into_owned()),
+        "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+        _ => None,
+    });
+    assert!(!cfg.archive_pulses_to_sqlite);
+    assert_eq!(cfg.genesis_unix_sec, 1_796_600_000);
+    cfg.api_key_sha256_hashes.insert(sha256_hex("test-api-key"));
+
+    let state = AppState::new(cfg).unwrap();
+    let app = build_router(state.clone());
+    let pub_key_hex = state.signer.public_key_hex();
+
+    // 3. Before first tick: /v1/stream/snapshot & /v1/beacon/latest return 404 NO_PULSE_YET;
+    //    /v1/genesis and /v1/catalog/v1 succeed immediately.
+    let pre_snap = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/stream/snapshot")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pre_snap.status(), StatusCode::NOT_FOUND);
+    assert_eq!(body_json(pre_snap).await["error_code"], "NO_PULSE_YET");
+
+    let pre_latest = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/latest")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pre_latest.status(), StatusCode::NOT_FOUND);
+    assert_eq!(body_json(pre_latest).await["error_code"], "NO_PULSE_YET");
+
+    let pre_genesis = app
+        .clone()
+        .oneshot(Request::get("/v1/genesis").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(pre_genesis.status(), StatusCode::OK);
+    let pre_gen_resp: GenesisStatusResponse =
+        serde_json::from_value(body_json(pre_genesis).await).unwrap();
+    assert_eq!(pre_gen_resp.genesis.world_id, "DTK-W01");
+    assert_eq!(pre_gen_resp.genesis.genesis_unix_sec, 1_796_600_000);
+    assert_eq!(pre_gen_resp.genesis.beacon_pubkey_hex, pub_key_hex);
+    assert_eq!(pre_gen_resp.existence_seq, 0);
+    assert_eq!(pre_gen_resp.retained_ring_pulses, 0);
+
+    let catalog_resp = app
+        .clone()
+        .oneshot(Request::get("/v1/catalog/v1").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(catalog_resp.status(), StatusCode::OK);
+    let manifest: SignedCatalogManifest =
+        serde_json::from_value(body_json(catalog_resp).await).unwrap();
+    assert_eq!(manifest.payload.catalog_version, DTK_CATALOG_VERSION);
+    verify_signed_catalog(&manifest, &pub_key_hex).unwrap();
+
+    // 4. Advance 3 ticks with a FaceCheck bio heartbeat in RAM
+    let _ = run_single_tick(&state, 1_796_600_000).await;
+    {
+        let mut wave = state.wave.lock().await;
+        wave.push_bio_event(BioPulseTickEvent {
+            fish_id: "f".repeat(64),
+            event_kind: FaceCheckEventKind::Birth,
+            identity_tier: IdentityTier::KycIdVerified,
+            is_master: true,
+            consumed_fish_id: None,
+            peer_is_master: None,
+            peer_born_at_ms: None,
+            fragment: TwoCharFragment::new('7', 'c').unwrap(),
+            coarse_region: Some(CoarseRegion {
+                lat: 20.66,
+                lon: -103.35,
+                precision_km: 10.0,
+            }),
+            occurred_at_ms: 1_796_600_002_000,
+        });
+    }
+    let _ = run_single_tick(&state, 1_796_600_001).await;
+    let tick2 = run_single_tick(&state, 1_796_600_002).await;
+
+    // 5. Verify /v1/genesis, /v1/stream/snapshot, /v1/beacon/latest, /v1/beacon/{tick},
+    //    and /v1/beacon/{tick}/proof/{buoy_id} ALL work purely from InMemoryRingSink in RAM
+    let gen_resp = app
+        .clone()
+        .oneshot(Request::get("/v1/genesis").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(gen_resp.status(), StatusCode::OK);
+    let gen_body: GenesisStatusResponse =
+        serde_json::from_value(body_json(gen_resp).await).unwrap();
+    assert_eq!(gen_body.existence_seq, 2);
+    assert_eq!(gen_body.elapsed_since_genesis_sec, 2);
+    assert_eq!(gen_body.retained_ring_pulses, 3);
+
+    let snap_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/stream/snapshot")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(snap_resp.status(), StatusCode::OK);
+    let env: StreamDeltaEnvelope = serde_json::from_value(body_json(snap_resp).await).unwrap();
+    assert_eq!(env.stream_schema, DTK_STREAM_SCHEMA_VERSION);
+    assert_eq!(env.world_id, "DTK-W01");
+    assert_eq!(env.genesis_unix_sec, 1_796_600_000);
+    assert_eq!(env.existence_seq, 2);
+    assert_eq!(env.elapsed_since_genesis_sec, 2);
+    assert!(env.delta.active_buoys_count >= 8);
+    assert_eq!(env.delta.active_fish_count, 1);
+    assert_eq!(env.delta.active_school_delta.len(), 1);
+    assert_eq!(
+        env.delta.active_school_delta[0].pulse_state,
+        FishPulseState::Active
+    );
+    assert_eq!(env.delta.active_school_delta[0].species_id, "facecheck_master");
+    assert!(!env.delta.traveling_fragments.is_empty());
+    verify_public_pulse(&env.pulse, &pub_key_hex).unwrap();
+
+    let latest_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/latest")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(latest_resp.status(), StatusCode::OK);
+    let latest_pulse: PublicPulse = serde_json::from_value(body_json(latest_resp).await).unwrap();
+    assert_eq!(latest_pulse.tick_unix_sec, 1_796_600_002);
+    verify_public_pulse(&latest_pulse, &pub_key_hex).unwrap();
+
+    let by_tick_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/1796600001")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(by_tick_resp.status(), StatusCode::OK);
+    let tick1_pulse: PublicPulse = serde_json::from_value(body_json(by_tick_resp).await).unwrap();
+    assert_eq!(tick1_pulse.tick_unix_sec, 1_796_600_001);
+    verify_public_pulse(&tick1_pulse, &pub_key_hex).unwrap();
+
+    let buoy_id = &tick2.buoys[0].buoy_id;
+    let proof_resp = app
+        .oneshot(
+            Request::get(format!("/v1/beacon/1796600002/proof/{buoy_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(proof_resp.status(), StatusCode::OK);
+    let proof: MerkleInclusionProof = serde_json::from_value(body_json(proof_resp).await).unwrap();
+    assert!(verify_merkle_proof(&proof));
+
+    drop(state);
+
+    // 6. Verify 0 rows were written to SQLite `public_pulses`
+    let conn = rusqlite::Connection::open(&db_path).unwrap();
+    let row_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM public_pulses", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(
+        row_count, 0,
+        "zero-DB streaming mode must write 0 rows to public_pulses"
+    );
+    drop(conn);
+
+    for p in [&db_path, &cat_path] {
+        let _ = std::fs::remove_file(p);
+        let _ = std::fs::remove_file(format!("{}-wal", p.display()));
+        let _ = std::fs::remove_file(format!("{}-shm", p.display()));
+    }
+}
+
+#[tokio::test]
+async fn archive_mode_falls_back_to_sqlite_when_tick_rolls_off_sixty_second_ring() {
+    let mut cfg = AppConfig::in_memory_for_test();
+    cfg.archive_pulses_to_sqlite = true;
+    let state = AppState::new(cfg).unwrap();
+    let app = build_router(state.clone());
+
+    let mut first_buoy_id = String::new();
+    for offset in 0..65_i64 {
+        let msg = run_single_tick(&state, 1_796_600_000 + offset).await;
+        if offset == 0 {
+            first_buoy_id = msg.buoys[0].buoy_id.clone();
+        }
+    }
+    assert_eq!(state.ring.read().await.retained_pulse_count(), 60);
+    assert!(state.ring.read().await.pulse_by_tick(1_796_600_000).is_none());
+
+    // Tick 0 was evicted from the 60s RAM ring, so /v1/beacon/{tick} & proof fall back to SQLite
+    let old_pulse_resp = app
+        .clone()
+        .oneshot(
+            Request::get("/v1/beacon/1796600000")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(old_pulse_resp.status(), StatusCode::OK);
+
+    let old_proof_resp = app
+        .oneshot(
+            Request::get(format!("/v1/beacon/1796600000/proof/{first_buoy_id}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(old_proof_resp.status(), StatusCode::OK);
+    let old_proof: MerkleInclusionProof =
+        serde_json::from_value(body_json(old_proof_resp).await).unwrap();
+    assert!(verify_merkle_proof(&old_proof));
 }

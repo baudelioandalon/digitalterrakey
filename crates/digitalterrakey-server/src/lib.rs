@@ -1,4 +1,5 @@
 pub mod catalog;
+pub mod ring_stream;
 pub mod routes;
 pub mod state;
 pub mod storage;
@@ -745,5 +746,99 @@ mod part1_tests {
             next_monotonic_tick(1_700_000_010, 1_700_000_010),
             1_700_000_011
         );
+    }
+
+    #[tokio::test]
+    async fn app_state_enforces_fail_closed_catalog_genesis_and_zero_db_tick_loop_ingest() {
+        use crate::catalog::CatalogError;
+
+        let uid = uuid::Uuid::new_v4();
+        let cat_path = std::env::temp_dir().join(format!("dtk-app-cat-{uid}.db"));
+        let db_path = std::env::temp_dir().join(format!("dtk-app-pub-{uid}.db"));
+
+        let mut cfg = AppConfig::from_lookup(|k| match k {
+            "DIGITALTERRAKEY_WORLD_ID" => Some("DTK-W01".into()),
+            "DIGITALTERRAKEY_GENESIS_UNIX_SEC" => Some("1796600000".into()),
+            "DIGITALTERRAKEY_CATALOG_PATH" => Some(cat_path.to_string_lossy().into_owned()),
+            "DIGITALTERRAKEY_DB_PATH" => Some(db_path.to_string_lossy().into_owned()),
+            "DIGITALTERRAKEY_BEACON_SEED_HEX" => Some("11".repeat(32)),
+            "DIGITALTERRAKEY_ENABLE_LIVE_INGESTORS" => Some("false".into()),
+            _ => None,
+        });
+        assert!(!cfg.archive_pulses_to_sqlite);
+        assert_eq!(cfg.world_id, "DTK-W01");
+        assert_eq!(cfg.genesis_unix_sec, 1_796_600_000);
+
+        let state = AppState::new(cfg.clone()).unwrap();
+        let rx = state.ingest_rx.lock().await.take().unwrap();
+        let handle = spawn_tick_loop(state.clone(), rx);
+        let mut stream_rx = state.stream_tx.subscribe();
+
+        state
+            .ingest_tx
+            .send(IngestMessage::BuoyOriginAndTelemetry(
+                BuoyOrigin {
+                    buoy_id: "NDBC-46059".into(),
+                    name: "California Offshore".into(),
+                    source_kind: BuoySourceKind::NoaaNdbc,
+                    lat: 38.05,
+                    lon: -129.97,
+                },
+                BuoyTelemetry {
+                    buoy_id: "NDBC-46059".into(),
+                    observed_at_ms: 1_796_600_005_000,
+                    wave_height_m: Some(2.4),
+                    dominant_period_s: Some(11.0),
+                    tide_level_m: None,
+                    pressure_hpa: Some(1014.0),
+                    wind_speed_mps: Some(5.0),
+                    temperature_c: Some(15.0),
+                    raw_payload_bytes: b"ndbc-46059".to_vec(),
+                },
+            ))
+            .await
+            .unwrap();
+
+        tokio::time::timeout(Duration::from_secs(4), async {
+            loop {
+                if let Ok(m) = stream_rx.recv().await {
+                    if m.buoys.iter().any(|b| b.buoy_id == "NDBC-46059") {
+                        break;
+                    }
+                }
+            }
+        })
+        .await
+        .expect("tick loop emits registered dynamic buoy");
+        handle.abort();
+
+        {
+            let ring = state.ring.read().await;
+            assert!(ring.retained_pulse_count() >= 1);
+            let env = ring.latest_envelope().unwrap();
+            assert!(env.delta.active_buoys_count >= 9);
+        }
+        assert!(state.store.lock().await.get_latest_pulse().unwrap().is_none());
+        drop(state);
+
+        // Reopening with mismatched beacon seed MUST fail closed with BeaconKeyMismatch
+        cfg.beacon_seed = [0x22_u8; 32];
+        let mismatch = AppState::new(cfg.clone());
+        assert!(matches!(mismatch, Err(CatalogError::BeaconKeyMismatch { .. })));
+
+        // Reopening with matching seed but mismatched world_id MUST also fail closed
+        cfg.beacon_seed = [0x11_u8; 32];
+        cfg.world_id = "DTK-W99".into();
+        let world_mismatch = AppState::new(cfg);
+        assert!(matches!(
+            world_mismatch,
+            Err(CatalogError::BeaconKeyMismatch { .. })
+        ));
+
+        for p in [&cat_path, &db_path] {
+            let _ = std::fs::remove_file(p);
+            let _ = std::fs::remove_file(format!("{}-wal", p.display()));
+            let _ = std::fs::remove_file(format!("{}-shm", p.display()));
+        }
     }
 }

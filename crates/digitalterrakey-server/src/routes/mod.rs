@@ -195,6 +195,9 @@ pub(crate) fn reserve_ingest_permit(
         public::openapi_json,
         public::health,
         public::buoys,
+        public::get_genesis,
+        public::get_catalog_v1,
+        public::stream_snapshot,
         public::beacon_latest,
         public::beacon_by_tick,
         public::beacon_proof,
@@ -230,6 +233,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/v1/openapi.json", get(public::openapi_json))
         .route("/v1/health", get(public::health))
         .route("/v1/buoys", get(public::buoys))
+        .route("/v1/genesis", get(public::get_genesis))
+        .route("/v1/catalog/v1", get(public::get_catalog_v1))
+        .route("/v1/stream/snapshot", get(public::stream_snapshot))
         .route("/v1/lighthouses", get(lighthouses::list_lighthouses))
         .route(
             "/v1/lighthouses/{lighthouse_id}/dock",

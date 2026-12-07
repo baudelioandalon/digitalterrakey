@@ -1,4 +1,4 @@
-use crate::routes::{now_ms, now_ns, reserve_ingest_permit, ApiDoc, HttpError};
+use crate::routes::{now_ms, now_ns, now_sec, reserve_ingest_permit, ApiDoc, HttpError};
 use crate::state::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -12,7 +12,8 @@ use digitalterrakey_domain::{
     ArchitectVersionManifest, BioSnapshotReceipt, BuoyTickState, EcosystemKind, EntropyHealth,
     FishDietWindow, FishProfile, IdentityTier, MerkleInclusionProof, PresenceState,
     ProbeIdentityState, ProbeScanResponse, ProbedPlaceInput, PublicPulse, ReefEcosystem,
-    SignedPlaceBeacon, SpatialPointZoom, TideEvent, TideSourceKind, WaterType, ARCHITECT_VERSION,
+    SignedCatalogManifest, SignedPlaceBeacon, SpatialPointZoom, StreamDeltaEnvelope, TideEvent,
+    TideSourceKind, WaterType, WorldGenesis, ARCHITECT_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -33,6 +34,14 @@ pub struct HealthResponse {
     pub entropy_health: EntropyHealth,
     pub active_buoys: usize,
     pub last_tick_unix_sec: i64,
+}
+
+#[derive(Serialize, Deserialize, ToSchema)]
+pub struct GenesisStatusResponse {
+    pub genesis: WorldGenesis,
+    pub existence_seq: u64,
+    pub elapsed_since_genesis_sec: u64,
+    pub retained_ring_pulses: usize,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -137,16 +146,45 @@ pub async fn buoys(State(state): State<Arc<AppState>>) -> Json<Vec<BuoyTickState
     Json(state.wave.lock().await.buoy_states())
 }
 
-#[utoipa::path(get, path = "/v1/beacon/latest", responses((status = 200, body = PublicPulse)))]
-pub async fn beacon_latest(
+#[utoipa::path(get, path = "/v1/genesis", responses((status = 200, body = GenesisStatusResponse)))]
+pub async fn get_genesis(State(state): State<Arc<AppState>>) -> Json<GenesisStatusResponse> {
+    let ring = state.ring.read().await;
+    let genesis = ring.genesis().clone();
+    let reference_tick = ring
+        .latest_pulse()
+        .map(|p| p.tick_unix_sec)
+        .unwrap_or_else(now_sec);
+    let elapsed_since_genesis_sec = genesis.elapsed_since_genesis(reference_tick);
+    Json(GenesisStatusResponse {
+        genesis,
+        existence_seq: ring.existence_seq(),
+        elapsed_since_genesis_sec,
+        retained_ring_pulses: ring.retained_pulse_count(),
+    })
+}
+
+#[utoipa::path(get, path = "/v1/catalog/v1", responses((status = 200, body = SignedCatalogManifest)))]
+pub async fn get_catalog_v1(
     State(state): State<Arc<AppState>>,
-) -> Result<Json<PublicPulse>, HttpError> {
-    let pulse = state
-        .store
+) -> Result<Json<SignedCatalogManifest>, HttpError> {
+    let manifest = state
+        .catalog
         .lock()
         .await
-        .get_latest_pulse()
-        .map_err(HttpError::db)?
+        .export_signed_manifest(&state.signer)
+        .map_err(HttpError::db)?;
+    Ok(Json(manifest))
+}
+
+#[utoipa::path(get, path = "/v1/stream/snapshot", responses((status = 200, body = StreamDeltaEnvelope)))]
+pub async fn stream_snapshot(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<StreamDeltaEnvelope>, HttpError> {
+    let envelope = state
+        .ring
+        .read()
+        .await
+        .latest_envelope()
         .ok_or_else(|| {
             HttpError::new(
                 StatusCode::NOT_FOUND,
@@ -154,7 +192,32 @@ pub async fn beacon_latest(
                 "no public pulse emitted yet",
             )
         })?;
-    Ok(Json(pulse))
+    Ok(Json(envelope))
+}
+
+#[utoipa::path(get, path = "/v1/beacon/latest", responses((status = 200, body = PublicPulse)))]
+pub async fn beacon_latest(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<PublicPulse>, HttpError> {
+    if let Some(pulse) = state.ring.read().await.latest_pulse() {
+        return Ok(Json(pulse));
+    }
+    if state.config.archive_pulses_to_sqlite {
+        if let Some(pulse) = state
+            .store
+            .lock()
+            .await
+            .get_latest_pulse()
+            .map_err(HttpError::db)?
+        {
+            return Ok(Json(pulse));
+        }
+    }
+    Err(HttpError::new(
+        StatusCode::NOT_FOUND,
+        "NO_PULSE_YET",
+        "no public pulse emitted yet",
+    ))
 }
 
 #[utoipa::path(
@@ -167,16 +230,25 @@ pub async fn beacon_by_tick(
     State(state): State<Arc<AppState>>,
     Path(tick): Path<i64>,
 ) -> Result<Json<PublicPulse>, HttpError> {
-    let (pulse, _) = state
-        .store
-        .lock()
-        .await
-        .get_pulse_and_leaves(tick)
-        .map_err(HttpError::db)?
-        .ok_or_else(|| {
-            HttpError::new(StatusCode::NOT_FOUND, "PULSE_NOT_FOUND", "tick not found")
-        })?;
-    Ok(Json(pulse))
+    if let Some(pulse) = state.ring.read().await.pulse_by_tick(tick) {
+        return Ok(Json(pulse));
+    }
+    if state.config.archive_pulses_to_sqlite {
+        if let Some((pulse, _)) = state
+            .store
+            .lock()
+            .await
+            .get_pulse_and_leaves(tick)
+            .map_err(HttpError::db)?
+        {
+            return Ok(Json(pulse));
+        }
+    }
+    Err(HttpError::new(
+        StatusCode::NOT_FOUND,
+        "PULSE_NOT_FOUND",
+        "tick not found",
+    ))
 }
 
 #[utoipa::path(
@@ -192,15 +264,29 @@ pub async fn beacon_proof(
     State(state): State<Arc<AppState>>,
     Path((tick, buoy_id)): Path<(i64, String)>,
 ) -> Result<Json<MerkleInclusionProof>, HttpError> {
-    let (_, leaves) = state
-        .store
-        .lock()
-        .await
-        .get_pulse_and_leaves(tick)
-        .map_err(HttpError::db)?
-        .ok_or_else(|| {
-            HttpError::new(StatusCode::NOT_FOUND, "PULSE_NOT_FOUND", "tick not found")
-        })?;
+    let leaves = state.ring.read().await.buoys_for_tick(tick);
+    let leaves = match leaves {
+        Some(l) => l,
+        None if state.config.archive_pulses_to_sqlite => {
+            let (_, l) = state
+                .store
+                .lock()
+                .await
+                .get_pulse_and_leaves(tick)
+                .map_err(HttpError::db)?
+                .ok_or_else(|| {
+                    HttpError::new(StatusCode::NOT_FOUND, "PULSE_NOT_FOUND", "tick not found")
+                })?;
+            l
+        }
+        None => {
+            return Err(HttpError::new(
+                StatusCode::NOT_FOUND,
+                "PULSE_NOT_FOUND",
+                "tick not found",
+            ));
+        }
+    };
     let tree = BuoyMerkleTree::from_buoy_states(&leaves);
     let proof = tree.proof_for_buoy(tick, &buoy_id).ok_or_else(|| {
         HttpError::new(

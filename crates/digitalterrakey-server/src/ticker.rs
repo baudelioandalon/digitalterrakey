@@ -51,6 +51,15 @@ pub async fn run_single_tick(state: &Arc<AppState>, tick_unix_sec: i64) -> Strea
     *state.last_tick.lock().await = tick_unix_sec;
 
     {
+        let mut ring = state.ring.write().await;
+        let _envelope = ring.record_tick(
+            pulse.clone(),
+            tick_out.buoys.clone(),
+            tick_out.bio_events.clone(),
+        );
+    }
+
+    if state.config.archive_pulses_to_sqlite {
         let store = state.store.lock().await;
         let _ = store.insert_public_pulse(&pulse, &tick_out.buoys);
         for b in &tick_out.buoys {
@@ -109,7 +118,9 @@ pub fn spawn_tick_loop(state: Arc<AppState>, mut rx: Receiver<IngestMessage>) ->
                     };
                     match msg {
                         IngestMessage::PingCurrent(pc) => {
-                            let _ = state.store.lock().await.upsert_ping_current(&pc);
+                            if state.config.archive_pulses_to_sqlite {
+                                let _ = state.store.lock().await.upsert_ping_current(&pc);
+                            }
                             let fetched_at_ns = u64::try_from(pc.probed_at_ms)
                                 .unwrap_or(0)
                                 .saturating_mul(1_000_000);
